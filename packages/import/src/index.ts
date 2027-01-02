@@ -59,6 +59,7 @@ export * from "./ebay-api/index.ts";
 export * from "./lohnbuero/index.ts";
 export * from "./openbuch/kassenabschluss.ts";
 export { BelegdateiFehler, BelegdateiZuGross } from "./openbuch/belegdatei.ts";
+export { dsfinvkExport, type DsfinvkKassentag, type DsfinvkZeilen } from "./openbuch/dsfinvk/index.ts";
 export { gocardlessBewegungen, gocardlessClient, type GocardlessClient } from "./openbuch/gocardless.ts";
 export {
   entscheideKarten,

@@ -18,7 +18,7 @@ import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { parseArbeitskosten } from "../lib/editor-lines.ts";
 import { errorMessage } from "../lib/format.ts";
 import type { Notice } from "../lib/use-action.ts";
-import { ArtikelartFeld, ArtikelnummerFeld, EinkaufspreisFeld, GtinFeld } from "../openbuch/artikel/Artikelfelder.tsx";
+import { ArtikelartFeld, ArtikelnummerFeld, EinkaufspreisFeld, GtinFeld, NullsteuerFeld } from "../openbuch/artikel/Artikelfelder.tsx";
 import { type Stammfelder, useStammfelder } from "../openbuch/artikel/stammfelder.ts";
 import { saveArticle, type getArticles } from "../server/functions/articles.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
@@ -36,7 +36,7 @@ type Article = Awaited<ReturnType<typeof getArticles>>[number];
 /** Vorbelegung eines neuen Artikels, wenn er aus einer Position entsteht */
 export type ArticlePrefill = Partial<
   Pick<Article, "description" | "detail" | "number" | "unit" | "unitPrice" | "unitPriceExact" | "taxRate" | "priceIncludesTax" | "requiredFields"> &
-    Pick<Article, "descriptionEn" | "detailEn" | "note" | "kind" | "gtin" | "purchasePriceExact"> &
+    Pick<Article, "descriptionEn" | "detailEn" | "note" | "kind" | "gtin" | "purchasePriceExact" | "zeroTax"> &
     Kosten
 >;
 
@@ -163,6 +163,7 @@ export function ArticleForm({
           onPrice={setPriceText}
           error={check.error("price")}
         >
+          {steuer.taxRate === 0 && <NullsteuerFeld felder={stamm} />}
           <EinkaufspreisFeld felder={stamm} preis={price} steuer={steuer.taxRate} brutto={steuer.brutto} error={check.error("einkauf")} />
         </ArticlePriceFields>
         <ArticleKosten kosten={kosten} onChange={setKosten} error={check.error("arbeitsanteil")} />

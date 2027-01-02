@@ -188,6 +188,9 @@ const STEUERBERATUNG_LAEDT = [
   "kategorien/$format.ts",
   "kennzeichen.ts",
   "konten/$jahr.ts",
+  "ladenkasse/abschluss.$id.ts",
+  "ladenkasse/beleg.$id.ts",
+  "ladenkasse/finanzamt.ts",
   "mahnung/$id.ts",
   "oss/$quartal.$format.ts",
   "oss/aufzeichnungen.$jahr.ts",
@@ -228,6 +231,8 @@ const OHNE_SITZUNG = [
   "k/$token.bezahlen.ts",
   "k/$token.code.ts",
   "k/$token.datei.$key.ts",
+  // Kassenbon: Zugang nur mit dem Token aus dem QR-Code, den die Kasse zeigt (ladenkasse/beleg-datei.ts)
+  "k/$token.kassenbon.ts",
   "k/$token.oeffnen.ts",
   "k/$token.summe.ts",
   "k/$token.widerrufen.ts",

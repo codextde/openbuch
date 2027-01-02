@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { type Db, schema, type Tx } from "../../../db/index.ts";
 import { tageseinnahmen } from "../../../db/openbuch/kasse.ts";
+import { ladenkasseTse } from "../../../db/openbuch/ladenkasse.ts";
 import { lohnbuchungen } from "../../../db/openbuch/lohnbuero.ts";
 import { posten } from "../../../db/openbuch/posten.ts";
 import { reisen } from "../../../db/openbuch/reisen.ts";
@@ -19,6 +20,7 @@ const SPUREN: Readonly<Record<string, readonly PgTable[]>> = {
   "/reisekosten": [reisen],
   "/fahrtenbuch": [schema.trips],
   "/kasse": [schema.cashEntries, tageseinnahmen],
+  "/ladenkasse": [ladenkasseTse],
   "/darlehen": [schema.loans],
   "/sonstige-posten": [posten],
   "/lohn": [schema.employees, lohnbuchungen],

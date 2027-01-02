@@ -770,6 +770,18 @@ Ein Beleg als PDF oder Bild steht in der `Belegansicht`, nicht in der PDF-Anzeig
 - **Fehler:** Lässt sich die Datei nicht lesen, steht statt der Seiten eine Meldung mit dem Grund (`role="alert"`), bei einer Störung oder bei Auslastung mit **Erneut versuchen**, sonst mit **Datei herunterladen** (`download`); im eigenen Tab zeigt sie **Öffnen** am Ende der Leiste, die ohne Seiten stehen bleibt; danach steht der Fokus in der Ansicht. Scheitert ein einzelnes Seitenbild, stehen Meldung und **Erneut versuchen** auf seinem Blatt. Die Meldung hat keinen eigenen Rahmen, auch in der Karte „Dateien“ im Archiv nicht.
 - **Namen:** Um Leiste und Seiten liegt kein eigener Bereich, die Ansicht steht im Dialog oder in einem vorhandenen Bereich: „Beleg“, im Archiv „Datei“ oder „Dateien“. Der Rollbereich nimmt den Fokus an (WCAG 2.1.1) und ist ein Bereich mit Namen (`role="region"`, „Seitenansicht“), die Leiste ist die Gruppe „Ansicht“. Rollt er herangezoomt auch waagrecht, gehören Pfeil links und rechts und das Wischen ihm, nicht dem Wechsel zum nächsten Beleg. Für die Pfeile gilt das mit dem Fokus in ihm, für das Wischen, wenn es auf ihm beginnt: Von der Leiste aus wechseln die Pfeile den Beleg, ein Knopf braucht sie nicht. Das Rollen an seinem Ende reicht er nicht weiter (`overscroll-behavior: contain` im Viewer).
 
+### Ladenkasse
+
+Der Bildschirm zum Verkaufen (`/ladenkasse/verkaufen`) ist für jemanden, der steht, es eilig hat und aus einem Meter Abstand liest. Er füllt das Fenster ohne Navigation; Artikel und Verkauf stehen nebeneinander, am Handy der Verkauf unten, und nur die beiden Listen darin scrollen. Summe, **Bar** und **Karte** sind immer zu sehen.
+
+- Summe und Rückgeld stehen in 40px, der Betrag im Dialog zum Bezahlen in 56px. Diese beiden Größen gibt es nur hier.
+- **Bar**, **Karte** und die Artikeltasten sind mindestens 72px hoch, auch mit Maus, Felder und Knöpfe in den Dialogen 56px, alle anderen Ziele mindestens 44px.
+- Scanner und Tastatur schreiben in das Suchfeld, auch wenn der Fokus auf einer Taste steht. Von selbst bekommt es ihn nur mit Maus oder Trackpad, sonst ginge am Tablet nach jedem Verkauf die Bildschirmtastatur auf.
+- Ein Ausfall der TSE ist ein Hinweis über beiden Spalten, kein Dialog: Verkaufen geht weiter. Was den Verkauf sperrt, steht dort in Rot.
+- Eine Testkasse nennt sich in der Kopfzeile und auf jedem Beleg.
+
+Die übrigen Seiten der Ladenkasse halten sich an die Regeln für alle Seiten. Das CSS steht in `styles/ladenkasse.css`.
+
 ## Barrierefreiheit
 
 Barrierefrei und per Tastatur bedienbar: echte Knöpfe und Links, ein Label für jedes Feld, sichtbarer Fokus, Text in Akzentfarbe mit `var(--link)`. `barrierefreiheit.spec.ts` prüft das in der CI ([Barrierefreiheit und Tastatur](docs/barrierefreiheit.md)).

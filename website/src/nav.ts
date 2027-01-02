@@ -457,6 +457,15 @@ export const nav: Nav = [
         ],
       },
       {
+        label: "Ladenkasse",
+        collapsed: true,
+        items: [
+          ["ladenkasse-einrichten", "Einrichten"],
+          ["ladenkasse-verkaufen", "Verkaufen und abschließen"],
+          ["ladenkasse-pruefung", "Für die Prüfung"],
+        ],
+      },
+      {
         label: "Anlagen und AfA",
         collapsed: true,
         items: [

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ArticlePrefill } from "./ArticleForm.tsx";
 
-vi.mock("../server/functions/articles.ts", () => ({ saveArticle: () => undefined, getArticleNumber: () => undefined }));
+vi.mock("../server/functions/articles.ts", () => ({ saveArticle: () => undefined, getArticleNumber: () => undefined, getBrauchtNullsteuer: () => undefined }));
 vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<typeof import("@tanstack/react-router")>()), useRouter: () => ({}) }));
 vi.mock("@tanstack/react-start", async (original) => ({ ...(await original<typeof import("@tanstack/react-start")>()), useServerFn: () => vi.fn() }));
 
@@ -21,6 +21,18 @@ describe("Neuer Artikel aus einer Position (#3620)", () => {
     }
     expect(formular({ arbeitskosten: true, arbeitsanteil: null })).toContain('<option value="ja" selected="">');
     expect(formular({})).toContain('<option value="nein" selected="">');
+  });
+});
+
+describe("Artikel mit 0 % Umsatzsteuer", () => {
+  it("fragt nach dem Grund erst, wenn der Server sagt, dass die Ladenkasse ihn braucht", async () => {
+    expect(formular({ taxRate: 1900 })).not.toContain("Warum 0 %?");
+    expect(formular({ taxRate: 0 })).not.toContain("Warum 0 %?");
+    const { Nullsteuerwahl } = await import("../openbuch/artikel/Artikelfelder.tsx");
+    const wahl = (zeroTax: "steuerfrei" | null) => renderToStaticMarkup(createElement(Nullsteuerwahl, { felder: { zeroTax, setZeroTax: () => undefined } }));
+    expect(wahl(null)).toContain("Warum 0 %?");
+    expect(wahl(null)).toContain('<option value="" selected="">Nicht angegeben</option>');
+    expect(wahl("steuerfrei")).toContain('<option value="steuerfrei" selected="">');
   });
 });
 

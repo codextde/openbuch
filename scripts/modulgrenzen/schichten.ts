@@ -63,6 +63,7 @@ export const SCHICHTEN = [
   "amazon",
   "etsy",
   "zahlungsdienstleister",
+  "ladenkasse",
   "benachrichtigung",
   "online-zahlung",
   "shops",

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BEREICHE } from "../../openbuch/rechte/bereiche.ts";
+import { BEREICHE, VORLAGEN } from "../../openbuch/rechte/bereiche.ts";
 import { angabeLesen, FESTE_ANGABEN, freigeben } from "../../openbuch/rechte/freigabe.ts";
 import { SEITEN } from "../../openbuch/rechte/seiten.ts";
 import { darfHochladen } from "./konto.ts";
@@ -179,6 +179,21 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
         expect(freigeben(konto, "inhaber", ROUTEN.hochladen, "bearbeiten"), `${id} mit ${JSON.stringify(konto.rechte)}`).not.toBeNull();
         expect(darfHochladen(konto), id).toBe(true);
       }
+  });
+
+  it("wer nur im Laden verkauft, kommt an keine Umsätze früherer Tage, an nichts fürs Finanzamt und an keine Einrichtung", () => {
+    const { rechte } = VORLAGEN.find((v) => v.key === "laden")!;
+    const darf = (angabe: string | undefined, stufe: "lesen" | "bearbeiten") => freigeben({ role: "mitarbeiter", rechte }, "inhaber", angabe, stufe) !== null;
+    const kasse = funktionen.filter(({ id }) => id.startsWith("ladenkasse"));
+    const verwehrt = kasse.filter(({ id, method }) => !darf(FUNKTIONEN[id], method === "GET" ? "lesen" : "bearbeiten")).map(({ id }) => id.split(":")[1]!);
+    for (const name of ["getKassenpruefung", "bereiteKassenexportVorFn", "getKassenmitteilung", "merkeKassenmitteilungFn", "bucheKassendifferenzFn"])
+      expect(verwehrt, name).toContain(name);
+    for (const { id } of kasse.filter(({ id: alle }) => alle.startsWith("ladenkasse-einrichten:"))) expect(verwehrt, id).toContain(id.split(":")[1]);
+    expect(darf(ROUTEN["ladenkasse/finanzamt"], "lesen")).toBe(false);
+    for (const name of ["erfasseWareFn", "bezahleFn", "schliesseKassentagFn", "kassiereRechnungFn", "sucheRechnungFuerKasse"])
+      expect(verwehrt, name).not.toContain(name);
+    // Keine Funktion listet alle offenen Rechnungen; die Suche nimmt eine genaue Nummer
+    expect(kasse.map(({ id }) => id)).not.toContain("ladenkasse:getRechnungenFuerKasse");
   });
 
   it("was bucht, verlangt „buchen“, nicht nur „belege“", () => {

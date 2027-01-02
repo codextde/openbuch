@@ -42,6 +42,8 @@ const PATHS = {
   ),
   // Reisekosten: Koffer
   suitcase: <path d="M4 8h16v12H4zM9 8V4h6v4M8 8v12M16 8v12" />,
+  /** Ladenkasse: Strichcode, wie ihn der Scanner liest */
+  barcode: <path d="M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M20.5 5v14" />,
   cash: <path d="M3 7h18v10H3zM7 7v10M17 7v10M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />,
   ledger: <path d="M4 4h16v16H4zM4 9h16M9 9v11M14 9v11" />,
   journal: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,

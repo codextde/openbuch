@@ -79,6 +79,7 @@ describe("antwortenAus", () => {
         angebote: true,
         personal: false,
         kasse: false,
+        ladenkasse: true,
         lastschriften: true,
         anlagen: true,
         dauerbelege: true,

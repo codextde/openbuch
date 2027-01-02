@@ -7,6 +7,7 @@ import { assertNeverNegative, CashError, type CashEntry, cashInputSchema, create
 import { bareinnahmeKostenstellen, bookCashIncome, cashIncomeInputSchema } from "./cash-income.ts";
 import { lockCash } from "./cash-lock.ts";
 import { eroeffneKasseIn, eroeffnungSchema } from "./kasse-arten.ts";
+import { merkeNachtrag, pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 
 /*
  * Kassenzeile mit Grund stornieren oder ändern. Geändert wird nichts Gebuchtes (GoBD, BMF vom 28.11.2019, Rz. 107 ff.):
@@ -49,14 +50,24 @@ export function storniereKassenzeile(actor: string, input: z.input<typeof kassen
   });
 }
 
-async function bucheNeu(tx: Tx, { art, ...neu }: z.output<typeof kassenAenderungSchema>["neu"], today: string, statt: string): Promise<CashEntry> {
+async function bucheNeu(
+  tx: Tx,
+  actor: string,
+  { art, ...neu }: z.output<typeof kassenAenderungSchema>["neu"],
+  today: string,
+  { id: statt, grund }: z.output<typeof kassenStornoSchema>,
+): Promise<CashEntry> {
   if (art === "bewegung") return createCashEntryIn(tx, neu as z.output<typeof cashInputSchema>, today);
   if (art === "eroeffnung") return eroeffneKasseIn(tx, neu, today, statt);
   const { steuer, kost1Id, kost2Id, ...einnahme } = cashIncomeInputSchema.parse(neu);
   if (einnahme.date > today) throw new CashError("Das Datum liegt in der Zukunft.");
+  // Eine Zeile von vor der Ladenkasse zu berichtigen hat schon einen Grund
+  const nachtrag = await pruefeLadenkasse(tx, einnahme.date, grund);
   const books = await openBooks(tx);
   const kostenstellen = await bareinnahmeKostenstellen(tx, books, { kost1Id, kost2Id }, "Bareinnahme");
-  return bookCashIncome(tx, books, { ...einnahme, angabe: steuer, kostenstellen });
+  const row = await bookCashIncome(tx, books, { ...einnahme, angabe: steuer, kostenstellen });
+  await merkeNachtrag(tx, actor, row.id, nachtrag);
+  return row;
 }
 
 /** Storno und neue Zeile in einer Transaktion; der Bestand muss erst danach stimmen */
@@ -65,7 +76,7 @@ export function aendereKassenzeile(actor: string, input: z.input<typeof kassenAe
   return withActor(actor, async (tx) => {
     await lockCash(tx);
     const { storno } = await storniereIn(tx, angaben, today);
-    const zeile = await bucheNeu(tx, neu, today, angaben.id);
+    const zeile = await bucheNeu(tx, actor, neu, today, angaben);
     await assertNeverNegative(tx, [storno.date, zeile.date].sort()[0]!, 0);
     return { storno: storno.number, neu: zeile.number };
   });

@@ -38,6 +38,11 @@ const gtin = articleInputSchema.shape.gtin.unwrap().describe("GTIN (EAN) mit 8, 
 const purchasePriceExact = articleInputSchema.shape.purchasePriceExact
   .unwrap()
   .describe("Einkaufspreis netto je Einheit in Zehntausendsteln, nur intern; null = keiner");
+const zeroTax = articleInputSchema.shape.zeroTax
+  .unwrap()
+  .describe(
+    "Was 0 % Umsatzsteuer hier heißt: nullsatz (§ 12 Abs. 3 UStG) oder steuerfrei (§ 4 UStG). Die Ladenkasse verkauft einen Artikel mit taxRate 0 nur mit dieser Angabe; bei einem anderen Satz bleibt sie null",
+  );
 const articleCreateSchema = articleInputSchema
   .extend({
     description: articleDescription,
@@ -46,6 +51,7 @@ const articleCreateSchema = articleInputSchema
     kind: kind.optional(),
     gtin: gtin.default(""),
     purchasePriceExact: purchasePriceExact.default(null),
+    zeroTax: zeroTax.default(null),
     createUnits,
   })
   .strict()
@@ -58,6 +64,7 @@ const articleUpdateSchema = articlePatchSchema
     kind: kind.optional(),
     gtin: gtin.optional(),
     purchasePriceExact: purchasePriceExact.optional(),
+    zeroTax: zeroTax.optional(),
     archived: z.boolean().optional().describe("true archiviert den Artikel, false holt ihn zurück; Belege mit ihm bleiben"),
     createUnits,
   })
@@ -70,6 +77,7 @@ const articleSchema = articleInputSchema
     kind,
     gtin,
     purchasePriceExact,
+    zeroTax,
     taxRate: z.number().int().describe("Steuersatz in Basispunkten"),
     unitPriceExact: inExactPrice(z.number().int()).nullable().describe(UNIT_PRICE_EXACT),
     archived: z.boolean(),
@@ -106,6 +114,7 @@ function articleOut(article: Article): z.output<typeof articleSchema> {
     priceIncludesTax: article.priceIncludesTax,
     ...arbeitskostenFelder(article),
     purchasePriceExact: article.purchasePriceExact,
+    zeroTax: article.zeroTax,
     requiredFields: article.requiredFields,
     note: article.note,
     archived: article.archivedAt !== null,

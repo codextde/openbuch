@@ -14,6 +14,7 @@ import {
   vorschlagArtikelnummer,
 } from "../modules/stammdaten/index.ts";
 import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
+import { brauchtNullsteuer } from "../modules/ladenkasse/index.ts";
 import { detailId } from "./schemas.ts";
 
 export const getArticles = createServerFn({ method: "GET" })
@@ -56,6 +57,11 @@ export const saveArticle = createServerFn({ method: "POST" })
 export const getArticleNumber = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => ({ nummer: await vorschlagArtikelnummer() }));
+
+/** Ob das Formular eines Artikels mit 0 % nach dem Grund fragt */
+export const getBrauchtNullsteuer = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(() => brauchtNullsteuer());
 
 const auswahl = z.array(z.uuid()).min(1).max(5000);
 

@@ -10,8 +10,10 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { createCashIncomeFn, type getCashBook } from "../../server/functions/cash.ts";
 import { bucheKassenausgabeFn, eroeffneKasseFn } from "../../server/functions/kasse.ts";
+import { bucheKassendifferenzFn } from "../../server/functions/ladenkasse.ts";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 import { KasseKostenstellen } from "./-kasse-kostenstellen.tsx";
 
@@ -22,10 +24,20 @@ type Props = { data: Data; onNotice: (n: Notice) => void };
 
 export function KasseHinweise({ data, onNotice }: Props) {
   const [dialog, setDialog] = useState<"eroeffnen" | "differenz" | null>(null);
-  const { differenz, karten, eroeffenbar } = data;
+  const { differenz, karten, eroeffenbar, ladenkasse } = data;
   const zu = () => setDialog(null);
   return (
     <>
+      {ladenkasse && (
+        <div className="banner banner-info kasse-hinweis">
+          <span>
+            Bargeld von Kunden kassierst du über die Ladenkasse „{ladenkasse.name}“, auch für Rechnungen. Hier trägst du alles andere ein, etwa bare Ausgaben.
+          </span>
+          <RechtLink to="/ladenkasse" className="btn btn-sm">
+            Zur Ladenkasse
+          </RechtLink>
+        </div>
+      )}
       {eroeffenbar && (
         <div className="banner banner-info kasse-hinweis">
           <span>Führst du die Kasse schon länger, trag zuerst ein, was am ersten Tag darin war.</span>
@@ -37,7 +49,7 @@ export function KasseHinweise({ data, onNotice }: Props) {
       {differenz && (
         <div className="banner kasse-hinweis">
           <span>
-            Beim Zählen am {formatDate(differenz.datum)} {cashDifferenceText(differenz.differenz)} von{" "}
+            Beim Zählen {differenz.vorgangId ? "der Ladenkasse " : ""}am {formatDate(differenz.datum)} {cashDifferenceText(differenz.differenz)} von{" "}
             <strong>{formatEuro(Math.abs(differenz.differenz))}</strong>. Suche zuerst die Ursache; bleibt sie offen, buche die Differenz.
           </span>
           <button type="button" className="btn btn-sm" onClick={() => setDialog("differenz")}>
@@ -135,9 +147,10 @@ function EroeffnenDialog({ data, onNotice, onClose }: DialogProps) {
   );
 }
 
-function DifferenzDialog({ data, differenz: { datum, differenz }, onNotice, onClose }: DialogProps & { differenz: NonNullable<Data["differenz"]> }) {
+function DifferenzDialog({ data, differenz: { datum, differenz, vorgangId }, onNotice, onClose }: DialogProps & { differenz: NonNullable<Data["differenz"]> }) {
   const einnehmen = useServerFn(createCashIncomeFn);
   const ausgeben = useServerFn(bucheKassenausgabeFn);
+  const bucheAusLadenkasse = useServerFn(bucheKassendifferenzFn);
   const { busy, notice, buche } = useDialogBuchung(onNotice, onClose);
   const kleinunternehmer = kleinunternehmerImMonat(data.kleinunternehmer, datum);
   const [gewaehlt, setGewaehlt] = useState<BareinnahmeAngabe | null>(null);
@@ -153,7 +166,8 @@ function DifferenzDialog({ data, differenz: { datum, differenz }, onNotice, onCl
     event.preventDefault();
     if (!check()) return;
     buche(async () => {
-      if (fehlt) {
+      if (vorgangId) await bucheAusLadenkasse({ data: { vorgangId, ursache, steuer: fehlt ? null : steuer, ...kosten } });
+      else if (fehlt) {
         const zeile = { kategorie: "sonstiges" as const, wofuer: text, betrag, ...kosten };
         await ausgeben({ data: { date: datum, empfaenger: "Kassendifferenz", grund: ursache, zeilen: [zeile] } });
       } else await einnehmen({ data: { date: datum, amount: betrag, text: `${text}: ${ursache}`, steuer, ...kosten } });

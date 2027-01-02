@@ -21,6 +21,7 @@ import { bucheKassenausgabeFn, erstatteBarFn, zahleTrinkgeldAusFn } from "../../
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 import { type EigeneArt, eigeneArtHinweis } from "./-kasse-arten.ts";
 import { KasseKostenstellen } from "./-kasse-kostenstellen.tsx";
+import { nachtragAus, NachtragFeld } from "../../openbuch/ladenkasse/NachtragFeld.tsx";
 
 /* Formulare unter „Eintragen“ für die Arten, die OpenBuch zur Kasse von Haben dazutut */
 
@@ -55,18 +56,18 @@ function Rahmen({
   pruefung: { form: (element: HTMLElement | null) => void; check: () => boolean };
   date: string;
   setDate: (date: string) => void;
-  buchen: () => Promise<string>;
+  buchen: (form: FormData) => Promise<string>;
   children: ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!pruefung.check()) return;
     setBusy(true);
     onNotice(null);
     try {
-      const text = await buchen();
+      const text = await buchen(new FormData(event.currentTarget));
       await router.invalidate();
       const gezeigt = date >= data.zeitraum.von && date <= data.zeitraum.bis;
       onNotice({ tone: "ok", text: gezeigt ? text : `${text} Das Datum liegt außerhalb des gezeigten Zeitraums.` });
@@ -322,8 +323,8 @@ function ErstattungForm(props: FormProps) {
     betrag: amount !== null && amount > 0 ? null : amountError("einen Betrag über 0"),
   });
 
-  async function buchen() {
-    const { number } = await erstatte({ data: { invoiceId: id, date, amount: amount!, offen: posten!.offen } });
+  async function buchen(form: FormData) {
+    const { number } = await erstatte({ data: { invoiceId: id, date, amount: amount!, offen: posten!.offen, nachtrag: nachtragAus(form) } });
     setId("");
     setBetrag("");
     return `Nr. ${number} gebucht: ${formatEuro(amount!)} bar erstattet zu ${posten!.number}.`;
@@ -358,6 +359,7 @@ function ErstattungForm(props: FormProps) {
         {(control) => <input {...control} inputMode="decimal" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
       </Field>
       <Grenze hinweis={bargeldGrenzeHinweis(amount ?? 0, date)} />
+      <NachtragFeld ladenkasse={data.ladenkasse} datum={date} />
     </Rahmen>
   );
 }

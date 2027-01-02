@@ -131,6 +131,13 @@ export const BEREICHE = [
   },
   { id: "kasse", gruppe: "Ausgaben und Geld", frage: "Nimmst du Bargeld ein?", wirkung: "Im Menü: Kasse", ausblenden: ["/kasse"] },
   {
+    id: "ladenkasse",
+    gruppe: "Ausgaben und Geld",
+    frage: "Verkaufst du in einem Laden oder an einem Stand?",
+    wirkung: "Im Menü: Ladenkasse",
+    ausblenden: ["/ladenkasse"],
+  },
+  {
     id: "personal",
     gruppe: "Personal",
     frage: "Hast du Angestellte oder Minijobber?",

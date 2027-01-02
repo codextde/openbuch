@@ -16,3 +16,4 @@ export { pruefeGemeinsam } from "./wartet-auf-beleg.ts";
 export { alsRueckforderung, rueckforderungSchema } from "./doppelt-bezahlt.ts";
 export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, umhaengenSchema, zahlungGehoertNichtDazu } from "./zahlung-umhaengen.ts";
 export { abrufAb } from "./stichtag-vorziehen.ts";
+export * as ladenbuch from "./ladenkasse.ts";

@@ -8,7 +8,7 @@ description: >-
 
 Unter **Kasse** führst du das Kassenbuch für Bargeld: jede Bewegung mit fortlaufender Nummer, Datum, Text, Betrag und dem Bestand danach. Wer nur selten bar bezahlt, braucht es meist nicht; privat ausgelegte Belege laufen über **Privat bezahlt** (siehe [Belege](belege-bezahlen.md#bezahlung)).
 
-Tageseinnahmen vom Z-Bon mit Kartenzahlungen und Trinkgeld, Ausgaben ohne Beleg, Erstattungen, den Anfangsbestand und Differenzen buchst du wie unter [Kasse im Laden](kasse-laden.md) beschrieben.
+Tageseinnahmen vom Z-Bon mit Kartenzahlungen und Trinkgeld, Ausgaben ohne Beleg, Erstattungen, den Anfangsbestand und Differenzen buchst du wie unter [Kasse im Laden](kasse-laden.md) beschrieben. Verkaufst du mit der [Ladenkasse](ladenkasse-einrichten.md), füllt ihr Tagesabschluss das Kassenbuch.
 
 ## Was ins Kassenbuch kommt
 

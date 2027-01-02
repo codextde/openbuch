@@ -250,7 +250,8 @@ export async function bucheKassenimport(actor: string, bytes: Uint8Array, input:
       if (grund) throw nichts(grund);
       const { umsaetze, karten, ...tag } = einnahme(a, kasse, anbieter);
       try {
-        await bucheTageseinnahmeIn(tx, actor, { ...tag, umsaetze: [...umsaetze], karten: [...karten] }, today, { kassenId: a.kasse });
+        const nachtrag = "Eingelesen aus dem Export einer anderen Kasse";
+        await bucheTageseinnahmeIn(tx, actor, { ...tag, umsaetze: [...umsaetze], karten: [...karten], nachtrag }, today, { kassenId: a.kasse });
       } catch (error) {
         throw error instanceof UserError ? nichts(error.message) : error;
       }

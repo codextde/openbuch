@@ -166,6 +166,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     links: [
       { to: "/bank", icon: "bank", label: "Bank", fest: true },
       { to: "/kasse", icon: "cash", label: "Kasse" },
+      { to: "/ladenkasse", icon: "barcode", label: "Ladenkasse" },
       { to: "/darlehen", icon: "loan", label: "Darlehen" },
       { to: "/sonstige-posten", icon: "schluessel", label: "Sonstige Posten" },
     ],

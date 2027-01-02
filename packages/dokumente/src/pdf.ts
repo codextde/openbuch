@@ -292,7 +292,8 @@ type Blattvorlage =
   | "ratenzahlung.typ"
   | "annahme.typ"
   | "rechtstext.typ"
-  | "openbuch-blatt.typ";
+  | "openbuch-blatt.typ"
+  | "kassenbon.typ";
 
 /** Ein Blatt mit eigener Vorlage als PDF/A-3b; Logo und Fuß des Briefkopfs nimmt, wer sie in der Vorlage setzt */
 export function renderBlattPdf(template: Blattvorlage, data: object, date: string, label: string, letterhead: Letterhead): Promise<Uint8Array> {

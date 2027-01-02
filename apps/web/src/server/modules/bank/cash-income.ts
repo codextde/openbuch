@@ -24,6 +24,7 @@ import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { CashError, nextNumber, type CashEntry } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
 import { ossDirektSchema, pruefeLeistungsjahr } from "./direkt-kategorie.ts";
+import { merkeNachtrag, pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 import { merkeOssBareinnahme, pruefeOssEinnahme } from "./oss-einnahme.ts";
 
 /*
@@ -59,6 +60,8 @@ export async function bareinnahmeKostenstellen(
   return kostenstellen;
 }
 
+export const nachtragSchema = z.string().trim().max(300).default("");
+
 export const cashIncomeInputSchema = z.object({
   date: z.iso.date(),
   /** Cent, immer positiv: Geld kommt in die Kasse */
@@ -66,6 +69,8 @@ export const cashIncomeInputSchema = z.object({
   /** Pflicht: Ohne Rechnung ist die Notiz der Nachweis, etwa „Weihnachtsmarkt 28.11., Tagessumme“ */
   text: z.string().trim().min(1, "Notiz fehlt: Wofür ist die Einnahme?").max(300),
   steuer: bareinnahmeSteuerSchema,
+  /** Warum Bargeld aus der Zeit vor der Ladenkasse erst jetzt kommt; nur mit laufender Ladenkasse nötig */
+  nachtrag: nachtragSchema,
   ...bareinnahmeKostenSchema.shape,
 });
 
@@ -79,9 +84,12 @@ export async function createCashIncome(actor: string, input: CashIncomeInput, to
   return withActor(actor, async (tx) => {
     // Erst die Kasse, dann die Buchungen sperren (lockCash)
     await lockCash(tx);
+    const nachtrag = await pruefeLadenkasse(tx, parsed.date, parsed.nachtrag);
     const books = await openBooks(tx);
     const kostenstellen = await bareinnahmeKostenstellen(tx, books, parsed, "Bareinnahme");
-    return bookCashIncome(tx, books, { date: parsed.date, amount: parsed.amount, text: parsed.text, angabe, kostenstellen });
+    const row = await bookCashIncome(tx, books, { date: parsed.date, amount: parsed.amount, text: parsed.text, angabe, kostenstellen });
+    await merkeNachtrag(tx, actor, row.id, nachtrag);
+    return row;
   });
 }
 
@@ -92,11 +100,21 @@ export async function createCashIncome(actor: string, input: CashIncomeInput, to
 export async function bookCashIncome(
   tx: Tx,
   books: Books,
-  input: { date: string; amount: Cents; text: string; angabe: BareinnahmeAngabe; kostenstellen: CostCenterCodes },
+  input: {
+    date: string;
+    amount: Cents;
+    text: string;
+    angabe: BareinnahmeAngabe;
+    kostenstellen: CostCenterCodes;
+    /** Die Ladenkasse hat die Belege schon ausgestellt: Es gilt der Kleinunternehmer-Stand, der darauf steht (§ 14c UStG) */
+    lautBeleg?: boolean;
+  },
 ): Promise<CashEntry> {
-  const { date, amount, text, angabe, kostenstellen } = input;
+  const { date, amount, text, angabe, kostenstellen, lautBeleg = false } = input;
   // Stand am Ende des Monats der Bareinnahme, wie die Voranmeldung ihn liest (computeVatFigures)
-  const kleinunternehmer = await kleinunternehmerForMonth(kalenderjahr(date), Number(date.slice(5, 7)), tx);
+  const kleinunternehmer = lautBeleg
+    ? angabe.behandlung === "kleinunternehmer"
+    : await kleinunternehmerForMonth(kalenderjahr(date), Number(date.slice(5, 7)), tx);
   const mitNullsatz = angabe.behandlung === "regulaer" && angabe.steuersatz === 0;
   const fehler =
     sphaerenEinnahmeFehler(angabe.behandlung, sphaerenAktiv(books)) ??

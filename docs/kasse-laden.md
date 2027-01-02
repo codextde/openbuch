@@ -7,7 +7,7 @@ description: >-
 
 # Kasse im Laden
 
-Die Grundlagen stehen unter [Kassenbuch](kasse.md). Diese Seite beschreibt, was OpenBuch für Läden, Cafés und Restaurants dazutut. Ein Kassensystem mit TSE ersetzt es nicht: Die Einzelverkäufe zeichnet deine Registrierkasse auf, OpenBuch bucht ihre Tagesabschlüsse. Statt sie einzutragen, kannst du sie auch [aus einer Datei einlesen](kasse-registrierkasse.md).
+Die Grundlagen stehen unter [Kassenbuch](kasse.md). Diese Seite beschreibt, was OpenBuch für Läden, Cafés und Restaurants dazutut. Die Einzelverkäufe zeichnet eine Kasse mit TSE auf: die [Ladenkasse](ladenkasse-einrichten.md) von OpenBuch, die ihre Abschlüsse selbst bucht, oder deine Registrierkasse. Deren Abschlüsse trägst du hier ein oder [liest sie aus einer Datei ein](kasse-registrierkasse.md).
 
 ## Kasse eröffnen
 
@@ -27,7 +27,7 @@ Führst du die Kasse schon länger, trägst du mit **Kasse eröffnen …** das g
 
 - **Karten im Kassenbuch:** Die Kartenumsätze gehen einzeln gekennzeichnet gleich wieder hinaus. So bleibt der Bestand jederzeit zählbar ([GoBD](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), Rz. 55).
 - **Trinkgeld:** Was Angestellte bekommen, ist weder Einnahme noch Entgelt (§ 3 Nr. 51 EStG, Abschnitt 10.1 Abs. 5 UStAE). Dein eigenes gehört zum Umsatz und wird wie die Leistung besteuert. Bleibt es am Tag in der Kasse, zahlst du es später unter **Eintragen** mit der Art **Trinkgeld auszahlen** aus, höchstens was offen ist.
-- **Z-Nummer und Kasse:** OpenBuch schlägt die nächste Nummer vor und nennt fehlende. Bei mehreren Kassen zählt jede für sich. Jede Nummer geht nur einmal.
+- **Z-Nummer und Kasse:** OpenBuch schlägt die nächste Nummer vor und nennt fehlende. Bei mehreren Kassen zählt jede für sich. Jede Nummer geht nur einmal. Neben einer echten [Ladenkasse](ladenkasse-verkaufen.md) in Betrieb ist beides Pflicht, denn dann nimmt OpenBuch nur den Abschluss einer anderen Kasse.
 - **Gezählt:** Trägst du das gezählte Geld ein, siehst du gleich die Differenz. Trägst du einen Tag nach, vergleicht OpenBuch mit dem Bestand am Ende jenes Tages.
 - **Ohne Umsatz:** Druckt die Kasse an einem Ruhetag einen Z-Bon, trage seine Nummer mit **0** als Umsatz ein, sonst gilt sie als Lücke. Eine Zeile im Kassenbuch entsteht nicht; **Aufheben** kannst du ihn auf derselben Seite.
 - **Z-Bon als Datei** hängt an der ersten Zeile des Tages und liegt mit im Jahresarchiv.
@@ -51,7 +51,7 @@ Mit der Art **Beleg bar bezahlt** zahlst du einen schon gebuchten Beleg später 
 
 ## Geld an Kunden zurück
 
-Die Art **Erstattung an einen Kunden** bucht die Auszahlung zu einer Stornorechnung oder einer Korrektur, wie über die Bank: Bei Ist-Versteuerung geht die Umsatzsteuer mit der Erstattung zurück. Ohne eine solche Rechnung zahlt OpenBuch nichts aus.
+Die Art **Erstattung an einen Kunden** bucht die Auszahlung zu einer Stornorechnung oder einer Korrektur, wie über die Bank: Bei Ist-Versteuerung geht die Umsatzsteuer mit der Erstattung zurück. Ohne eine solche Rechnung zahlt OpenBuch nichts aus. Mit einer echten [Ladenkasse](ladenkasse-verkaufen.md#rechnung-bar-bezahlt-und-geld-bewegen) in Betrieb zahlst du dort aus.
 
 ## Differenz buchen
 

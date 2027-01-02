@@ -142,5 +142,8 @@
   "datev_0001_verbindung",
   "karten-anbieter_0001_pleo",
   "karten-anbieter_0002_pliant",
-  "karten-anbieter_0003_buchungen"
+  "karten-anbieter_0003_buchungen",
+  "kasse_0001_ladenkasse",
+  "kasse_0002_kartengeraete",
+  "kasse_0003_ausfall_gesehen"
 ]

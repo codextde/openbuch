@@ -355,6 +355,7 @@ export * from "./openbuch/lohn-vwl.ts";
 export * from "./openbuch/lohn-zuschlag-fortzahlung.ts";
 export * from "./openbuch/fruehstueck.ts";
 export * from "./openbuch/konten.ts";
+export * from "./openbuch/ladenkasse/index.ts";
 export * from "./openbuch/posten.ts";
 export * from "./openbuch/posten-hinweise.ts";
 export * from "./openbuch/reisekosten/index.ts";

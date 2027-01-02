@@ -251,6 +251,8 @@ export const DURCHLAEUFE = {
   "einrichtung-erneut": 196,
   // Beleg vor dem Buchen überweisen, Bankvorschläge am Handy wischen: Belege und Umsätze verschöben die Zahlen von „mit-daten“
   "openbuch-bank": 193,
+  // Ladenkasse mit nachgebauter TSE und nachgebautem Kartengerät (e2e/kasse-stub.ts): nur dieser Server lädt sie
+  ladenkasse: 197,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

@@ -74,6 +74,16 @@ describe.skipIf(!testDatabaseUrl)("Artikelstamm (Postgres)", () => {
     await expect(stamm.patchArticle(actor, ware.id, { gtin: "4006381333932" })).rejects.toThrow("Prüfziffer");
   });
 
+  it("hält fest, was 0 % bei einem Artikel heißt, und vergisst es mit einem anderen Steuersatz", async () => {
+    const a = await stamm.createArticle(actor, artikel({ taxRate: 0 as const, zeroTax: "steuerfrei" as const }));
+    expect(a.zeroTax).toBe("steuerfrei");
+    expect((await stamm.patchArticle(actor, a.id, { description: "Briefmarke" }))!.zeroTax).toBe("steuerfrei");
+    expect((await stamm.patchArticle(actor, a.id, { taxRate: 1900 }))!.zeroTax).toBeNull();
+    expect((await stamm.patchArticle(actor, a.id, { zeroTax: "nullsatz" }))!.zeroTax).toBeNull();
+    expect((await stamm.patchArticle(actor, a.id, { taxRate: 0 }))!.zeroTax).toBeNull();
+    expect((await stamm.createArticle(actor, artikel({ zeroTax: "nullsatz" as const }))).zeroTax).toBeNull();
+  });
+
   it("schreibt die GTIN des Artikels an die Position; festgeschrieben bleibt sie, wie sie war", async () => {
     const { id: articleId } = await stamm.createArticle(actor, artikel({ gtin: "4006381333931" }));
     const { id } = await entwurf([position({ articleId }), position({ description: "Frei" })]);

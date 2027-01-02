@@ -1,4 +1,4 @@
-import type { ArticleKind, ExactPrice } from "@haben/core";
+import type { ArticleKind, ExactPrice, Nullsteuer } from "@haben/core";
 import { type Column, eq, getTableColumns, sql } from "drizzle-orm";
 import { bigint, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import type { Tx } from "../index.ts";
@@ -18,6 +18,8 @@ export const articleExtras = pgTable("articles", {
   gtin: text("gtin").notNull(),
   /** Einkaufspreis netto je Einheit in Zehntausendsteln, nur intern */
   purchasePriceExact: bigint("purchase_price_exact", { mode: "number" }).$type<ExactPrice>(),
+  /** Bei 0 % Umsatzsteuer: Nullsteuersatz oder Steuerbefreiung; null = nicht angegeben oder ein anderer Satz */
+  zeroTax: text("zero_tax").$type<Nullsteuer>(),
 });
 
 const { id: _id, ...extraColumns } = getTableColumns(articleExtras);

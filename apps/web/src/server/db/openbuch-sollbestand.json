@@ -99,6 +99,13 @@
         "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
+        "table": "public.cash_entries",
+        "name": "openbuch_ladenkasse_pflicht",
+        "enabled": "O",
+        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON public.cash_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.reverses_id IS NULL) AND (new.amount > 0) AND (new.kind = ANY (ARRAY['einnahme'::text, 'rechnung'::text, 'import'::text])) AND public.haben_openbuch_ladenkasse_pflichtig(new.date))) EXECUTE FUNCTION public.haben_openbuch_ladenkasse_pflicht()",
+        "function": "public.haben_openbuch_ladenkasse_pflicht()"
+      },
+      {
         "table": "public.company",
         "name": "openbuch_company_payment_term",
         "enabled": "O",
@@ -1811,6 +1818,601 @@
         "name": "openbuch_kurzarbeit_monate_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kurzarbeit_monate_no_truncate BEFORE TRUNCATE ON public.openbuch_kurzarbeit_monate FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_abschluesse",
+        "name": "openbuch_ladenkasse_abschluesse_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_abschluesse_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_abschluesse FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_abschluesse",
+        "name": "openbuch_ladenkasse_abschluesse_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_abschluesse_audit AFTER INSERT ON public.openbuch_ladenkasse_abschluesse FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_abschluesse",
+        "name": "openbuch_ladenkasse_abschluesse_folge",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_abschluesse_folge BEFORE INSERT ON public.openbuch_ladenkasse_abschluesse FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_folge()",
+        "function": "public.haben_openbuch_ladenkasse_folge()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_abschluesse",
+        "name": "openbuch_ladenkasse_abschluesse_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_abschluesse_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_abschluesse FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfaelle",
+        "name": "openbuch_ladenkasse_ausfaelle_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfaelle_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_ausfaelle FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfaelle",
+        "name": "openbuch_ladenkasse_ausfaelle_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfaelle_audit AFTER INSERT ON public.openbuch_ladenkasse_ausfaelle FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfaelle",
+        "name": "openbuch_ladenkasse_ausfaelle_beleg",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfaelle_beleg BEFORE INSERT ON public.openbuch_ladenkasse_ausfaelle FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_ausfall()",
+        "function": "public.haben_openbuch_ladenkasse_ausfall()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfaelle",
+        "name": "openbuch_ladenkasse_ausfaelle_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfaelle_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_ausfaelle FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_enden",
+        "name": "openbuch_ladenkasse_ausfall_enden_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_enden_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_ausfall_enden FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_enden",
+        "name": "openbuch_ladenkasse_ausfall_enden_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_enden_audit AFTER INSERT ON public.openbuch_ladenkasse_ausfall_enden FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_enden",
+        "name": "openbuch_ladenkasse_ausfall_enden_beleg",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_enden_beleg BEFORE INSERT ON public.openbuch_ladenkasse_ausfall_enden FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_ausfall()",
+        "function": "public.haben_openbuch_ladenkasse_ausfall()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_enden",
+        "name": "openbuch_ladenkasse_ausfall_enden_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_enden_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_ausfall_enden FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_gesehen",
+        "name": "openbuch_ladenkasse_ausfall_gesehen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_gesehen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_ausfall_gesehen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_gesehen",
+        "name": "openbuch_ladenkasse_ausfall_gesehen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_gesehen_audit AFTER INSERT ON public.openbuch_ladenkasse_ausfall_gesehen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_gesehen",
+        "name": "openbuch_ladenkasse_ausfall_gesehen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_gesehen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_ausfall_gesehen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_steuern",
+        "name": "openbuch_ladenkasse_bon_steuern_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bon_steuern_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_bon_steuern FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_steuern",
+        "name": "openbuch_ladenkasse_bon_steuern_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bon_steuern_audit AFTER INSERT ON public.openbuch_ladenkasse_bon_steuern FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_steuern",
+        "name": "openbuch_ladenkasse_bon_steuern_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bon_steuern_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_bon_steuern FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_steuern",
+        "name": "openbuch_ladenkasse_bon_steuern_summe",
+        "enabled": "O",
+        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_bon_steuern_summe AFTER INSERT ON public.openbuch_ladenkasse_bon_steuern DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_summe()",
+        "function": "public.haben_openbuch_ladenkasse_summe()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_zahlungen",
+        "name": "openbuch_ladenkasse_bon_zahlungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bon_zahlungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_bon_zahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_zahlungen",
+        "name": "openbuch_ladenkasse_bon_zahlungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bon_zahlungen_audit AFTER INSERT ON public.openbuch_ladenkasse_bon_zahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_zahlungen",
+        "name": "openbuch_ladenkasse_bon_zahlungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bon_zahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_bon_zahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bon_zahlungen",
+        "name": "openbuch_ladenkasse_bon_zahlungen_summe",
+        "enabled": "O",
+        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_bon_zahlungen_summe AFTER INSERT ON public.openbuch_ladenkasse_bon_zahlungen DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_summe()",
+        "function": "public.haben_openbuch_ladenkasse_summe()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bons",
+        "name": "openbuch_ladenkasse_bons_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bons_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_bons FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bons",
+        "name": "openbuch_ladenkasse_bons_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bons_audit AFTER INSERT ON public.openbuch_ladenkasse_bons FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bons",
+        "name": "openbuch_ladenkasse_bons_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bons_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_bons FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bons",
+        "name": "openbuch_ladenkasse_bons_signatur",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_bons_signatur BEFORE INSERT ON public.openbuch_ladenkasse_bons FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_bon()",
+        "function": "public.haben_openbuch_ladenkasse_bon()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_bons",
+        "name": "openbuch_ladenkasse_bons_summe",
+        "enabled": "O",
+        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_bons_summe AFTER INSERT ON public.openbuch_ladenkasse_bons DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_summe()",
+        "function": "public.haben_openbuch_ladenkasse_summe()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_buchungen",
+        "name": "openbuch_ladenkasse_buchungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_buchungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_buchungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_buchungen",
+        "name": "openbuch_ladenkasse_buchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_buchungen_audit AFTER INSERT ON public.openbuch_ladenkasse_buchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_buchungen",
+        "name": "openbuch_ladenkasse_buchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_buchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_buchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_buchungen",
+        "name": "openbuch_ladenkasse_buchungen_nur_echt",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_buchungen_nur_echt BEFORE INSERT ON public.openbuch_ladenkasse_buchungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_nur_echt()",
+        "function": "public.haben_openbuch_ladenkasse_nur_echt()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartengeraete",
+        "name": "openbuch_ladenkasse_kartengeraete_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartengeraete_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartengeraete FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartengeraete",
+        "name": "openbuch_ladenkasse_kartengeraete_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartengeraete_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartengeraete FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_kartengeraet()",
+        "function": "public.haben_openbuch_ladenkasse_kartengeraet()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartengeraete",
+        "name": "openbuch_ladenkasse_kartengeraete_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartengeraete_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_kartengeraete FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartenzahlungen",
+        "name": "openbuch_ladenkasse_kartenzahlungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartenzahlungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartenzahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartenzahlungen",
+        "name": "openbuch_ladenkasse_kartenzahlungen_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartenzahlungen_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartenzahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_kartenzahlung()",
+        "function": "public.haben_openbuch_ladenkasse_kartenzahlung()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartenzahlungen",
+        "name": "openbuch_ladenkasse_kartenzahlungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartenzahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_kartenzahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_menue",
+        "name": "openbuch_ladenkasse_menue_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_menue_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_menue FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_menue",
+        "name": "openbuch_ladenkasse_menue_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_menue_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_menue FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_mitteilungen",
+        "name": "openbuch_ladenkasse_mitteilungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_mitteilungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_mitteilungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_mitteilungen",
+        "name": "openbuch_ladenkasse_mitteilungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_mitteilungen_audit AFTER INSERT ON public.openbuch_ladenkasse_mitteilungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_mitteilungen",
+        "name": "openbuch_ladenkasse_mitteilungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_mitteilungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_mitteilungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_nachtraege",
+        "name": "openbuch_ladenkasse_nachtraege_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_nachtraege_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_nachtraege FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_nachtraege",
+        "name": "openbuch_ladenkasse_nachtraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_nachtraege_audit AFTER INSERT ON public.openbuch_ladenkasse_nachtraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_nachtraege",
+        "name": "openbuch_ladenkasse_nachtraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_nachtraege_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_nachtraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_positionen",
+        "name": "openbuch_ladenkasse_positionen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_positionen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_positionen",
+        "name": "openbuch_ladenkasse_positionen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_audit AFTER INSERT ON public.openbuch_ladenkasse_positionen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_positionen",
+        "name": "openbuch_ladenkasse_positionen_karte",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_karte BEFORE INSERT ON public.openbuch_ladenkasse_positionen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_karte_offen()",
+        "function": "public.haben_openbuch_ladenkasse_karte_offen()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_positionen",
+        "name": "openbuch_ladenkasse_positionen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_positionen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_positionen",
+        "name": "openbuch_ladenkasse_positionen_offen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_offen BEFORE INSERT ON public.openbuch_ladenkasse_positionen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_offen()",
+        "function": "public.haben_openbuch_ladenkasse_offen()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_sicherungen",
+        "name": "openbuch_ladenkasse_sicherungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_sicherungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_sicherungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_sicherungen",
+        "name": "openbuch_ladenkasse_sicherungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_sicherungen_audit AFTER INSERT ON public.openbuch_ladenkasse_sicherungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_sicherungen",
+        "name": "openbuch_ladenkasse_sicherungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_sicherungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_sicherungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_streichungen",
+        "name": "openbuch_ladenkasse_streichungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_streichungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_streichungen",
+        "name": "openbuch_ladenkasse_streichungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_audit AFTER INSERT ON public.openbuch_ladenkasse_streichungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_streichungen",
+        "name": "openbuch_ladenkasse_streichungen_karte",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_karte BEFORE INSERT ON public.openbuch_ladenkasse_streichungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_karte_offen()",
+        "function": "public.haben_openbuch_ladenkasse_karte_offen()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_streichungen",
+        "name": "openbuch_ladenkasse_streichungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_streichungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_streichungen",
+        "name": "openbuch_ladenkasse_streichungen_offen",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_offen BEFORE INSERT ON public.openbuch_ladenkasse_streichungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_offen()",
+        "function": "public.haben_openbuch_ladenkasse_offen()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tage",
+        "name": "openbuch_ladenkasse_tage_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tage_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_tage FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tage",
+        "name": "openbuch_ladenkasse_tage_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tage_audit AFTER INSERT ON public.openbuch_ladenkasse_tage FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tage",
+        "name": "openbuch_ladenkasse_tage_folge",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tage_folge BEFORE INSERT ON public.openbuch_ladenkasse_tage FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_folge()",
+        "function": "public.haben_openbuch_ladenkasse_folge()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tage",
+        "name": "openbuch_ladenkasse_tage_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tage_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tage FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tasten",
+        "name": "openbuch_ladenkasse_tasten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tasten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_tasten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tasten",
+        "name": "openbuch_ladenkasse_tasten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tasten_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tasten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse",
+        "name": "openbuch_ladenkasse_tse_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_tse FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse",
+        "name": "openbuch_ladenkasse_tse_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_fest BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_tse FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_tse_fest()",
+        "function": "public.haben_openbuch_ladenkasse_tse_fest()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse",
+        "name": "openbuch_ladenkasse_tse_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tse FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_pruefungen",
+        "name": "openbuch_ladenkasse_tse_pruefungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_pruefungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_tse_pruefungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_pruefungen",
+        "name": "openbuch_ladenkasse_tse_pruefungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_pruefungen_audit AFTER INSERT ON public.openbuch_ladenkasse_tse_pruefungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_pruefungen",
+        "name": "openbuch_ladenkasse_tse_pruefungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_pruefungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tse_pruefungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_schritte",
+        "name": "openbuch_ladenkasse_tse_schritte_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_schritte_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_tse_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_schritte",
+        "name": "openbuch_ladenkasse_tse_schritte_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_schritte_audit AFTER INSERT ON public.openbuch_ladenkasse_tse_schritte FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_schritte",
+        "name": "openbuch_ladenkasse_tse_schritte_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_schritte_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tse_schritte FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_vorgaenge",
+        "name": "openbuch_ladenkasse_vorgaenge_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_vorgaenge_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_vorgaenge FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_vorgaenge",
+        "name": "openbuch_ladenkasse_vorgaenge_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_vorgaenge_audit AFTER INSERT ON public.openbuch_ladenkasse_vorgaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_vorgaenge",
+        "name": "openbuch_ladenkasse_vorgaenge_folge",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_vorgaenge_folge BEFORE INSERT ON public.openbuch_ladenkasse_vorgaenge FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_folge()",
+        "function": "public.haben_openbuch_ladenkasse_folge()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_vorgaenge",
+        "name": "openbuch_ladenkasse_vorgaenge_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_vorgaenge_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_vorgaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_zahlversuche",
+        "name": "openbuch_ladenkasse_zahlversuche_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_zahlversuche_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_zahlversuche FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_zahlversuche",
+        "name": "openbuch_ladenkasse_zahlversuche_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_zahlversuche_audit AFTER INSERT ON public.openbuch_ladenkasse_zahlversuche FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_zahlversuche",
+        "name": "openbuch_ladenkasse_zahlversuche_karte",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_zahlversuche_karte BEFORE INSERT ON public.openbuch_ladenkasse_zahlversuche FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_karte_offen()",
+        "function": "public.haben_openbuch_ladenkasse_karte_offen()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_zahlversuche",
+        "name": "openbuch_ladenkasse_zahlversuche_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_zahlversuche_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_zahlversuche FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkassen",
+        "name": "openbuch_ladenkassen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkassen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkassen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkassen",
+        "name": "openbuch_ladenkassen_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkassen_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkassen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_fest()",
+        "function": "public.haben_openbuch_ladenkasse_fest()"
+      },
+      {
+        "table": "public.openbuch_ladenkassen",
+        "name": "openbuch_ladenkassen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkassen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkassen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -3832,8 +4434,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "859611867521e4e372a4425d5c04290fe51be44318ac80e3f7ac10ab4aa737b1",
-        "definitionHash": "630ecdbaec7f0bdec7c65b818fd5873d512d3df7fa18d60c02c13b8e42a45d39"
+        "sourceHash": "3ccb46d0c69303a461c8039f45d035863693dd6b134a4dc1c92f09e20af4b5d6",
+        "definitionHash": "c5be6fa7612cf6091de4ee0a1c7ae36e602097af0a569fcb9655cd6dfcf7f20e"
       },
       {
         "name": "public.haben_bank_duplicate_import_blocked(left_id uuid, right_id uuid, manual boolean)",
@@ -4058,6 +4660,118 @@
         "securityDefiner": false,
         "sourceHash": "2177026d6201b232b1e70797cd0e2b6d6acbf6152ed377a910761d0381e6aaf3",
         "definitionHash": "cbb9ef6a8b4c7a4553b85ce6c76516e5dd0d88a10e91fac535004e184c7845f0"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_ausfall()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "9f4e44ae81587f2f4ea89ca02e3100516c8e5da7cc3fd00e8c0e41517b806c6e",
+        "definitionHash": "a1925279da7be58d5f5646162a3bb8887ae3bf0113db87782c5019ce39c86db8"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_bon()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "170ed1c2919293fe68345598170cd4cefb7752cc32e7c0bef53ed47edcc384c6",
+        "definitionHash": "605ea2cad5dec844560504d74826b6fce2bff4de45e63ebc64831aa58d205161"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_fest()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "09a9d0f98bfc92773700827ddc37a9a7448436a09ec8d28408abc029c339033b",
+        "definitionHash": "602945cc5a235288a52793a36c153c53c595f8ced60bb33e3b4e28a4c764a5c1"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_folge()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "7f97273603622632f6dc15bbb47333040422caa749d1eaef49ffd7a9acadd52f",
+        "definitionHash": "a5c112c5abbefaac59ebec3c4dcafc0e1410cfdddbc21076f31ce577d8890d4d"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_in_betrieb(am date)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "68ef15e643f1ed5aba87caa34eba35f1b7621dc8f301443d34084eb9f354f1af",
+        "definitionHash": "9b9cd4a3cf812a069638d34a125de50aff3729593313a168d861aa2328d8e415"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_karte_offen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "bda3fc2341e86e7d3e9eb8c98035b242d453d587d7de6e31b798d2b439038d21",
+        "definitionHash": "25b775d581253aa7a5f1ad02a5c31aa1058e0b0ea0d11282cb4fedc8e4750e53"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_kartengeraet()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8b3fc4b740ce4b138b61a3e2c7f1427a1693a7534b2b8683ea1ba86a9b0b0bcd",
+        "definitionHash": "04fa17de5d66c2f5b3a43c465c6843239ee9c688195fc66b799c93adcba76d65"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_kartenzahlung()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "af96b4761b722c16f1c97b97572fe2856fade18b9bd5378a1eb53b2c4493cf15",
+        "definitionHash": "bc817655e3cbd3c3618ae3242fc5c30f4d8803def554f9ff263ce3c274506530"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_nur_echt()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "295c63553d77fefb8ce62c6b9838714efba2a81f3a4fb4ebd6de8645f8d9bac4",
+        "definitionHash": "490e9c36ad53f98bfdd9569efa6a39d2ddd0b623e62d492d021fc86f419e848b"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_offen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "9c60073e7b67d71aadfbefe5aaf689d6b658cd5427c6c61b4c415ddb2f7d5036",
+        "definitionHash": "be405667d3caf4a826f081d4b7fc8e16b07f4de54102cd6ab30eaa2490a7d77e"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_pflicht()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "9d28886c721bf2f6a2dea8a8861fd54be9d6c6a146383594c33f3b3152c6c4d9",
+        "definitionHash": "6a20e784cc409672b1c22beb1275ef9ee624d7cd274daeb85118ce4d3aca12cc"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_pflichtig(am date)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "45787e31c83de1da448e90b00a4c8693bd4f564e0ec7a3a192f1260b9308533a",
+        "definitionHash": "4e19afcba9f3fe7ba25caad3338c48db7a47b00437d6cb2399fead05037f851a"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_summe()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "cb2800da3ed538728f554d11075db358bed6833f527132394b5c418453a16ae0",
+        "definitionHash": "7a38674fae21fb63a2a55f43d7375d312d6202bf6a59b8899f433c71d95307c9"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_tse_fest()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "781a4c6d55d871a22b234d3bdceaa88b9a115b7800c9c47b044ab4d871629902",
+        "definitionHash": "376cd86a355ce674eaa9b054e6d62d03c4e4bffdc899fbc40f0dadb3b1fb446b"
       },
       {
         "name": "public.haben_openbuch_lohn_korrektur_schutz()",

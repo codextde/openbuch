@@ -1,12 +1,14 @@
 import { ACCOUNTS, type Cents, inCents, kontaktMitEmpfaenger } from "@haben/core";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { withActor } from "../../db/actor.ts";
-import { db, schema } from "../../db/index.ts";
+import { inTransaktion } from "../../db/actor.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import { assertNeverNegative, CashError, type CashEntry, nextNumber } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
+import { nachtragSchema } from "./cash-income.ts";
 import { angezeigterRest, assertAngezeigterRest } from "./allocation.ts";
+import { ERSTATTUNG_UEBER_LADENKASSE, merkeNachtrag, pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 import { openItems } from "./offene-posten.ts";
 import { invoiceBooking } from "./payment-booking.ts";
 import { insertCashEntry } from "./settlement-store.ts";
@@ -24,6 +26,8 @@ export const kassenErstattungSchema = z.object({
   amount: inCents(z.number().int().min(1, "Betrag fehlt").max(100_000_000)),
   text: z.string().trim().max(300).default(""),
   offen: angezeigterRest,
+  /** Warum eine Erstattung aus der Zeit vor der Ladenkasse erst jetzt kommt */
+  nachtrag: nachtragSchema,
 });
 
 export interface Erstattungsposten {
@@ -59,18 +63,30 @@ export async function offeneErstattungen(posten = openItems()): Promise<Erstattu
     .sort((a, b) => a.number.localeCompare(b.number));
 }
 
-export async function erstatteBar(actor: string, input: z.input<typeof kassenErstattungSchema>, today: string): Promise<CashEntry> {
-  const { invoiceId, date, amount, text, offen } = kassenErstattungSchema.parse(input);
+/** Prüft, dass sich der Betrag erstatten lässt, und liefert die Zeilen der Buchung samt der Steuer darin */
+export async function pruefeErstattung(
+  tx: Tx,
+  { invoiceId, date, amount, offen }: Pick<z.output<typeof kassenErstattungSchema>, "invoiceId" | "date" | "amount" | "offen">,
+) {
+  await lockCash(tx);
+  const posten = (await offeneErstattungen()).find((p) => p.id === invoiceId);
+  if (!posten) throw new CashError("Zu dieser Rechnung ist nichts mehr zu erstatten.");
+  assertAngezeigterRest(posten.offen, offen);
+  if (date < posten.date) throw new CashError("Die Erstattung liegt vor dem Datum der Stornorechnung oder Korrektur.");
+  const books = await openBooks(tx);
+  const zahlung = { bookingDate: date, counterpartyIban: null, counterpartyName: posten.customer };
+  return { posten, books, ...(await invoiceBooking(tx, books, zahlung, { invoiceId, amount: -amount }, { ibanAmKontakt: false })) };
+}
+
+export async function erstatteBar(actor: string | Tx, input: z.input<typeof kassenErstattungSchema>, today: string): Promise<CashEntry> {
+  const parsed = kassenErstattungSchema.parse(input);
+  const { invoiceId, date, amount, text } = parsed;
   if (date > today) throw new CashError("Das Datum liegt in der Zukunft.");
-  return withActor(actor, async (tx) => {
-    await lockCash(tx);
-    const posten = (await offeneErstattungen()).find((p) => p.id === invoiceId);
-    if (!posten) throw new CashError("Zu dieser Rechnung ist nichts mehr zu erstatten.");
-    assertAngezeigterRest(posten.offen, offen);
-    if (date < posten.date) throw new CashError("Die Erstattung liegt vor dem Datum der Stornorechnung oder Korrektur.");
-    const books = await openBooks(tx);
-    const zahlung = { bookingDate: date, counterpartyIban: null, counterpartyName: posten.customer };
-    const { lines, target } = await invoiceBooking(tx, books, zahlung, { invoiceId, amount: -amount }, { ibanAmKontakt: false });
+  return inTransaktion(actor, async (tx) => {
+    // In einer laufenden Transaktion bucht die Ladenkasse selbst, was ihre TSE schon aufgezeichnet hat
+    const wer = typeof actor === "string" ? actor : null;
+    const nachtrag = wer === null ? null : await pruefeLadenkasse(tx, date, parsed.nachtrag, ERSTATTUNG_UEBER_LADENKASSE);
+    const { posten, books, lines, target } = await pruefeErstattung(tx, parsed);
     const { bank, kasse } = ACCOUNTS[books.kontenrahmen];
     const id = crypto.randomUUID();
     const inhalt = text || [`Erstattung ${posten.number}`, posten.customer].filter(Boolean).join(" · ");
@@ -93,6 +109,7 @@ export async function erstatteBar(actor: string, input: z.input<typeof kassenErs
       taxSharesInvoiceId: target.taxSharesInvoiceId,
       journalEntryId,
     });
+    if (wer !== null) await merkeNachtrag(tx, wer, row!.id, nachtrag);
     await assertNeverNegative(tx, date, 0);
     return row!;
   });

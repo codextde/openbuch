@@ -50,3 +50,9 @@ apps/web/e2e/seiten.spec.ts /unterschreiben/$id braucht ein offenes Angebot; Lad
 apps/web/e2e/barrierefreiheit.spec.ts /unterschreiben/$id braucht ein offenes Angebot; axe prüft kundenportal.spec.ts
 apps/web/e2e/seiten.spec.ts /hilfe/$ fertige Seiten aus docs/, keine der App; Laden, Handybreite und axe prüft hilfe.spec.ts
 apps/web/e2e/barrierefreiheit.spec.ts /hilfe/$ fertige Seiten aus docs/, keine der App; axe hell und dunkel prüft hilfe.spec.ts
+apps/web/e2e/seiten.spec.ts /ladenkasse/beleg/$id Laden, Handybreite und axe prüft ladenkasse.spec.ts am Beleg eines Verkaufs
+apps/web/e2e/seiten.spec.ts /ladenkasse/verkaufen Laden, Handybreite und axe prüft ladenkasse.spec.ts mit einer Testkasse
+apps/web/e2e/seiten.spec.ts /ladenkasse/abschluss Laden, Handybreite und axe prüft ladenkasse.spec.ts mit einer Testkasse
+apps/web/e2e/barrierefreiheit.spec.ts /ladenkasse/beleg/$id Laden, Handybreite und axe prüft ladenkasse.spec.ts am Beleg eines Verkaufs
+apps/web/e2e/barrierefreiheit.spec.ts /ladenkasse/verkaufen Laden, Handybreite und axe prüft ladenkasse.spec.ts mit einer Testkasse
+apps/web/e2e/barrierefreiheit.spec.ts /ladenkasse/abschluss Laden, Handybreite und axe prüft ladenkasse.spec.ts mit einer Testkasse

@@ -75,6 +75,7 @@ vi.mock("./modules/benachrichtigung/index.ts", () => ({
   meldeBetrieb: vi.fn(async () => {}),
   meldeDatev: vi.fn(async () => {}),
   meldeGeld: vi.fn(async () => {}),
+  meldeLadenkasse: vi.fn(async () => {}),
   raeumeAuf: vi.fn(async () => {}),
   versendeMails: vi.fn(async () => ({ mails: 0, fehler: [] })),
   versendePush: vi.fn(async () => 0),
@@ -83,6 +84,7 @@ vi.mock("./modules/kontaktpflege/index.ts", () => ({ erinnereAnAufgaben: vi.fn(a
 vi.mock("./modules/amazon-einkauf/index.ts", () => ({ runDueAmazonEinkaeufe: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/belegordner/index.ts", () => ({ runDueBelegordner: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/shops/index.ts", () => ({ runDueShops: vi.fn(async () => ({ shops: 0, fehler: [] })) }));
+vi.mock("./modules/ladenkasse/index.ts", () => ({ runDueLadenkassen: vi.fn(async () => ({ gesichert: 0, fehler: [] })) }));
 vi.mock("./modules/zahlungen/index.ts", () => ({ faelligeZahlungen: vi.fn(async () => []) }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));

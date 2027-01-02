@@ -1,10 +1,10 @@
-import { ITEM_NUMBER_MAX, type UnitPrice } from "@haben/core";
+import { ITEM_NUMBER_MAX, NULLSTEUER, type Nullsteuer, type UnitPrice } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FieldGroup } from "../../components/FieldGroup.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { getArticleNumber } from "../../server/functions/articles.ts";
+import { getArticleNumber, getBrauchtNullsteuer } from "../../server/functions/articles.ts";
 import { margeText, type Stammfelder } from "./stammfelder.ts";
 
 const ARTEN = [
@@ -19,6 +19,11 @@ export function ArtikelartFeld({ felder }: { felder: Stammfelder }) {
     </FieldGroup>
   );
 }
+
+const NULLSTEUER_TEXT: Record<Nullsteuer, string> = {
+  nullsatz: "Nullsteuersatz nach § 12 Abs. 3 UStG, etwa Solarmodule und Speicher",
+  steuerfrei: "Steuerfrei nach § 4 UStG, etwa Briefmarken zum Postwert",
+};
 
 /** Nummer eines neuen Artikels mit Vorschlag aus der Nummernreihe; übernommen wird er nur auf Wunsch */
 export function ArtikelnummerFeld({
@@ -104,6 +109,35 @@ export function EinkaufspreisFeld({
           onChange={(e) => felder.setEinkauf(e.target.value)}
           placeholder="0,00"
         />
+      )}
+    </Field>
+  );
+}
+
+/** Nur bei 0 % und nur mit einer Ladenkasse: Sie zeichnet Nullsteuersatz und Steuerbefreiung verschieden auf (DSFinV-K, Anlage 2) */
+export function NullsteuerFeld({ felder }: { felder: Stammfelder }) {
+  const frage = useServerFn(getBrauchtNullsteuer);
+  const [braucht, setBraucht] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: einmal je Formular
+  useEffect(() => {
+    // Ohne Antwort fehlt nur das Feld; die Kasse sagt beim Verkaufen, was sie braucht
+    frage().then(setBraucht, () => {});
+  }, []);
+  return braucht && <Nullsteuerwahl felder={felder} />;
+}
+
+export function Nullsteuerwahl({ felder }: { felder: Pick<Stammfelder, "zeroTax" | "setZeroTax"> }) {
+  return (
+    <Field label="Warum 0 %?" hint="Nur die Ladenkasse braucht das und verkauft den Artikel sonst nicht." style={{ gridColumn: "1 / -1" }}>
+      {(control) => (
+        <select {...control} value={felder.zeroTax ?? ""} onChange={(e) => felder.setZeroTax((e.target.value || null) as Nullsteuer | null)}>
+          <option value="">Nicht angegeben</option>
+          {NULLSTEUER.map((art) => (
+            <option key={art} value={art}>
+              {NULLSTEUER_TEXT[art]}
+            </option>
+          ))}
+        </select>
       )}
     </Field>
   );
