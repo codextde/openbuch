@@ -133,8 +133,8 @@ describe.skipIf(!testDatabaseUrl)("Nachträge bei Pleo (Postgres)", () => {
       holen = (async (adresse: string, init?: RequestInit) => {
         if (gesperrt && art === "403" && adresse.includes("/dateien/r1")) return new Response("<Error><Code>AccessDenied</Code></Error>", { status: 403 });
         if (gesperrt && art === "Schnittstelle" && adresse.includes("/receipts/r1"))
-        return Response.json({ error: { type: "FORBIDDEN", message: "Missing scope" } }, { status: 403 });
-      const antwort = await pleoAntwort(pleo, new Request(adresse, init));
+          return Response.json({ error: { type: "FORBIDDEN", message: "Missing scope" } }, { status: 403 });
+        const antwort = await pleoAntwort(pleo, new Request(adresse, init));
         if (gesperrt && art === "http" && adresse.includes("/receipts/r1"))
           return new Response((await antwort.text()).replace('"url":"https:', '"url":"http:'), antwort);
         return antwort;
