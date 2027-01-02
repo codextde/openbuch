@@ -159,7 +159,7 @@ function Formular({
       />
       <p id="zahlung-weg" className="small muted" style={{ margin: 0 }}>
         {anDerKasse ? `Bargeld von Kunden nimmt die Ladenkasse „${stand.ladenkasse!.name}“ an, dort unter „Rechnung kassieren“.` : erklaerung(weg, stand)}{" "}
-        {weg === "kasse" && stand.offen > 0 && (
+        {weg === "kasse" && stand.offen > 0 && !anDerKasse && (
           <Link to="/kasse" search={{ rechnung: invoiceId }}>
             Mit Skonto oder Trinkgeld im Kassenbuch erfassen
           </Link>
