@@ -8,13 +8,13 @@ import { fetchAnZiel, zielAufloesen } from "./ziel.ts";
 
 const FRIST_MS = 60_000;
 
-/** Wie `fetch`, nur an geprüfte Adressen und ohne Weiterleitungen zu folgen */
-export const ausgehend = (url: string | URL, init: RequestInit = {}): Promise<Response> =>
-  fetchAnZiel(String(url), {
-    ...init,
-    headers: Object.fromEntries(new Headers(init.headers)),
-    signal: init.signal ?? AbortSignal.timeout(FRIST_MS),
-  });
+/** Wie `fetch`, nur an geprüfte Adressen und ohne Weiterleitungen zu folgen; ohne `eigenesNetz` nur an öffentliche */
+export const ausgehend = (url: string | URL, init: RequestInit = {}, eigenesNetz = true): Promise<Response> =>
+  fetchAnZiel(
+    String(url),
+    { ...init, headers: Object.fromEntries(new Headers(init.headers)), signal: init.signal ?? AbortSignal.timeout(FRIST_MS) },
+    eigenesNetz,
+  );
 
 /** Ob ein Name nur ins eigene Netz führt und das erlaubt ist; dort ist eine Verbindung ohne Verschlüsselung vertretbar */
 export async function imEigenenNetz(host: string): Promise<boolean> {

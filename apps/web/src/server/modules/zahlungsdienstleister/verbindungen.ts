@@ -13,7 +13,7 @@ import { nachholbareZeitraeume } from "./nachholbar.ts";
 import { RHYTHMEN, type Rhythmus } from "./regeln.ts";
 import { oauthEingabe, oauthStand } from "./oauth.ts";
 import { ZahlungsdienstleisterError } from "./psp-error.ts";
-import { kartenAnsichten } from "./karten-stand.ts";
+import { kartenAnsichten } from "./karten-antworten.ts";
 import { gesehenVergessen } from "./shop-gesehen.ts";
 import { freiesKonto, gebundenesKonto, gewaehltesKonto, kontoNachBindung, kontoSperren } from "./verbindung-konto.ts";
 import { eigenesTestkonto, modusBeibehalten, testHinweis } from "./testkonto.ts";
@@ -321,7 +321,7 @@ export async function verbindungenUebersicht() {
       updatedAt: row.updatedAt,
       /** Frühester und spätester Tag für „Bankgutschriften nachholen …“ (#2504); null, wo es das nicht gibt */
       nachholbar: nachholbar.get(row.id) ?? null,
-      /** Nur bei Firmenkarten (Pleo, Pliant): offene Rückfrage zur Richtung der Beträge und das Guthaben beim Anbieter */
+      /** Nur bei Firmenkarten (Pleo, Pliant): was auf eine Antwort wartet, die gegebenen Antworten und das Guthaben beim Anbieter */
       karte: karten.get(row.id) ?? null,
       /** Offene Konflikte des Abrufs (#306): Bis sie geklärt sind, übernimmt Haben aus diesem Abruf nichts */
       konflikte: konflikte.filter((k) => k.provider === row.provider && row.bankAccountId !== null && k.bankAccountId === row.bankAccountId),

@@ -1,26 +1,17 @@
-import {
-  lesartWiderlegt,
-  pliantBetraege,
-  pliantBewegungen,
-  type PliantBuchung,
-  type PliantClient,
-  pliantClient,
-  pliantFrage,
-  pliantKette,
-  type PliantKonto,
-  PspApiError,
-} from "@haben/import";
+import { pliantBewegung, pliantClient, type PliantClient, pliantEntscheide, pliantKarten, pliantKette, type PliantKonto, PspApiError } from "@haben/import";
 import { z } from "zod";
 import { env } from "../../env.ts";
+import { today } from "../../today.ts";
 import type { Lieferung, PspAdapter } from "./adapter.ts";
-import { type KartenAbruf, kartenLieferung, lieferungMitFrage } from "./karten-lieferung.ts";
-import { anfangsbestandAusGuthaben, type KartenKonto, kartenStand, merkeKartenStand } from "./karten-stand.ts";
+import { deutschesFenster } from "./deutsches-fenster.ts";
+import { type KartenAbruf, kartenLieferung } from "./karten-lieferung.ts";
+import { ersterTag, kartenStand, kartenWissen, wartetAb } from "./karten-stand.ts";
 import { PspZugangError } from "./mollie-sumup-gocardless.ts";
-import { minusDays, utcDay } from "./regeln.ts";
+import { minusDays } from "./regeln.ts";
 
 /*
- * Adapter für Pliant: Umsätze und Guthaben eines Kartenkontos. Betrag und Richtung belegt das Guthaben nach jeder Buchung; nur wo es
- * das nicht tut, fragt OpenBuch wie bei Pleo nach, bevor etwas ins Konto kommt.
+ * Adapter für Pliant: Umsätze und Guthaben eines Kartenkontos. Betrag und Richtung belegt das Guthaben nach jeder Buchung. Wo es das
+ * nicht tut, wartet die Buchung auf eine Antwort; die übrigen gehen ins Konto.
  */
 
 const zugangSchema = z.object({ art: z.literal("client"), clientId: z.string().min(1), clientSecret: z.string().min(1) });
@@ -55,34 +46,33 @@ function waehle(konten: readonly PliantKonto[], wunsch: string): PliantKonto {
   return konto;
 }
 
-/** Rückfrage, solange das Guthaben nicht jede Buchung belegt und niemand geantwortet hat, oder wenn neue Buchungen gegen die Antwort sprechen */
-function offeneFrage(stand: KartenKonto | null, buchungen: PliantBuchung[]) {
-  if (!stand?.lesart) return pliantFrage(buchungen);
-  return lesartWiderlegt(pliantBetraege(buchungen), stand.lesart)
-    ? pliantFrage(buchungen, "Neue Buchungen von Pliant passen nicht zur bestätigten Richtung.")
-    : null;
-}
-
 async function holen(zugang: Zugang, _config: Config, abruf: KartenAbruf): Promise<Lieferung> {
   const { accountId, dateFrom, dateTo, now } = abruf;
+  const quelle = { anbieter: PLIANT.provider, konto: accountId };
   const client = pliantZugriff.client(zugang);
   const kette = pliantKette(await client.kartenkonten(), accountId);
   if (kette.length === 0) throw new PspZugangError("Pliant nennt das Kartenkonto dieser Verbindung nicht mehr.");
-  const stand = await kartenStand("pliant", accountId);
-  const { buchungen, guthaben } = await client.buchungen(kette, dateFrom);
-  const saldo = { saldo: guthaben, saldoAm: now };
-  const frage = offeneFrage(stand, buchungen);
-  if (frage) return lieferungMitFrage(PLIANT, abruf, frage, saldo);
-  const lesart = stand?.lesart ?? "minus";
-  const gelesen = pliantBewegungen(buchungen, lesart, dateTo);
-  return {
-    ...kartenLieferung(PLIANT, abruf, gelesen),
-    gespeichert: async (actor, bankAccountId) => {
-      await merkeKartenStand(actor, "pliant", accountId, { ...saldo, frage: null });
-      if (gelesen.unklar.length > 0 || lesart !== "minus" || guthaben === null) return [];
-      return anfangsbestandAusGuthaben(actor, bankAccountId, { name: PLIANT.name, guthaben, gelesen, von: dateFrom });
-    },
-  };
+  const stand = await kartenStand(quelle);
+  const start = (await ersterTag(quelle)) ?? dateFrom;
+  const von = [dateFrom, (await wartetAb(quelle)) ?? dateFrom].sort()[0]!;
+  const { buchungen, guthaben } = await client.buchungen(kette, start, von);
+  const { wissen } = await kartenWissen(
+    quelle,
+    stand,
+    buchungen.map((b) => b.accountEntryId),
+  );
+  // Nachgetragenes trägt einen Tag, der schon abgerufen ist, steht aber noch nicht im Konto
+  const gemeint = buchungen.filter((b) => b.bookingDate <= dateTo && (b.bookingDate >= von || !wissen.uebernommen.has(b.accountEntryId)));
+  const karten = pliantKarten(await client.mitUmsaetzen(gemeint));
+  const bewegt =
+    von <= start ? buchungen.map((b) => (b.vorher === null || b.balanceAfter?.currency !== "EUR" ? null : b.balanceAfter.value - b.vorher)) : [null];
+  return kartenLieferung({
+    ...{ anbieter: PLIANT, abruf, stand, start, buchungen: karten, entscheidungen: pliantEntscheide(karten, wissen), frage: null },
+    bewegung: (b, entscheidung) => pliantBewegung(b, entscheidung, karten),
+    merken: { saldo: guthaben, saldoAm: now },
+    bestand: { guthaben, davor: guthaben === null || bewegt.includes(null) ? null : bewegt.reduce<number>((s, b) => s - b!, guthaben) },
+    hinweise: [],
+  });
 }
 
 const ZUGANG = ["clientId", "clientSecret"];
@@ -134,11 +124,11 @@ export const pliantAdapter: PspAdapter<Zugang, Config> = {
       );
     }
   },
-  fenster(fetchFrom, now) {
-    const dateTo = utcDay(now);
-    return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
-  },
+  fenster: deutschesFenster,
   holen,
-  naechsterStart: ({ fetchFrom }, now) => [minusDays(utcDay(now), UEBERLAPPUNG_TAGE), fetchFrom].sort().at(-1)!,
+  naechsterStart: ({ fetchFrom }, now, { offenSeit }) => {
+    const naechster = [minusDays(today(now), UEBERLAPPUNG_TAGE), fetchFrom].sort().at(-1)!;
+    return [naechster, offenSeit ?? naechster].sort()[0]!;
+  },
   standNachFehler: "bisher",
 };

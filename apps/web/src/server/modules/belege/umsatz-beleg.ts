@@ -104,6 +104,8 @@ export interface BelegZumUmsatz {
   id: string;
   /** Dieselbe Datei lag schon da; der Umsatz zeigt dann auf jenen Beleg */
   duplicate: boolean;
+  /** Umsatz, an dem der Beleg danach hängt */
+  verbundenMit: string;
 }
 
 /** Legt die Datei als Beleg ab und merkt den Umsatz. Liest sie niemand aus, füllt OpenBuch die Felder aus dem Umsatz vor */
@@ -111,7 +113,7 @@ export async function ladeBelegZumUmsatz(
   actor: string,
   transactionId: string,
   file: { bytes: Uint8Array; filename: string },
-  options: Pick<UploadOptions, "background"> = {},
+  { verbindungBehalten = false, ...options }: Pick<UploadOptions, "background"> & { verbindungBehalten?: boolean } = {},
 ): Promise<BelegZumUmsatz> {
   const umsatz = await ladeUmsatz(transactionId);
   const { id, duplicate } = await uploadDocument(actor, file, options);
@@ -127,11 +129,16 @@ export async function ladeBelegZumUmsatz(
   }
   const ungelesen = !duplicate && doc?.extractedBy === null && doc.extractionStatus === "keine";
   const felder = ungelesen && umsatz.currency === "EUR" ? await felderAusUmsatz(umsatz) : null;
-  await withActor(actor, async (tx) => {
+  const verbundenMit = await withActor(actor, async (tx) => {
     if (felder) await updateDocumentIn(tx, id, felder);
-    await tx.insert(belegUmsatz).values({ documentId: id, transactionId }).onConflictDoUpdate({ target: belegUmsatz.documentId, set: { transactionId } });
+    const [verbindung] = await tx
+      .insert(belegUmsatz)
+      .values({ documentId: id, transactionId })
+      .onConflictDoUpdate({ target: belegUmsatz.documentId, set: { transactionId: verbindungBehalten ? belegUmsatz.transactionId : transactionId } })
+      .returning({ transactionId: belegUmsatz.transactionId });
+    return verbindung!.transactionId;
   });
-  return { id, duplicate };
+  return { id, duplicate, verbundenMit };
 }
 
 export const eigenbelegSchema = z.object({

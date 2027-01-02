@@ -1,8 +1,8 @@
 import { BelegdateiZuGross } from "@haben/import";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
-import { anbieterBelege } from "../../../db/openbuch/karten.ts";
+import { anbieterBelege, geltenderUmsatzSql } from "../../../db/openbuch/karten.ts";
 import { UserError } from "../../../errors.ts";
 import { fehlertext } from "../../../fehlertext.ts";
 import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
@@ -35,12 +35,15 @@ export async function dateiAlsBeleg(
   laden: (maxBytes: number) => Promise<Uint8Array>,
   umsatzId: string | null,
   optionen: Optionen,
-): Promise<{ documentId: string; duplicate: boolean } | { hinweis: string }> {
+): Promise<{ documentId: string; duplicate: boolean; anderswo?: true } | { hinweis: string }> {
   try {
     const file = { bytes: await laden(MAX_DOCUMENT_SIZE), filename };
-    const beleg =
-      umsatzId && (await nochOffen(umsatzId)) ? await ladeBelegZumUmsatz(actor, umsatzId, file, optionen) : await uploadDocument(actor, file, optionen);
-    return { documentId: beleg.id, duplicate: beleg.duplicate };
+    if (!umsatzId || !(await nochOffen(umsatzId))) {
+      const beleg = await uploadDocument(actor, file, optionen);
+      return { documentId: beleg.id, duplicate: beleg.duplicate };
+    }
+    const beleg = await ladeBelegZumUmsatz(actor, umsatzId, file, { ...optionen, verbindungBehalten: true });
+    return { documentId: beleg.id, duplicate: beleg.duplicate, ...(beleg.verbundenMit === umsatzId ? {} : { anderswo: true as const }) };
   } catch (error) {
     if (error instanceof BelegdateiZuGross) return { hinweis: "Die Datei ist größer als 20 MB." };
     if (error instanceof UserError && !(error instanceof VoruebergehenderFehler)) return { hinweis: fehlertext(error) };
@@ -77,6 +80,12 @@ async function merke(actor: string, anbieter: string, { dateiId, buchungId, name
   await withActor(actor, (tx) => tx.insert(anbieterBelege).values(zeile).onConflictDoNothing());
 }
 
+/** Vergisst ausgelassene Dateien mit diesem Grund; der nächste Abruf fragt wieder nach ihnen */
+export const vergissAusgelassene = (actor: string, anbieter: string, hinweis: string) =>
+  withActor(actor, (tx) =>
+    tx.delete(anbieterBelege).where(and(eq(anbieterBelege.anbieter, anbieter), isNull(anbieterBelege.documentId), eq(anbieterBelege.hinweis, hinweis))),
+  );
+
 /** Hält fest, warum eine Datei kein Beleg wird; der nächste Abruf fragt nicht mehr nach ihr */
 export const merkeOhneBeleg = (actor: string, anbieter: string, datei: Datei, hinweis: string) => merke(actor, anbieter, datei, null, hinweis);
 
@@ -94,7 +103,7 @@ export async function umsatzZurBuchung(anbieter: string, buchungId: string): Pro
     .select({ id: t.id, tag: t.bookingDate, name: t.counterpartyName, amount: t.amount })
     .from(m)
     .innerJoin(s, eq(s.id, m.sourceId))
-    .innerJoin(t, eq(t.id, m.transactionId))
+    .innerJoin(t, sql`${t.id} = ${geltenderUmsatzSql}`)
     .where(and(eq(s.provider, anbieter), eq(m.sourceEventId, buchungId), eq(m.component, "main")));
   return umsatz ?? null;
 }
@@ -102,7 +111,7 @@ export async function umsatzZurBuchung(anbieter: string, buchungId: string): Pro
 /** Die KI-Auslesung läuft nach dem Abruf weiter; Fehler landen am Beleg */
 const imHintergrund = (work: Promise<void>) => void work.catch((error) => console.error("Belegauslesung", error));
 
-/** Holt eine Datei als Beleg. „neu“, „schon da“ oder der Grund, warum sie keiner wurde */
+/** Holt eine Datei als Beleg. „neu“, „schon da“ oder ein Hinweis, etwa warum sie keiner wurde */
 export async function holeAnbieterBeleg(actor: string, anbieter: string, beleg: AnbieterBeleg): Promise<"neu" | "vorhanden" | { hinweis: string }> {
   const laden = async (maxBytes: number) => {
     const bytes = await beleg.laden(maxBytes);
@@ -114,6 +123,8 @@ export async function holeAnbieterBeleg(actor: string, anbieter: string, beleg: 
     await merkeOhneBeleg(actor, anbieter, beleg, ergebnis.hinweis);
     return ergebnis;
   }
-  await merke(actor, anbieter, beleg, ergebnis.documentId, "");
+  const hinweis = ergebnis.anderswo ? "Dieselbe Datei hängt schon an einem anderen Umsatz und bleibt dort." : "";
+  await merke(actor, anbieter, beleg, ergebnis.documentId, hinweis);
+  if (hinweis) return { hinweis };
   return ergebnis.duplicate ? "vorhanden" : "neu";
 }

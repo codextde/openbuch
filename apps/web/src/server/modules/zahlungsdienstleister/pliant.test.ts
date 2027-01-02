@@ -110,20 +110,18 @@ describe.skipIf(!testDatabaseUrl)("Pliant (Postgres)", () => {
     expect(await umsaetze()).toHaveLength(7);
   });
 
-  it("fragt erst, wenn das Guthaben eine Buchung nicht belegt, und übernimmt bis zur Antwort nichts", async () => {
+  it("lässt nur die Buchung warten, die das Guthaben nicht belegt", async () => {
     pliant.buchungen.push(
       buchung(8, "TRANSACTION/PURCHASE", -1_000, 0, { konto: pliant.konten[0]!.id, haendler: "Kiosk" }),
       buchung(9, "TRANSACTION/PURCHASE", -500, 0, { konto: pliant.konten[0]!.id, genannt: -700, haendler: "Tankstelle" }),
     );
-    expect(await abrufen()).toMatchObject({ error: null, added: 0, complete: false });
-    const { frage } = (await verbindung()).karte!;
-    expect(frage).toMatchObject({ vorschlag: "minus", gegenteil: null, ohneRichtung: 0, anlass: expect.stringMatching(/offen: 1 von \d+/) });
-    expect(frage!.zeilen).toContainEqual({ tag: vor(0), name: "Tankstelle", text: "Kartenzahlung", betrag: -700 });
-    await psp.bestaetigeRichtung(actor, "pliant", PLIANT_KONTO, "minus");
-    expect(await abrufen()).toMatchObject({ error: null, added: 2, complete: true });
-    // Einmal beantwortet, fragt OpenBuch danach nicht wieder, und der Unterschied bleibt an der Verbindung sichtbar
+    expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: false });
+    const { frage, wartend } = (await verbindung()).karte!;
+    expect([frage, wartend]).toMatchObject([null, [{ braucht: "guthaben", anzahl: 1, zeilen: [{ name: "Tankstelle", genannt: -700, unterschied: -500 }] }]]);
+    await psp.beantworteBuchungen(actor, "pliant", PLIANT_KONTO, { ids: wartend[0]!.ids, richtung: -1 });
+    expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: true });
     expect(await abrufen()).toMatchObject({ error: null, added: 0, complete: true });
-    expect((await verbindung()).karte).toMatchObject({ frage: null, guthaben: { betrag: 46_400 }, inOpenBuch: 46_200 });
+    expect((await verbindung()).karte).toMatchObject({ wartend: [], guthaben: { betrag: 46_400 }, inOpenBuch: 46_400 });
   });
 
   it("errechnet den Anfangsbestand auch, wenn das Guthaben schon eine Buchung von morgen enthält", async () => {

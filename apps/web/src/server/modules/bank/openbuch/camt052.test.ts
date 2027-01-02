@@ -120,7 +120,16 @@ describe.skipIf(!testDatabaseUrl)("CAMT.052 importieren (Postgres)", () => {
       ["BkToCstmrStmt", "-10.00"],
       ["BkToCstmrAcctRpt", "-11.00"],
     ] as const) {
-      const { added } = await importieren(datei(nachricht, [], [[betrag, "Büro A", ""], [betrag, "Büro B", ""]]));
+      const { added } = await importieren(
+        datei(
+          nachricht,
+          [],
+          [
+            [betrag, "Büro A", ""],
+            [betrag, "Büro B", ""],
+          ],
+        ),
+      );
       const ids = await sql`select id from bank_transactions where amount = ${Number(betrag) * 100}`;
       const [zeile] = await sql`select haben_bank_duplicate_import_blocked(${ids[0]!.id}::uuid, ${ids[1]!.id}::uuid, true) as gesperrt`;
       expect([added, zeile!.gesperrt]).toEqual([2, false]);

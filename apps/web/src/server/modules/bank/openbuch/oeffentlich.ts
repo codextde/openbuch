@@ -10,6 +10,7 @@ export { firmaAufBankseite } from "./firmenkonto.ts";
 export { kontenAndererHaendler } from "./klarna-haendler.ts";
 export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./vorab.ts";
 export { mitVertragsnummer } from "./vertragsnummer.ts";
+export { dreheUmsaetze, type Hindernis, type NeueRichtung, type Umgedreht } from "./umdrehen.ts";
 export { type AbbuchungZumBeleg, abbuchungenZuBelegen, type BelegDerZahlung } from "./zahlung-zum-beleg.ts";
 export { pruefeGemeinsam } from "./wartet-auf-beleg.ts";
 export { alsRueckforderung, rueckforderungSchema } from "./doppelt-bezahlt.ts";

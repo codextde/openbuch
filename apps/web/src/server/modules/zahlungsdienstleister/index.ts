@@ -6,7 +6,7 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export { ANBIETER, adapterFuer } from "./anbieter.ts";
-export { abrufen, type AbrufErgebnis, runDuePspSyncs, syncActor, type Zeitplanergebnis } from "./abruf.ts";
+export { abrufen, type AbrufErgebnis, laufendenAbwarten, runDuePspSyncs, syncActor, type Zeitplanergebnis } from "./abruf.ts";
 export { bankgutschriftenNachholen, type NachgeholtErgebnis } from "./bankgutschriften.ts";
 export { PayPalError, setPayPalClientFactory } from "./paypal.ts";
 export { ZahlungsdienstleisterError } from "./psp-error.ts";
@@ -25,7 +25,7 @@ export { starteOAuth, beendeOAuth, oauthStand } from "./oauth.ts";
 export { EbayError, setEbayClientFactory } from "./ebay.ts";
 export { empfangeEbayLoeschung, ebayLoeschmeldungen } from "./ebay-loeschung.ts";
 export { waehleEbayEmpfangsverbindung } from "./ebay-loeschung-einrichtung.ts";
-export { bestaetigeRichtung } from "./karten-stand.ts";
+export { type AntwortErgebnis, beantworteBuchungen, bestaetigeRichtung, type WartendeBuchung } from "./karten-antworten.ts";
 export { klarnaZugriff } from "./klarna.ts";
 export { pleoZugriff } from "./pleo.ts";
 export { pliantZugriff } from "./pliant.ts";

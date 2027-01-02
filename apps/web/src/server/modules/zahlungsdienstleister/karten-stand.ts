@@ -1,112 +1,133 @@
-import { addDays, type Cents, formatEuro } from "@haben/core";
-import type { KartenFrage, Lesart, PspBewegung } from "@haben/import";
-import { and, eq } from "drizzle-orm";
-import { formatDate } from "../../../lib/format.ts";
-import { withActor } from "../../db/actor.ts";
-import { db } from "../../db/index.ts";
-import { kartenKonten } from "../../db/openbuch/karten.ts";
-import { anfangsbestandEintragen, dienstleisterSaldo } from "../bank/index.ts";
-import { ZahlungsdienstleisterError } from "./psp-error.ts";
+import type { KartenBuchung, KartenWissen, Entscheidung } from "@haben/import";
+import { and, eq, inArray, min, sql } from "drizzle-orm";
+import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
+import { geltenderUmsatzSql, kartenBuchungen, kartenKonten } from "../../db/openbuch/karten.ts";
 
 /*
- * Was OpenBuch sich je Konto bei einem Kartenanbieter merkt: die bestätigte Richtung der Beträge mit der Rückfrage davor, das zuletzt
- * genannte Guthaben und bis wann Belege geholt sind (openbuch_karten_konten).
+ * Was OpenBuch sich je Konto bei einem Kartenanbieter merkt: die Antworten zur Richtung, das zuletzt genannte Guthaben, bis wann Belege
+ * geholt sind (openbuch_karten_konten) und zu jeder Buchung den Beleg ihrer Richtung oder was ihr fehlt (openbuch_karten_buchungen).
  */
 
 export type KartenKonto = typeof kartenKonten.$inferSelect;
-type Werte = Partial<Omit<typeof kartenKonten.$inferInsert, "anbieter" | "konto" | "createdAt">>;
+export type KartenZeileDb = typeof kartenBuchungen.$inferSelect;
+/** Anbieter und Kennung des Kontos dort, wie psp_connections.provider und account_id */
+export interface Quelle {
+  anbieter: string;
+  konto: string;
+}
 
-export async function kartenStand(anbieter: string, konto: string): Promise<KartenKonto | null> {
-  const [stand] = await db
-    .select()
-    .from(kartenKonten)
-    .where(and(eq(kartenKonten.anbieter, anbieter), eq(kartenKonten.konto, konto)));
+export const dasKonto = ({ anbieter, konto }: Quelle) => and(eq(kartenKonten.anbieter, anbieter), eq(kartenKonten.konto, konto));
+export const dieBuchungen = ({ anbieter, konto }: Quelle) => and(eq(kartenBuchungen.anbieter, anbieter), eq(kartenBuchungen.konto, konto));
+
+export async function kartenStand(quelle: Quelle): Promise<KartenKonto | null> {
+  const [stand] = await db.select().from(kartenKonten).where(dasKonto(quelle));
   return stand ?? null;
 }
 
-export async function merkeKartenStand(actor: string, anbieter: string, konto: string, werte: Werte): Promise<void> {
-  const k = kartenKonten;
-  await withActor(actor, (tx) =>
-    tx
-      .insert(k)
-      .values({ anbieter, konto, ...werte })
-      .onConflictDoUpdate({ target: [k.anbieter, k.konto], set: werte }),
+/** Der in der Verbindung gewählte erste Tag; null ohne Verbindung */
+export async function ersterTag({ anbieter, konto }: Quelle): Promise<string | null> {
+  const c = schema.pspConnections;
+  const [row] = await db
+    .select({ ab: c.abrufStart })
+    .from(c)
+    .where(and(eq(c.provider, anbieter), eq(c.accountId, konto)));
+  return row?.ab ?? null;
+}
+
+/** Ab diesem Tag wartet noch eine Buchung: Bis sie entschieden ist, liest jeder Abruf so weit zurück */
+export async function wartetAb(quelle: Quelle): Promise<string | null> {
+  const [row] = await db
+    .select({ tag: min(kartenBuchungen.tag) })
+    .from(kartenBuchungen)
+    .where(and(dieBuchungen(quelle), eq(kartenBuchungen.stand, "wartet")));
+  return row?.tag ?? null;
+}
+
+/** Was OpenBuch zu diesen Buchungen schon weiß */
+export async function kartenWissen(quelle: Quelle, stand: KartenKonto | null, ids: readonly string[]) {
+  const [m, s, t] = [schema.importMovements, schema.importSources, schema.bankTransactions];
+  const zeilen = new Map(
+    (
+      await inBloecken(ids, (block) =>
+        db
+          .select()
+          .from(kartenBuchungen)
+          .where(and(dieBuchungen(quelle), inArray(kartenBuchungen.buchungId, block))),
+      )
+    ).map((z) => [z.buchungId, z]),
   );
+  const imKonto = await inBloecken(ids, (block) =>
+    db
+      .select({ id: m.sourceEventId, betrag: t.amount })
+      .from(m)
+      .innerJoin(s, eq(s.id, m.sourceId))
+      .innerJoin(t, sql`${t.id} = ${geltenderUmsatzSql}`)
+      .where(and(eq(s.provider, quelle.anbieter), eq(s.externalAccountId, quelle.konto), eq(m.component, "main"), inArray(m.sourceEventId, block))),
+  );
+  const einzeln = [...zeilen.values()].flatMap((z) =>
+    z.antwort === null ? [] : [[z.buchungId, { richtung: z.antwort, unterschied: z.unterschied }] as const],
+  );
+  const wissen: KartenWissen = { antworten: stand?.antworten ?? {}, einzeln: new Map(einzeln), uebernommen: new Map(imKonto.map((u) => [u.id, u.betrag])) };
+  return { zeilen, wissen };
 }
 
-/** Eine neue Rückfrage nimmt die alte Antwort zurück: Bis zur nächsten übernimmt der Abruf nichts */
-export const frageStellen = (actor: string, anbieter: string, konto: string, frage: KartenFrage, guthaben: { saldo: Cents | null; saldoAm: Date }) =>
-  merkeKartenStand(actor, anbieter, konto, { ...guthaben, frage, lesart: null, bestaetigtAm: null, bestaetigtVon: null });
+type Spalten = Pick<KartenZeileDb, "stand" | "beleg" | "braucht" | "grund">;
+const spalten = (e: Entscheidung): Spalten =>
+  e.ergebnis === "gebucht"
+    ? { stand: "gebucht", beleg: e.beleg, braucht: null, grund: "" }
+    : { stand: e.ergebnis, beleg: null, braucht: e.ergebnis === "wartet" ? e.braucht : null, grund: e.grund };
 
-/** Die Antwort auf die Rückfrage; nur, was sie anbot, und nur auf die Frage, die gerade offen ist */
-export async function bestaetigeRichtung(actor: string, anbieter: string, konto: string, lesart: Lesart): Promise<void> {
-  const k = kartenKonten;
-  await withActor(actor, async (tx) => {
-    const [stand] = await tx
-      .select({ frage: k.frage })
-      .from(k)
-      .where(and(eq(k.anbieter, anbieter), eq(k.konto, konto)))
-      .for("update");
-    if (!stand?.frage) throw new ZahlungsdienstleisterError("Diese Frage ist schon beantwortet.");
-    if (lesart !== stand.frage.vorschlag && lesart !== stand.frage.gegenteil?.lesart)
-      throw new ZahlungsdienstleisterError("Die Umsätze haben sich geändert. Lade die Seite neu und sieh sie dir noch einmal an.");
-    await tx
-      .update(k)
-      .set({ lesart, frage: null, bestaetigtAm: new Date(), bestaetigtVon: actor })
-      .where(and(eq(k.anbieter, anbieter), eq(k.konto, konto)));
-  });
-}
-
-/** Hat sich das Guthaben genau andersherum bewegt als die Umsätze seit dem letzten Abruf? Das belegt eine falsche Richtung */
-export function saldoWiderspricht(
-  stand: Pick<KartenKonto, "saldo" | "saldoAm">,
-  jetzt: Cents,
-  bewegungen: readonly { zeit?: string; betrag: Cents }[],
-): boolean {
-  const { saldo, saldoAm } = stand;
-  if (saldo === null || saldoAm === null) return false;
-  const neu = bewegungen.filter((b) => b.zeit && Date.parse(b.zeit) > saldoAm.getTime()).reduce((s, b) => s + b.betrag, 0);
-  return neu !== 0 && jetzt - saldo === 0 - neu;
-}
-
-/**
- * Anfangsbestand aus dem Guthaben beim Anbieter: Damit zeigt OpenBuch nach dem ersten Abruf denselben Stand. Nur für ein Konto, in dem
- * sonst nichts steht, und nie über einen eingetragenen Anfangsbestand.
- */
-export async function anfangsbestandAusGuthaben(
-  actor: string,
-  bankAccountId: string,
-  { name, guthaben, gelesen, von }: { name: string; guthaben: Cents; gelesen: { bewegungen: readonly PspBewegung[]; summe: Cents }; von: string },
-): Promise<string[]> {
-  const { saldo, anfangsbestand } = await dienstleisterSaldo(bankAccountId);
-  // `summe` reicht bis zum Abruf: Kurz nach Mitternacht steht dort schon, was erst der nächste ins Konto holt
-  const betrag = guthaben - gelesen.summe;
-  if (anfangsbestand || saldo !== gelesen.bewegungen.reduce((s, b) => s + b.betrag + b.gebuehr, 0)) return [];
-  const stichtag = addDays(von, -1);
-  await withActor(actor, (tx) => anfangsbestandEintragen(tx, actor, bankAccountId, { stichtag, betrag }));
-  return [
-    `Anfangsbestand am ${formatDate(stichtag)}: ${formatEuro(betrag)}, errechnet aus dem Guthaben, das ${name} jetzt nennt, und den Umsätzen seitdem. Vergleiche ihn mit ${name}; ändern lässt er sich am Konto.`,
-  ];
-}
-
-/** Für die Oberfläche je Verbindung: offene Frage und das Guthaben beim Anbieter neben dem in OpenBuch */
-export async function kartenAnsichten(verbindungen: readonly { id: string; provider: string; accountId: string; bankAccountId: string | null }[]) {
-  const alle = await db.select().from(kartenKonten);
-  const ansichten = alle.flatMap(({ anbieter, konto, frage, saldo, saldoAm }) =>
-    verbindungen
-      .filter((v) => v.provider === anbieter && v.accountId === konto)
-      .map(async (v) => {
-        const uebernommen = v.bankAccountId && !frage ? await dienstleisterSaldo(v.bankAccountId) : null;
-        return [
-          v.id,
-          {
-            frage,
-            guthaben: saldo !== null && saldoAm ? { betrag: saldo, am: saldoAm.toISOString() } : null,
-            /** Ohne Anfangsbestand ist die Summe der Umsätze kein Stand, der sich vergleichen lässt */
-            inOpenBuch: uebernommen?.anfangsbestand ? uebernommen.saldo : null,
+/** Hält zu jeder Buchung fest, was entschieden ist. Eine gebuchte behält ihren Beleg, eine Antwort bleibt stehen */
+export async function merkeBuchungen(
+  tx: Tx,
+  { anbieter, konto }: Quelle,
+  buchungen: readonly (KartenBuchung & { unterschied?: number | null })[],
+  entscheidungen: ReadonlyMap<string, Entscheidung>,
+  gesehenAm: Date,
+): Promise<void> {
+  const k = kartenBuchungen;
+  const werte = buchungen.map((b) => ({
+    ...{ anbieter, konto, buchungId: b.id, tag: b.tag, name: b.name, art: b.art, genannt: b.genannt, unterschied: b.unterschied ?? null, gesehenAm },
+    ...{ raus: b.als(-1), rein: b.als(1), ...spalten(entscheidungen.get(b.id)!) },
+  }));
+  const neu = (spalte: string) => sql.raw(`excluded.${spalte}`);
+  await inBloecken(
+    werte,
+    async (block) => {
+      await tx
+        .insert(k)
+        .values(block)
+        .onConflictDoUpdate({
+          target: [k.anbieter, k.konto, k.buchungId],
+          set: {
+            ...{ stand: neu("stand"), beleg: neu("beleg"), braucht: neu("braucht"), grund: neu("grund"), tag: neu("tag"), name: neu("name") },
+            ...{ art: neu("art"), genannt: neu("genannt"), unterschied: neu("unterschied"), raus: neu("raus"), rein: neu("rein") },
+            // Die Antwort galt dem, was das Guthaben damals zeigte; eine, der es widerspricht, gilt nicht
+            antwort: sql`case when ${k.antwort} <> 0 and (${k.unterschied} is distinct from excluded.unterschied or excluded.braucht = 'einzeln') then null else ${k.antwort} end`,
           },
-        ] as const;
-      }),
+          setWhere: sql`${k.stand} <> 'gebucht' and (${k.stand}, ${k.beleg}, ${k.braucht}, ${k.grund}, ${k.tag}, ${k.genannt}, ${k.unterschied}, ${k.raus}, ${k.rein})
+            is distinct from (excluded.stand, excluded.beleg, excluded.braucht, excluded.grund, excluded.tag, excluded.genannt, excluded.unterschied, excluded.raus, excluded.rein)`,
+        });
+      return [];
+    },
+    ZEILEN_JE_BLOCK,
   );
-  return new Map(await Promise.all(ansichten));
+}
+
+export async function merkeKonto(
+  tx: Tx,
+  { anbieter, konto }: Quelle,
+  werte: Partial<Omit<typeof kartenKonten.$inferInsert, "anbieter" | "konto" | "createdAt">>,
+) {
+  await tx
+    .insert(kartenKonten)
+    .values({ anbieter, konto, ...werte })
+    .onConflictDoUpdate({ target: [kartenKonten.anbieter, kartenKonten.konto], set: werte });
+}
+
+/** Hat jemand geantwortet, seit `stand` gelesen wurde? Dann gilt, was danach gerechnet wurde, nicht mehr */
+export async function seitdemBeantwortet(tx: Tx, quelle: Quelle, stand: KartenKonto | null): Promise<boolean> {
+  const [jetzt] = await tx.select({ am: kartenKonten.bestaetigtAm }).from(kartenKonten).where(dasKonto(quelle)).for("update");
+  return (jetzt?.am?.getTime() ?? null) !== (stand?.bestaetigtAm?.getTime() ?? null);
 }

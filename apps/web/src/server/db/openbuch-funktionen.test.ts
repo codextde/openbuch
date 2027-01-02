@@ -53,6 +53,7 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
       "karten-anbieter_0001_pleo.sql",
       "karten-anbieter_0002_pliant.sql",
     ],
+    haben_bank_duplicate_import_blocked: ["0590_easybank_dubletten.sql", "karten-anbieter_0004_camt052_dubletten.sql"],
     zm_filings_month: ["0646_zm_jaehrlich.sql", "berichte_0002_zm_monatlich.sql"],
     employees_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
     payslips_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],

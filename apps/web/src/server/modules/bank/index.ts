@@ -187,6 +187,7 @@ export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, u
 export { alsAndererBelegGebucht, alsRueckforderung, firmaAufBankseite, mitVertragsnummer, rueckforderungSchema } from "./openbuch/oeffentlich.ts";
 export { belegGesamt, remittanceFor, setzeZahlungsangabenIn, vorabBetrag, vorabEmpfaenger, zahlungsangabenZu } from "./openbuch/oeffentlich.ts";
 export { anfangsbestandEintragen, dienstleisterSaldo, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/oeffentlich.ts";
+export { dreheUmsaetze, type Hindernis, type NeueRichtung, type Umgedreht } from "./openbuch/oeffentlich.ts";
 export { faelligeZahlungen, type FaelligeZahlung } from "./faellige-zahlungen.ts";
 export { belegGirocode, belegGirocodeFuer, type BelegGirocode, type GirocodeVariante } from "./beleg-girocode.ts";
 export {
