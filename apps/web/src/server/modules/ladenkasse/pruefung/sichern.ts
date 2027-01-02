@@ -5,11 +5,11 @@ import { ladenkassen, ladenkasseSicherungen, ladenkasseTse, ladenkasseTseSchritt
 import { fehlertext } from "../../../fehlertext.ts";
 import { storeFile } from "../../../storage.ts";
 import { today } from "../../../today.ts";
-import { offenerVorgang } from "../ablauf/lesen.ts";
+import { offenerTag, offenerVorgang } from "../ablauf/lesen.ts";
 import { inReihe } from "../ablauf/reihe.ts";
 import { LadenkasseError } from "../fehler.ts";
 import type { TseExport } from "../tse/schnittstelle.ts";
-import { type TseRow, verbindungZu } from "../tse/verbinden.ts";
+import { laufendeUhr, type TseRow, verbindungZu } from "../tse/verbinden.ts";
 
 /*
  * Aufzeichnungen der TSE im eigenen Archiv. fiskaly hebt sie nur drei Monate auf, das Finanzamt fragt zehn Jahre danach.
@@ -35,13 +35,14 @@ export async function legeExportAb(actor: string, tse: TseRow, { tar, von, bis }
 }
 
 /** Holt, was seit der letzten Sicherung dazukam. Ohne Neues passiert nichts. Eine TSE im Drucker braucht dafür ihre Admin-PIN */
-export async function sichereTse(actor: string, tseId: string, adminPin?: string): Promise<boolean> {
+export async function sichereTse(actor: string, tseId: string, adminPin?: string, jetzt = new Date()): Promise<boolean> {
   return inReihe(`tse:${tseId}`, async () => {
     const [tse] = await db.select().from(ladenkasseTse).where(eq(ladenkasseTse.id, tseId));
     if (!tse?.seriennummer) throw new LadenkasseError("Diese TSE ist nicht eingerichtet.");
     // Solange sie ihre Aufzeichnungen ausgibt, signiert eine TSE im Drucker nicht
-    if (tse.art === "epson" && (await verkauftGerade(tseId))) throw new LadenkasseError("An der Kasse läuft ein Verkauf. Sichere nach Ladenschluss.");
-    const ergebnis = await verbindungZu(tse, adminPin).exportiere(((await letzteSicherung(tseId))?.bis ?? 0) + 1);
+    if (tse.art === "epson" && (await offenerTagAnTse(tseId)))
+      throw new LadenkasseError("Sichere diese TSE nach dem Tagesabschluss, solange signiert sie nicht.");
+    const ergebnis = await verbindungZu(tse, { adminPin, uhr: laufendeUhr(jetzt) }).exportiere(((await letzteSicherung(tseId))?.bis ?? 0) + 1);
     if (!ergebnis) return false;
     await legeExportAb(actor, tse, ergebnis);
     return true;
@@ -71,7 +72,7 @@ export async function sichereFaellige(actor: string, jetzt = new Date()): Promis
   for (const { id, name } of faellig) {
     if (await verkauftGerade(id)) continue;
     try {
-      if (await sichereTse(actor, id)) ergebnis.gesichert += 1;
+      if (await sichereTse(actor, id, undefined, jetzt)) ergebnis.gesichert += 1;
     } catch (error) {
       ergebnis.fehler.push(`Aufzeichnungen der TSE „${name}“ nicht gesichert: ${fehlertext(error)}`);
     }
@@ -79,9 +80,15 @@ export async function sichereFaellige(actor: string, jetzt = new Date()): Promis
   return ergebnis;
 }
 
+const kassenAnTse = (tseId: string) => db.select({ id: ladenkassen.id }).from(ladenkassen).where(eq(ladenkassen.tseId, tseId));
+
 export async function verkauftGerade(tseId: string): Promise<boolean> {
-  const kassen = await db.select({ id: ladenkassen.id }).from(ladenkassen).where(eq(ladenkassen.tseId, tseId));
-  for (const { id } of kassen) if (await offenerVorgang(id)) return true;
+  for (const { id } of await kassenAnTse(tseId)) if (await offenerVorgang(id)) return true;
+  return false;
+}
+
+async function offenerTagAnTse(tseId: string): Promise<boolean> {
+  for (const { id } of await kassenAnTse(tseId)) if (await offenerTag(id)) return true;
   return false;
 }
 

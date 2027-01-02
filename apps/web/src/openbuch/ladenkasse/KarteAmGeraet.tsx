@@ -18,13 +18,15 @@ interface Props {
   /** Wartet, bis der Server alle Zeilen kennt, und nennt den Verkauf */
   verkauf: () => Promise<string>;
   onFertig: (beleg: Kartenbeleg) => void;
+  /** true, wenn es den Verkauf nicht mehr gibt und der Dialog zugeht */
+  onFehler: (error: unknown) => boolean;
   onClose: () => void;
   /** Der Kassierer tippt den Betrag selbst in ein Gerät */
   onSelbst: () => void;
 }
 
 /** Schickt den Betrag ans Gerät und fragt nach, bis der Anbieter sagt, wie es ausging. Erst „bezahlt“ beendet den Verkauf */
-function useKartenzahlung({ summe, laufend, verkauf, onFertig }: Pick<Props, "summe" | "laufend" | "verkauf" | "onFertig">) {
+function useKartenzahlung({ summe, laufend, verkauf, onFertig, onFehler }: Pick<Props, "summe" | "laufend" | "verkauf" | "onFertig" | "onFehler">) {
   const [id, setId] = useState(() => laufend ?? crypto.randomUUID());
   const [antwort, setAntwort] = useState<Antwort | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -50,7 +52,7 @@ function useKartenzahlung({ summe, laufend, verkauf, onFertig }: Pick<Props, "su
     try {
       nimm(await anfrage());
     } catch (error) {
-      setFehler(errorMessage(error));
+      if (!onFehler(error)) setFehler(errorMessage(error));
     } finally {
       setBusy(false);
     }

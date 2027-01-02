@@ -35,13 +35,17 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
     event.preventDefault();
     if (!pruefung.check()) return;
     const fertig = await run(async () => {
-      const { zNummer, buchungsfehler } = await schliesse({ data: { kasseId: daten.id, gezaehlt, bestand: stand.bestand } });
+      const { zNummer, buchungsfehler, differenz } = await schliesse({ data: { kasseId: daten.id, gezaehlt, bestand: stand.bestand } });
       const gebucht = daten.test
         ? "Eine Testkasse bucht nichts."
         : buchungsfehler
           ? `Ins Kassenbuch kam er noch nicht: ${buchungsfehler}`
           : "Die Tagessumme steht im Kassenbuch.";
-      onFertig(`Abschluss ${zNummer} ist fertig. ${gebucht}`);
+      const offen =
+        differenz === 0 || daten.test
+          ? ""
+          : ` Die Differenz von ${vorzeichen(differenz)} fehlt dort noch: Nenn im Kassenbuch die Ursache, dann bucht OpenBuch sie.`;
+      onFertig(`Abschluss ${zNummer} ist fertig. ${gebucht}${offen}`);
     });
     // Auch nach einem Fehler: Hat inzwischen jemand verkauft, zeigt die Seite den neuen Bestand
     await router.invalidate();
@@ -71,7 +75,8 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
         </Field>
         {gezaehlt !== null && gezaehlt !== stand.bestand && (
           <p className="banner banner-warn" role="status">
-            Differenz {vorzeichen(gezaehlt - stand.bestand)}. Zähl noch einmal nach. Bleibt sie, hält ein eigener Beleg sie fest.
+            Differenz {vorzeichen(gezaehlt - stand.bestand)}. Zähl noch einmal nach. Bleibt sie, hält ein eigener Beleg sie fest, und du buchst sie danach im
+            Kassenbuch mit ihrer Ursache.
           </p>
         )}
         <p className="small muted" style={{ margin: 0 }}>
@@ -154,6 +159,32 @@ function Abschlusstabelle({ letzte, onBuchen, busy }: { letzte: Daten["letzte"];
   );
 }
 
+/** Der Kassierer hat „Karte“ getippt, ohne dass das Gerät der Kasse es bestätigt hat */
+function KartenOhneGeraet({ karten }: { karten: Daten["karten"] }) {
+  return (
+    <section className="card stack" aria-labelledby="lk-karten">
+      <h2 id="lk-karten" style={{ margin: 0 }}>
+        Karte ohne Bestätigung vom Gerät
+      </h2>
+      <p style={{ margin: 0 }}>Vergleich diese Zahlungen der letzten 30 Tage mit der Abrechnung deines Kartenanbieters.</p>
+      <ul className="lk-liste">
+        {karten.map((k) => (
+          <li key={k.nummer}>
+            <div>
+              <strong>
+                Beleg {k.nummer} vom {datumDeutsch(k.tag)}, {formatEuro(k.betrag)}
+              </strong>
+              <span className="small muted">
+                {k.bediener}: {k.grund}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Abschliessen({ daten }: { daten: Daten }) {
   const router = useRouter();
   const buche = useServerFn(bucheOffeneKassentageFn);
@@ -186,6 +217,7 @@ export function Abschliessen({ daten }: { daten: Daten }) {
           </div>
         </section>
       )}
+      {daten.karten.length > 0 && <KartenOhneGeraet karten={daten.karten} />}
       {daten.letzte.length > 0 && <Abschlusstabelle letzte={daten.letzte} onBuchen={() => void buchen()} busy={busy} />}
     </>
   );

@@ -3,7 +3,7 @@ import { unzipSync } from "fflate";
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../../test-db.ts";
 import { pruefeSignatur } from "../signatur/pruefen.ts";
-import { erfasse, eroeffne, laden, lea, stelle, verkaufe } from "../test-laden.ts";
+import { erfasse, eroeffne, laden, lea, stelle, verkaufe } from "../test/laden.ts";
 
 /* „Für das Finanzamt“: geschrieben, entpackt, mit dem Import für fremde Kassen gelesen und Zeile für Zeile verglichen */
 
@@ -48,10 +48,10 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
 
   it("nennt dieselben Umsätze, Karten und Tage, wenn der Import für fremde Kassen ihn liest", async () => {
     await zweiTage();
-    expect(await l.kasse.bereiteExportVor(lea.id, { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" })).toEqual({
+    expect(await l.kasse.bereiteExportVor(lea.id, { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" }, l.jetzt)).toMatchObject({
       abschluesse: 2,
       belege: 8,
-      hinweise: [],
+      besonderheiten: [{ titel: expect.stringContaining("Probesignaturen") }],
     });
     const { dateien } = await paket();
     const { zipSync } = await import("fflate");
@@ -97,9 +97,10 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
       expect(summe(tag("businesscases"), "Z_UMS_BRUTTO")).toBe(erwartet);
       expect(summe(tag("datapayment"), "BASISWAEH_BETRAG")).toBe(erwartet);
       expect(summe(tag("payment"), "Z_ZAHLART_BETRAG")).toBe(erwartet);
-      expect(summe(tag("cash_per_currency"), "ZAHLART_BETRAG_WAEH")).toBe(cent(z.Z_SE_BARZAHLUNGEN));
       expect(summe(tag("transactions_vat"), "BON_NETTO") + summe(tag("transactions_vat"), "BON_UST")).toBe(erwartet);
     }
+    // Was nach dem Zählen in der Kasse liegt, nicht was an dem Tag dazukam (DSFinV-K, Tz. 3.3.3)
+    expect(tabelle("cash_per_currency").map((z) => cent(z.ZAHLART_BETRAG_WAEH))).toEqual([68_00, 53_90]);
     // Nummern fortlaufend, das Storno verweist auf seinen Beleg
     expect(tabelle("transactions").map((z) => z.BON_ID)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
     const [verweis] = tabelle("references");
@@ -108,7 +109,7 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
 
   it("enthält Signaturen, die sich allein aus dem Export nachrechnen lassen, und das TAR der TSE", async () => {
     await zweiTage();
-    await l.kasse.sichereTse(lea.id, l.tseId);
+    await l.kasse.sichereTse(lea.id, l.tseId, undefined, l.jetzt);
     const { dateien, tabelle, filename } = await paket();
     const [tse] = tabelle("tse");
     const kasse = tabelle("cashregister")[0]!.KASSE_SERIENNR!;
@@ -132,20 +133,23 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
   });
 
   it("nennt den Ausfall der TSE mit seinem Grund und lässt die Signatur leer", async () => {
-    l.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status: 400 } : undefined));
+    l.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status: 423, code: "E_TSS_DISABLED" } : undefined));
     const id = await erfasse(l, [{ artikelId: l.brot }]);
     await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
     l.fiskaly.stoere(null);
     await abschluss();
     const { tabelle } = await paket();
     expect(tabelle("transactions_tse")).toMatchObject([{ BON_ID: "1", TSE_TA_SIG: "", TSE_VORGANGSDATEN: "Beleg^0.00_4.20_0.00_0.00_0.00^4.20:Bar" }]);
-    expect(tabelle("transactions_tse")[0]!.TSE_TA_FEHLER).toMatch(/^TSE ausgefallen: fiskaly lehnt ab/);
+    expect(tabelle("transactions_tse")[0]!.TSE_TA_FEHLER).toBe("TSE ausgefallen: Die TSE ist bei fiskaly abgeschaltet.");
   });
 
   it("sagt, dass der offene Tag fehlt, und verweigert einen leeren Zeitraum und mehr als ein Jahr", async () => {
     await verkaufe(l, [{ artikelId: l.brot }]);
     const zeitraum = { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" };
-    expect((await l.kasse.bereiteExportVor(lea.id, zeitraum)).hinweise).toEqual([expect.stringContaining("04.01.2027 ist noch offen")]);
+    expect((await l.kasse.bereiteExportVor(lea.id, zeitraum, l.jetzt)).besonderheiten[0]).toEqual({
+      titel: "Offene Kassentage",
+      zeilen: [expect.stringContaining("04.01.2027 ist noch offen. In diesem Export fehlt ein Beleg")],
+    });
     await expect(paket()).rejects.toThrow("keinen Abschluss");
     await expect(paket("2026-01-01", "2027-01-01")).rejects.toThrow("Höchstens ein Jahr");
   });

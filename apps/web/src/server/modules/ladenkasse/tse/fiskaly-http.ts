@@ -30,6 +30,9 @@ const MELDUNGEN: Record<string, string> = {
   E_TSS_NOT_FOUND: "fiskaly kennt diese TSE nicht.",
 };
 
+/** Hier ist die TSE selbst nicht betriebsfähig. Alles andere, was fiskaly ablehnt, liegt an unserer Anfrage oder am Zugang */
+const AUSFALL = new Set(["E_TSS_DISABLED", "E_TSS_DEFECTIVE", "E_CERTIFICATE_EXPIRED", "E_TX_LIMIT_REACHED"]);
+
 const fehlerSchema = z.object({ code: z.string().catch(""), message: z.string().catch("") });
 
 const WARTEN_HOECHSTENS = 60_000;
@@ -50,9 +53,11 @@ export interface FiskalyAnfrage {
 /** fiskaly hat die Anfrage gelesen und abgelehnt */
 export class FiskalyAbgelehntError extends TseError {
   readonly status: number;
-  constructor(message: string, status: number) {
-    super(message);
+  readonly code: string;
+  constructor(message: string, status: number, code = "") {
+    super(message, { abgelehnt: !AUSFALL.has(code) });
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -68,8 +73,10 @@ export async function rohAnfrage({ method = "GET", pfad, body, token, signal }: 
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     redirect: "error",
+    // Auch wenn NODE_TLS_REJECT_UNAUTHORIZED etwas anderes sagt: An fiskaly führt nur eine geprüfte Verbindung
+    tls: { rejectUnauthorized: true },
     signal,
-  }).catch((cause: unknown) => {
+  } as RequestInit).catch((cause: unknown) => {
     if (signal.aborted) throw new TseError("fiskaly antwortet nicht.");
     throw new TseError(`fiskaly ist nicht erreichbar: ${networkErrorText(cause)}`, { wiederholen: true, warten: 200 });
   });
@@ -80,7 +87,7 @@ export async function rohAnfrage({ method = "GET", pfad, body, token, signal }: 
   if (response.status === 429 || response.status >= 500)
     throw new TseError(`fiskaly ist gerade überlastet (${response.status}).`, { wiederholen: true, warten: wartezeit(response.headers.get("retry-after")) });
   const grund = `fiskaly lehnt ab (${[response.status, code].filter(Boolean).join(", ")})${message ? `: ${message.slice(0, 200)}` : "."}`;
-  throw new FiskalyAbgelehntError(MELDUNGEN[code] ?? grund, response.status);
+  throw new FiskalyAbgelehntError(MELDUNGEN[code] ?? grund, response.status, code);
 }
 
 /** Das Token gilt nicht mehr oder der Zugang ist falsch */

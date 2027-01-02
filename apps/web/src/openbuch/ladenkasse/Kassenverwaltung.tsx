@@ -1,7 +1,7 @@
 import { datumDeutsch } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
@@ -13,57 +13,13 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { nimmKasseAusserBetriebFn, sichereTseFn, wechsleTseFn } from "../../server/functions/ladenkasse-einrichten.ts";
 import { Kartengeraet } from "./Kartengeraet.tsx";
 import { type Kasse, KasseFormular } from "./KasseFormular.tsx";
+import { Kurzformular } from "./Kurzformular.tsx";
 import { PinFeld, pinFehler } from "./PinFeld.tsx";
 import type { Tse } from "./TseEinrichten.tsx";
 import { TseWahl } from "./TseWahl.tsx";
+import { TseZugang } from "./TseZugang.tsx";
 
 type Offen = { art: "neu" } | { art: "aendern" | "karte" | "wechsel" | "ende"; kasse: Kasse } | null;
-
-/** Ein kurzes Formular im Dialog: speichern, neu laden, schließen */
-function Kurzformular({
-  titel,
-  aktion,
-  gefahr = false,
-  arbeit,
-  pruefe,
-  onClose,
-  children,
-}: {
-  titel: string;
-  aktion: string;
-  gefahr?: boolean;
-  arbeit: () => Promise<unknown>;
-  pruefe: () => boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const router = useRouter();
-  const { busy, notice, run } = useAction();
-  const absenden = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!pruefe() || !(await run(arbeit))) return;
-    await router.invalidate();
-    onClose();
-  };
-  return (
-    <FormDialog open title={titel} onClose={onClose} gesperrt={busy}>
-      <form noValidate onSubmit={absenden}>
-        <fieldset className="fieldset-plain stack" disabled={busy}>
-          {children}
-          <NoticeBanner notice={notice} />
-        </fieldset>
-        <div className="actions">
-          <button type="button" className="btn" disabled={busy} onClick={onClose}>
-            Abbrechen
-          </button>
-          <button type="submit" className={`btn ${gefahr ? "btn-destructive" : "btn-primary"}`} disabled={busy}>
-            {busy ? "Einen Moment …" : aktion}
-          </button>
-        </div>
-      </form>
-    </FormDialog>
-  );
-}
 
 function TseWechseln({ kasse, tsen, onClose }: { kasse: Kasse; tsen: readonly Tse[]; onClose: () => void }) {
   const wechsle = useServerFn(wechsleTseFn);
@@ -79,7 +35,9 @@ function TseWechseln({ kasse, tsen, onClose }: { kasse: Kasse; tsen: readonly Ts
       pruefe={pruefung.check}
       onClose={onClose}
     >
-      <p style={{ margin: 0 }}>Ab dem nächsten Kassentag signiert die neue TSE. Die Belege der alten bleiben, wie sie sind.</p>
+      <p style={{ margin: 0 }}>
+        Erst signiert die neue TSE zur Probe, dann endet der laufende Kassentag an der alten. Ab dem nächsten Verkauf signiert die neue.
+      </p>
       <Field label="Neue TSE">
         {(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: t.name }))} />}
       </Field>
@@ -195,6 +153,7 @@ function Tsezeile({ tse }: { tse: Tse }) {
   const sichere = useServerFn(sichereTseFn);
   const { busy, notice, setNotice, run } = useAction();
   const [mitPin, setMitPin] = useState(false);
+  const [zugang, setZugang] = useState(false);
   const hole = async (adminPin: string) => {
     const { neu } = await sichere({ data: { id: tse.id, adminPin } });
     await router.invalidate();
@@ -213,11 +172,17 @@ function Tsezeile({ tse }: { tse: Tse }) {
         <NoticeBanner notice={notice} />
       </div>
       <div className="actions">
+        {tse.stand === "bereit" && (
+          <button type="button" className="btn btn-sm" aria-label={`Zugang zu ${tse.name} ändern`} onClick={() => setZugang(true)}>
+            Zugang ändern
+          </button>
+        )}
         <button type="button" className="btn btn-sm" disabled={busy} onClick={sichern}>
           {busy ? "Wird gesichert …" : "Jetzt sichern"}
         </button>
       </div>
       {mitPin && <MitPinSichern tse={tse} arbeit={hole} onClose={() => setMitPin(false)} />}
+      {zugang && <TseZugang tse={tse} onClose={() => setZugang(false)} />}
     </li>
   );
 }

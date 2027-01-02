@@ -53,6 +53,9 @@ export const KASSEN_BEWEGUNGEN = {
 export type KassenBewegung = keyof typeof KASSEN_BEWEGUNGEN;
 export const KASSEN_BEWEGUNG_KEYS = Object.keys(KASSEN_BEWEGUNGEN) as [KassenBewegung, ...KassenBewegung[]];
 
+/** Am Fehler des Servers (`felder`): Der Verkauf ist zu Ende, der Bildschirm leert den Warenkorb und lässt die Meldung stehen */
+export const VERKAUF_BEENDET = "verkauf-beendet";
+
 /** Privates Geld gibt es nur bei Einzelunternehmen; bei Gesellschaften gehört es einem Gesellschafter und ins Kassenbuch */
 export const kassenBewegungen = (einzelunternehmen: boolean): KassenBewegung[] =>
   KASSEN_BEWEGUNG_KEYS.filter((art) => einzelunternehmen || !("nurInhaber" in KASSEN_BEWEGUNGEN[art]));

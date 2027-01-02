@@ -7,7 +7,7 @@ import { UserError } from "../../../errors.ts";
  */
 
 export interface TseVorgang {
-  /** Kennung des Vorgangs an der Kasse, zufällig und einmalig */
+  /** Kennung des Vorgangs bei der TSE; vergibt der Server, nie der Browser */
   id: string;
   /** Kennung und Seriennummer der Kasse, wie die TSE sie kennt */
   kasseId: string;
@@ -27,6 +27,12 @@ export interface TseEnde extends TseStart {
   signatur: string;
   /** Der Datensatz, den die TSE signiert hat */
   vorgangsdaten: string;
+}
+
+/** Was die TSE signiert: die Art des Vorgangs und seine Daten (processType und processData, DSFinV-K 2.4, Anhang I) */
+export interface TseInhalt {
+  art: string;
+  daten: string;
 }
 
 export interface TseStand {
@@ -53,7 +59,7 @@ export interface TseExport {
 export interface TseVerbindung {
   /** Beginnt den Vorgang. Derselbe Vorgang noch einmal liefert die erste Antwort, wenn die TSE das kann */
   starte(vorgang: TseVorgang, signal: AbortSignal): Promise<TseStart>;
-  beende(vorgang: TseVorgang, start: { transaktion: number; zeit: Date }, vorgangsdaten: string, signal: AbortSignal): Promise<TseEnde>;
+  beende(vorgang: TseVorgang, start: { transaktion: number; zeit: Date }, inhalt: TseInhalt, signal: AbortSignal): Promise<TseEnde>;
   /** Aufzeichnungen ab diesem Signaturzähler als TAR, wie das Finanzamt sie verlangt (BSI TR-03151); null, wenn es keine neuen gibt */
   exportiere(ab: number): Promise<TseExport | null>;
   stand(): Promise<TseStand>;
@@ -63,14 +69,27 @@ export interface TseVerbindung {
   pflege?(seriennummer: string): Promise<void>;
 }
 
-/** Fehler der TSE. `wiederholen`: dieselbe Anfrage hat gleich noch einmal eine Chance, frühestens nach `warten` */
+export interface TseFehlerart {
+  /** Dieselbe Anfrage hat gleich noch einmal eine Chance, frühestens nach `warten` */
+  wiederholen?: boolean;
+  warten?: number;
+  /**
+   * Die TSE läuft, sie lehnt nur unsere Anfrage ab: falscher Zugang, falsche PIN, falsche Kennung. Das ist kein Ausfall
+   * (AEAO zu § 146a, Nr. 1.14), die Kasse verkauft damit nicht.
+   */
+  abgelehnt?: boolean;
+}
+
+/** Fehler im Umgang mit der TSE */
 export class TseError extends UserError {
   readonly wiederholen: boolean;
   readonly warten: number;
-  constructor(message: string, { wiederholen = false, warten = 0 }: { wiederholen?: boolean; warten?: number } = {}) {
+  readonly abgelehnt: boolean;
+  constructor(message: string, { wiederholen = false, warten = 0, abgelehnt = false }: TseFehlerart = {}) {
     super(message);
     this.wiederholen = wiederholen;
     this.warten = warten;
+    this.abgelehnt = abgelehnt;
   }
 }
 

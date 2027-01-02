@@ -14,6 +14,8 @@ import { type KasseRow, letzterAbschluss, offenerTag, type TagRow } from "./lese
  */
 
 export const SOFTWARE = "OpenBuch";
+/** Bei Software auf austauschbaren Geräten ist sie das Aufzeichnungssystem, nicht das Tablet (FAQ des BMF zur Mitteilung, Frage 12) */
+export const MODELL = "OpenBuch Ladenkasse";
 
 const PFLICHT = [
   ["name", "der Name"],
@@ -27,6 +29,14 @@ export function firmaProblem(firma: KassenStammdaten["firma"]): string | null {
   const steuernummer = firma.steuernummer || firma.ustId ? [] : ["die Steuernummer"];
   const fehlt: string[] = [...PFLICHT.filter(([feld]) => !firma[feld].trim()).map(([, name]) => name), ...steuernummer];
   return fehlt.length > 0 ? `In den Firmendaten fehlt ${fehlt.join(", ")}. Trag das unter Einstellungen ein, sonst gibt es keinen gültigen Beleg.` : null;
+}
+
+export const kleinunternehmerAm = (tag: string, tx?: Tx) => kleinunternehmerForMonth(kalenderjahr(tag), Number(tag.slice(5, 7)), tx);
+
+/** Der Tag friert die Besteuerung ein; hat sie sich seitdem geändert, stünde auf dem nächsten Beleg die falsche Steuer */
+export async function steuerProblem(tag: TagRow, heute: string, tx?: Tx): Promise<string | null> {
+  if (tag.stammdaten.kleinunternehmer === (await kleinunternehmerAm(heute, tx))) return null;
+  return "Seit dem Beginn dieses Kassentags hat sich geändert, ob du Kleinunternehmer bist. Schließe den Kassentag ab, dann verkaufst du mit der neuen Steuer weiter.";
 }
 
 async function stammdaten(tx: Tx, kasse: KasseRow, tag: string): Promise<KassenStammdaten> {
@@ -46,7 +56,7 @@ async function stammdaten(tx: Tx, kasse: KasseRow, tag: string): Promise<KassenS
     firma,
     kasse: { name: kasse.name, seriennummer: kasse.seriennummer, fusszeile: kasse.fusszeile, geraet: kasse.geraet },
     software: { name: SOFTWARE, version: readAppVersion() ?? "unbekannt" },
-    kleinunternehmer: await kleinunternehmerForMonth(kalenderjahr(tag), Number(tag.slice(5, 7)), tx),
+    kleinunternehmer: await kleinunternehmerAm(tag, tx),
   };
 }
 

@@ -38,7 +38,7 @@ function Zustand({ beleg }: { beleg: Belegzeile }) {
   return <Status tone="ok">Signiert</Status>;
 }
 
-function Filter({ wahl, kassen }: { wahl: Belegwahl; kassen: Belege["kassen"] }) {
+function Filter({ wahl, kassen, alles }: { wahl: Belegwahl; kassen: Belege["kassen"]; alles: boolean }) {
   const navigate = useNavigate();
   const [suche, setSuche] = useState(wahl.suche ?? "");
   const gehe = (neu: Belegwahl) => void navigate({ to: "/ladenkasse", search: { ...wahl, seite: undefined, ...neu }, replace: true });
@@ -60,8 +60,12 @@ function Filter({ wahl, kassen }: { wahl: Belegwahl; kassen: Belege["kassen"] })
           )}
         </Field>
       )}
-      <Field label="Von">{(feld) => <DatumFeld {...feld} value={wahl.von ?? ""} onChange={(von) => gehe({ von: von || undefined })} />}</Field>
-      <Field label="Bis">{(feld) => <DatumFeld {...feld} value={wahl.bis ?? ""} onChange={(bis) => gehe({ bis: bis || undefined })} />}</Field>
+      {alles && (
+        <>
+          <Field label="Von">{(feld) => <DatumFeld {...feld} value={wahl.von ?? ""} onChange={(von) => gehe({ von: von || undefined })} />}</Field>
+          <Field label="Bis">{(feld) => <DatumFeld {...feld} value={wahl.bis ?? ""} onChange={(bis) => gehe({ bis: bis || undefined })} />}</Field>
+        </>
+      )}
       <Field label="Belegnummer oder Artikel">
         {(feld) => <input {...feld} type="search" maxLength={100} value={suche} onChange={(event) => setSuche(event.target.value)} />}
       </Field>
@@ -73,7 +77,7 @@ function Filter({ wahl, kassen }: { wahl: Belegwahl; kassen: Belege["kassen"] })
 }
 
 /** Alle Belege der Ladenkassen, die neuesten zuerst; gefiltert wird in der Adresse, damit „Zurück“ dorthin führt */
-export function Belegliste({ daten: { belege, kassen, weitere }, wahl }: { daten: Belege; wahl: Belegwahl }) {
+export function Belegliste({ daten: { belege, kassen, weitere, alles }, wahl }: { daten: Belege; wahl: Belegwahl }) {
   const seite = wahl.seite ?? 0;
   const gefiltert = Boolean(wahl.kasse || wahl.von || wahl.bis || wahl.suche || seite);
   return (
@@ -81,10 +85,19 @@ export function Belegliste({ daten: { belege, kassen, weitere }, wahl }: { daten
       <h2 id="lk-belege" style={{ margin: 0 }}>
         Belege
       </h2>
-      {(belege.length > 0 || gefiltert) && <Filter key={wahl.suche} wahl={wahl} kassen={kassen} />}
+      {!alles && (
+        <p className="muted" style={{ margin: 0 }}>
+          Seit dem letzten Abschluss. Einen älteren Beleg findest du mit seiner Nummer.
+        </p>
+      )}
+      {(belege.length > 0 || gefiltert || !alles) && <Filter key={wahl.suche} wahl={wahl} kassen={kassen} alles={alles} />}
       {belege.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          {gefiltert ? "Dazu gibt es keinen Beleg." : "Noch kein Beleg. Der erste entsteht mit dem ersten Verkauf."}
+          {gefiltert
+            ? "Dazu gibt es keinen Beleg."
+            : alles
+              ? "Noch kein Beleg. Der erste entsteht mit dem ersten Verkauf."
+              : "Seit dem letzten Abschluss gab es keinen Beleg."}
         </p>
       ) : (
         <table className="report-table stack-table lk-belege">

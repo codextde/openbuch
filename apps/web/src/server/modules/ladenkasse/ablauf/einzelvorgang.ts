@@ -4,6 +4,7 @@ import type { Tx } from "../../../db/index.ts";
 import type { GvTyp, KassenZahlung, ladenkasseVorgaenge } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
+import { setzeFortInReihe } from "./fortsetzen.ts";
 import { type Bediener, bargeldJetzt, ladeBon, ladeKasse, ladeVorgang, sperreKasse } from "./lesen.ts";
 import { inReihe } from "./reihe.ts";
 import { signiereStart } from "./signieren.ts";
@@ -42,7 +43,10 @@ export async function fuehreAus(
   vorbereite: (tx: Tx) => Promise<Omit<Einzelvorgang, "id">>,
   jetzt: Date,
 ): Promise<{ vorgangId: string }> {
-  return inReihe(kasseId, () => fuehreAusInReihe(bediener, kasseId, id, vorbereite, jetzt));
+  return inReihe(kasseId, async () => {
+    await setzeFortInReihe(bediener, kasseId, jetzt);
+    return fuehreAusInReihe(bediener, kasseId, id, vorbereite, jetzt);
+  });
 }
 
 /** Wie fuehreAus, für Arbeiten, die schon in der Reihe der Kasse laufen */
@@ -77,7 +81,7 @@ export async function fuehreAusInReihe(
     await merkeZahlversuch(tx, bediener.id, vorgang, { ergebnis: "beleg", zahlungen: [zahlung], gegeben: null }, jetzt);
   });
   const vorgang = (await ladeVorgang(id))!;
-  await signiereStart({ actor: bediener.id, ...(await ladeKasse(kasseId)), vorgang });
-  await vollende(bediener.id, id);
+  const begonnen = await signiereStart({ actor: bediener.id, ...(await ladeKasse(kasseId)), vorgang, jetzt });
+  await vollende(bediener.id, id, jetzt, { begonnen });
   return { vorgangId: id };
 }

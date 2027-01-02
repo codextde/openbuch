@@ -3,7 +3,9 @@ import { eq, max } from "drizzle-orm";
 import type { Tx } from "../../../db/index.ts";
 import { ladenkassePositionen, ladenkasseVorgaenge } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
-import { heutigerTag } from "./kassentag.ts";
+import { today } from "../../../today.ts";
+import { ladenbuch } from "../../bank/index.ts";
+import { heutigerTag, steuerProblem } from "./kassentag.ts";
 import { type Bediener, ladeKasse, offenerVorgang, type TagRow, type VorgangRow } from "./lesen.ts";
 
 /* Ein Vorgang der Kasse und seine Zeilen: gemeinsam für Verkäufe und alles, was in einem Schritt entsteht */
@@ -41,6 +43,13 @@ export async function schreibePositionen(
     .values(neue.map((p, i) => ({ ...p, vorgangId, zeile: davor + i + 1, steuer: p.steuer as NeuePosition["steuer"], erfasstAm: jetzt })));
 }
 
+/** Neben einer echten Kasse verkauft keine Testkasse: Sonst ließe sich ein Verkauf als Test ausgeben */
+export async function testkasseProblem(umgebung: string | null, q?: Tx): Promise<string | null> {
+  if (umgebung === "echt") return null;
+  const echte = await ladenbuch.laufendeLadenkasse(q);
+  return echte ? `Deine Kasse „${echte.name}“ ist in Betrieb. Seitdem verkauft die Testkasse nichts mehr.` : null;
+}
+
 /** Beginnt einen Vorgang mit der nächsten Nummer der Kasse; nach sperreKasse */
 export async function beginneVorgang(
   tx: Tx,
@@ -49,11 +58,15 @@ export async function beginneVorgang(
   werte: Pick<typeof ladenkasseVorgaenge.$inferInsert, "id" | "art" | "storniertId" | "rechnungId" | "notiz">,
   jetzt: Date,
 ): Promise<{ vorgang: VorgangRow; tag: TagRow }> {
-  const { kasse } = await ladeKasse(kasseId, tx);
+  const { kasse, tse } = await ladeKasse(kasseId, tx);
   if (kasse.ausserBetriebAm) throw new LadenkasseError(`Die Kasse ${kasse.name} ist außer Betrieb.`);
   const offen = await offenerVorgang(kasseId, tx);
   if (offen) throw new LadenkasseError("An dieser Kasse läuft schon ein Verkauf. Schließe ihn erst ab.");
+  const testproblem = await testkasseProblem(tse.umgebung, tx);
+  if (testproblem) throw new LadenkasseError(testproblem);
   const tag = await heutigerTag(tx, kasse, jetzt);
+  const steuerproblem = werte.art === "verkauf" ? await steuerProblem(tag, today(jetzt), tx) : null;
+  if (steuerproblem) throw new LadenkasseError(steuerproblem);
   const [letzter] = await tx
     .select({ nummer: max(ladenkasseVorgaenge.nummer) })
     .from(ladenkasseVorgaenge)

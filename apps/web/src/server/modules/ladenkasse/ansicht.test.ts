@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
-import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test-laden.ts";
+import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
 
 describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgres)", { timeout: 120_000 }, () => {
   const l = laden();
@@ -86,6 +86,12 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     expect(wert("Seriennummer des elektronischen Aufzeichnungssystems")).toBe(kasse!.kasse.seriennummer);
     expect(wert("Seriennummer der TSE")).toBe(kasse!.tse.seriennummer);
     expect(wert("Datum der Inbetriebnahme")).toBe("04.01.2027");
+    // Das Aufzeichnungssystem ist die Software, das Tablet nur eine Bemerkung (FAQ des BMF, Frage 12)
+    expect([wert("Hersteller"), wert("Modell"), wert("Bemerkungen zum elektronischen Aufzeichnungssystem")]).toEqual([
+      "OpenBuch",
+      "OpenBuch Ladenkasse",
+      "Läuft auf iPad",
+    ]);
     const { listFristen } = await import("../finanzamt/index.ts");
     const meine = async () => (await listFristen("2027-01-10")).filter((f) => f.link.startsWith("/ladenkasse") && f.art === "kasse");
     expect(await meine()).toMatchObject([{ datum: "2027-02-04", titel: "Kasse „Tresen“ beim Finanzamt melden", status: "offen" }]);
@@ -126,6 +132,9 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     const datei = await l.kasse.kassenbonZumLink(kennung);
     expect(new TextDecoder().decode(datei!.bytes.slice(0, 5))).toBe("%PDF-");
     expect(await l.kasse.kassenbonZumLink(`${kennung.slice(0, -1)}${kennung.endsWith("A") ? "B" : "A"}`)).toBeNull();
+    // Nach einem Jahr führt er ins Leere
+    expect(await l.kasse.kassenbonZumLink(kennung, new Date("2027-12-30T10:00:00Z"))).not.toBeNull();
+    expect(await l.kasse.kassenbonZumLink(kennung, new Date("2028-01-08T10:00:00Z"))).toBeNull();
     await l.sql`update openbuch_portal_settings set active = false`;
     expect(await l.kasse.kassenbonZumLink(kennung)).toBeNull();
   });

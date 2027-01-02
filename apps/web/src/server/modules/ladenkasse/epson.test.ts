@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
-import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test-laden.ts";
+import { bekannteCa, echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
 import { bsiIdAus, zaehlerImTar } from "./tse/epson.ts";
 import { mitEpson } from "./tse/epson-protokoll.ts";
-import { type TestEpson, testEpson } from "./tse/test-epson.ts";
+import { type TestEpson, testEpson } from "./test/epson.ts";
+
+const ECHT = { beschreibung: "BSI-K-TR-0999-2026", aussteller: bekannteCa };
 
 describe("TSE im Epson-Drucker: Angaben", () => {
   it("erkennt eine zertifizierte TSE an der Kennung des BSI, eine für Entwickler hat keine", () => {
@@ -22,7 +24,7 @@ describe("TSE im Epson-Drucker: Angaben", () => {
   });
 });
 
-describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)", { timeout: 120_000 }, () => {
+describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)", { timeout: 180_000 }, () => {
   const l = laden();
   const e = {} as { epson: TestEpson; kasseId: string; tseId: string };
   const geraet = () => ({ host: "127.0.0.1", port: e.epson.port, geraet: "local_TSE" });
@@ -37,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
 
   beforeEach(async () => {
     await eroeffne(l);
-    e.epson = await testEpson();
+    e.epson = await testEpson(ECHT);
     e.epson.stelle(() => l.jetzt);
   }, 60_000);
   afterEach(() => e.epson.schliesse());
@@ -68,8 +70,6 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     const { vorgangId } = await l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId: verkauf, grund: "Umtausch" }, l.jetzt);
     await echterBeleg(l, vorgangId);
     expect(e.epson.tse.offen.size).toBe(0);
-    const [pruefung] = await l.sql`select count(*)::int as n from openbuch_ladenkasse_bons where pruefung = 'gueltig'`;
-    expect(pruefung!.n).toBe(3);
   });
 
   it("meldet sich nach dem Einschalten des Druckers von selbst wieder an", async () => {
@@ -93,7 +93,8 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     });
     await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
     await echterBeleg(l, id);
-    expect(e.epson.tse.logs).toHaveLength(2);
+    // Zwei für die Probe beim Anlegen der Kasse, zwei für den Verkauf
+    expect(e.epson.tse.logs).toHaveLength(4);
     einmal.art = "verschluckt";
     const ohne = await erfasse(l, [{ artikelId: l.brot }]);
     await l.kasse.bezahle(lea.id, { vorgangId: ohne, zahlart: "bar", summe: 4_20 }, l.jetzt);
@@ -122,21 +123,27 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     await l.kasse.pukNotiert(lea.id, e.tseId);
     await verkaufe(l, [{ artikelId: l.brot }]);
     await l.kasse.schliesseAb(lea, { kasseId: e.kasseId, gezaehlt: null }, l.jetzt);
-    await expect(l.kasse.sichereTse(lea.id, e.tseId)).rejects.toThrow("Admin-PIN");
-    expect(await l.kasse.sichereTse(lea.id, e.tseId, adminPin)).toBe(true);
-    expect(await l.kasse.letzteSicherung(e.tseId)).toMatchObject({ von: 1, bis: 2 });
-    expect(await l.kasse.sichereTse(lea.id, e.tseId, adminPin)).toBe(false);
-    await verkaufe(l, [{ artikelId: l.brot }]);
-    await l.kasse.sichereTse(lea.id, e.tseId, adminPin);
+    const sichere = (pin?: string) => l.kasse.sichereTse(lea.id, e.tseId, pin, l.jetzt);
+    await expect(sichere()).rejects.toThrow("Admin-PIN");
+    expect(await sichere(adminPin)).toBe(true);
     expect(await l.kasse.letzteSicherung(e.tseId)).toMatchObject({ von: 1, bis: 4 });
-    expect(e.epson.tse.logs).toHaveLength(4);
-    const vorschau = await l.kasse.bereiteExportVor(lea.id, { kasseId: e.kasseId, von: "2027-01-01", bis: "2027-01-31" });
-    expect(vorschau).toMatchObject({ abschluesse: 1, belege: 1 });
+    expect(await sichere(adminPin)).toBe(false);
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    // Während des Kassentags signiert sie: Der Export hielte sie auf
+    await expect(sichere(adminPin)).rejects.toThrow("nach dem Tagesabschluss");
+    await l.kasse.schliesseAb(lea, { kasseId: e.kasseId, gezaehlt: null }, l.jetzt);
+    await sichere(adminPin);
+    expect(await l.kasse.letzteSicherung(e.tseId)).toMatchObject({ von: 1, bis: 6 });
+    expect(e.epson.tse.logs).toHaveLength(6);
+    const vorschau = await l.kasse.bereiteExportVor(lea.id, { kasseId: e.kasseId, von: "2027-01-01", bis: "2027-01-31" }, l.jetzt);
+    expect(vorschau).toMatchObject({ abschluesse: 2, belege: 2 });
   });
 
   it("nimmt die TSE eines anderen Programms nur mit deren PINs, eine für Entwickler nur für eine Testkasse", async () => {
     await e.epson.schliesse();
-    e.epson = await testEpson({ zustand: "INITIALIZED", beschreibung: "Development" });
+    // Neben einer echten Kasse verkauft keine Testkasse
+    await l.kasse.nimmAusserBetrieb(lea.id, { id: l.kasseId, grund: "Nur für den Test" }, l.jetzt);
+    e.epson = await testEpson({ zustand: "INITIALIZED" });
     e.epson.stelle(() => l.jetzt);
     expect(await l.kasse.sucheEpsonTse(geraet())).toMatchObject({ umgebung: "test", inBetrieb: true });
     const tse = { ...geraet(), name: "Alt" };

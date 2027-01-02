@@ -1,8 +1,8 @@
 // biome-ignore-all lint/correctness/noComponentHookFactories: So heißen die Befehle der TSE bei Epson, es sind keine Komponenten
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
-import { type Testschluessel, signiere, testschluessel } from "../signatur/test-signieren.ts";
-import { epsonHash } from "./epson-protokoll.ts";
+import { epsonHash } from "../tse/epson-protokoll.ts";
+import { signiere, type Testaussteller, testaussteller, type Testschluessel, testschluessel, testzertifikat } from "./signieren.ts";
 
 /*
  * Ein Epson-Drucker mit TSE für Tests: spricht ePOS-Device XML über echtes TCP und signiert wie eine TSE, mit Epsons
@@ -53,8 +53,11 @@ function tarDatei(name: string, inhalt: string): Buffer {
 const TEXT = (nachricht: string, name: string) => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(nachricht)?.[1] ?? "";
 
 export async function testEpson({
-  beschreibung = "BSI-K-TR-0999-2026",
+  beschreibung = "Development",
   zustand = "UNINITIALIZED" as "UNINITIALIZED" | "INITIALIZED",
+  aussteller = testaussteller() as Testaussteller,
+  /** Ersetzt ihr Zertifikat, etwa durch das einer anderen TSE */
+  zertifikat = undefined as string | undefined,
 } = {}): Promise<TestEpson> {
   const schluessel = testschluessel();
   const seriennummer = createHash("sha256").update(Buffer.from(schluessel.oeffentlich, "base64")).digest("base64");
@@ -93,19 +96,23 @@ export async function testEpson({
     if (!lauf.zeitGestellt) throw new Abgelehnt("TSE1_ERROR_NO_TIME_SET");
     return String(clientId);
   };
-  const schreibe = (schritt: "Start" | "Finish", t: Transaktion, zeit: Date, daten: string) => {
+  const schreibe = (schritt: "Start" | "Finish", t: Transaktion, zeit: Date, daten: string, art?: string) => {
     lauf.zaehler += 1;
-    const signatur = signiere(schluessel, {
-      kasse: t.kasse,
-      vorgangsdaten: daten,
-      transaktion: t.nummer,
-      zaehler: lauf.zaehler,
-      start: t.start.toISOString(),
-      ende: zeit.toISOString(),
-      algorithmus: schluessel.algorithmus,
-      zeitformat: "unixTime",
-      schluessel: schluessel.oeffentlich,
-    });
+    const signatur = signiere(
+      schluessel,
+      {
+        kasse: t.kasse,
+        vorgangsdaten: daten,
+        transaktion: t.nummer,
+        zaehler: lauf.zaehler,
+        start: t.start.toISOString(),
+        ende: zeit.toISOString(),
+        algorithmus: schluessel.algorithmus,
+        zeitformat: "unixTime",
+        schluessel: schluessel.oeffentlich,
+      },
+      art,
+    );
     tse.logs.push({
       zaehler: lauf.zaehler,
       name: `Unixt_${zeit.getTime() / 1000}_Sig-${lauf.zaehler}_Log-Tra_No-${t.nummer}_${schritt}_Client-${t.kasse}.log`,
@@ -133,7 +140,9 @@ export async function testEpson({
       },
     }),
     GetLogMessageCertificate: () => ({
-      logMessageCertificate: Buffer.from("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n").toString("base64"),
+      logMessageCertificate: Buffer.from(
+        `-----BEGIN CERTIFICATE-----\n${zertifikat ?? testzertifikat(schluessel.oeffentlich, aussteller)}\n-----END CERTIFICATE-----\n`,
+      ).toString("base64"),
     }),
     SetUp: ({ puk, adminPIN, timeAdminPin }) => {
       if (tse.zustand !== "UNINITIALIZED") throw new Abgelehnt("OTHER_ERROR_TSE_ALREADY_SET_UP");
@@ -189,7 +198,7 @@ export async function testEpson({
       tse.offen.set(t.nummer, t);
       return schreibe("Start", t, t.start, "");
     },
-    FinishTransaction: ({ clientId, transactionNumber, processData }) => {
+    FinishTransaction: ({ clientId, transactionNumber, processData, processType }) => {
       alsKasse(clientId);
       const t = tse.offen.get(Number(transactionNumber));
       if (!t) throw new Abgelehnt("TSE1_ERROR_TRANSACTION_NOT_STARTED");
@@ -198,7 +207,7 @@ export async function testEpson({
         transactionNumber: _n,
         serialNumber: _s,
         ...antwort
-      } = schreibe("Finish", t, jetzt(), Buffer.from(String(processData), "base64").toString("utf8"));
+      } = schreibe("Finish", t, jetzt(), Buffer.from(String(processData), "base64").toString("utf8"), String(processType));
       return antwort;
     },
     GetLastTransactionResponse: ({ clientId }) => letzte.get(String(clientId)) ?? {},

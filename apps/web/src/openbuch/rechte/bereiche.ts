@@ -28,7 +28,7 @@ export const BEREICHE = {
   kasse: { label: "Kasse", hinweis: "Einnahmen und Ausgaben der Kasse, Kassensturz", stufen: BEIDE, steuerberatung: true },
   ladenkasse: {
     label: "Ladenkasse",
-    hinweis: "An der Ladenkasse verkaufen, stornieren, Geld bewegen und abschließen; einrichten kann sie nur der Inhaber",
+    hinweis: "An der Ladenkasse verkaufen, stornieren, Geld bewegen und abschließen; frühere Tage zeigt das Recht „Kasse“, einrichten kann nur der Inhaber",
     stufen: BEIDE,
     steuerberatung: true,
   },
@@ -44,7 +44,12 @@ export const BEREICHE = {
     stufen: BEIDE,
     steuerberatung: true,
   },
-  steuern: { label: "Steuern vorbereiten", hinweis: "Umsatzsteuer, Jahreserklärungen, Finanzamt und Fristen", stufen: BEIDE, steuerberatung: true },
+  steuern: {
+    label: "Steuern vorbereiten",
+    hinweis: "Umsatzsteuer, Jahreserklärungen, Finanzamt und Fristen, Mitteilung und Prüfungsdaten der Ladenkasse",
+    stufen: BEIDE,
+    steuerberatung: true,
+  },
   elster: { label: "An das Finanzamt senden", hinweis: "Meldungen mit dem Zertifikat der Firma über ELSTER senden", stufen: NUR_AN, steuerberatung: true },
   lohn: { label: "Lohn", hinweis: "Mitarbeiter, Abrechnungen und Meldungen", stufen: BEIDE, steuerberatung: true },
   exporte: { label: "Exporte", hinweis: "DATEV-Export und Jahresarchiv herunterladen", stufen: ["lesen"] },
@@ -102,7 +107,7 @@ export const VORLAGEN: readonly Vorlage[] = [
   {
     key: "laden",
     label: "Verkauf im Laden",
-    hinweis: "Verkauft an der Ladenkasse und schließt sie ab. Sieht sonst nichts.",
+    hinweis: "Verkauft an der Ladenkasse und schließt sie ab. Sieht nur den laufenden Kassentag.",
     rechte: { ladenkasse: "bearbeiten" },
   },
   {

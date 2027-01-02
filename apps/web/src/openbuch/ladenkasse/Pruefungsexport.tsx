@@ -1,4 +1,4 @@
-import { kalenderjahr, kalenderjahrZeitraum } from "@haben/core";
+import { datumDeutsch, formatEuro, kalenderjahr, kalenderjahrZeitraum } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
@@ -22,7 +22,7 @@ const mehr = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins 
 export function Pruefungsexport({ kassen }: { kassen: Pruefung["kassen"] }) {
   const heute = useHeute();
   const bereite = useServerFn(bereiteKassenexportVorFn);
-  const darfHolen = useRecht("ladenkasse");
+  const darfHolen = useRecht("steuern");
   const { busy, notice, run } = useAction();
   const [kasseId, setKasseId] = useState(kassen[0]?.id ?? "");
   const [von, setVon] = useState(kalenderjahrZeitraum(kalenderjahr(heute)).von);
@@ -79,11 +79,21 @@ export function Pruefungsexport({ kassen }: { kassen: Pruefung["kassen"] }) {
               ? "In diesem Zeitraum hat die Kasse keinen Abschluss."
               : `Bereit: ${mehr(fertig.abschluesse, "Abschluss", "Abschlüsse")} mit ${mehr(fertig.belege, "Beleg", "Belegen")}.`}
           </p>
-          {fertig.hinweise.map((hinweis) => (
-            <p key={hinweis} className="banner banner-warn">
-              {hinweis}
-            </p>
-          ))}
+          {fertig.besonderheiten.length > 0 && (
+            <div className="banner banner-warn stack">
+              <p style={{ margin: 0 }}>Das steht so auch in der Datei LIESMICH.txt:</p>
+              {fertig.besonderheiten.map(({ titel, zeilen }) => (
+                <section key={titel} aria-label={titel}>
+                  <strong>{titel}</strong>
+                  <ul className="lk-besonderheiten">
+                    {zeilen.map((zeile) => (
+                      <li key={zeile}>{zeile}</li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <div className="actions">
@@ -141,7 +151,14 @@ export function Ausfallliste({ ausfaelle }: { ausfaelle: Pruefung["ausfaelle"] }
                   )}
                 </td>
                 <td data-label="TSE">{a.tse}</td>
-                <td data-label="Grund">{a.grund}</td>
+                <td data-label="Grund">
+                  {a.gruende.map(({ seit, text }, i) => (
+                    <span key={text} className="lk-notiz">
+                      {i > 0 && `Seit ${formatDateTime(seit)}: `}
+                      {text}
+                    </span>
+                  ))}
+                </td>
                 <td className="num" data-label="Belege">
                   {a.belege}
                 </td>
@@ -150,6 +167,43 @@ export function Ausfallliste({ ausfaelle }: { ausfaelle: Pruefung["ausfaelle"] }
           </tbody>
         </table>
       )}
+    </section>
+  );
+}
+
+/** Bargeld und Zahlungen von Kunden aus der Zeit der Ladenkasse, die jemand ohne sie eingetragen hat */
+export function NebenDerKasse({ daneben }: { daneben: Pruefung["daneben"] }) {
+  if (daneben.length === 0) return null;
+  return (
+    <section className="card stack" aria-labelledby="lk-daneben">
+      <h2 id="lk-daneben" style={{ margin: 0 }}>
+        Nicht über die Ladenkasse
+      </h2>
+      <p style={{ margin: 0 }}>Geld von Kunden, das während des Betriebs der Ladenkasse ohne sie in die Bücher kam. Auch diese Liste liegt dem Export bei.</p>
+      <table className="report-table stack-table">
+        <thead>
+          <tr>
+            <th scope="col">Tag</th>
+            <th scope="col">Woher</th>
+            <th scope="col" className="num">
+              Betrag
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {daneben.map(({ datum, betrag, text }, i) => (
+            <tr key={`${datum}-${i}`}>
+              <th scope="row" data-label="Tag">
+                {datumDeutsch(datum)}
+              </th>
+              <td data-label="Woher">{text}</td>
+              <td className="num" data-label="Betrag">
+                {formatEuro(betrag)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

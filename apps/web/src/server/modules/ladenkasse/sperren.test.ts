@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
-import { eroeffne, laden, lea, verkaufe } from "./test-laden.ts";
+import { eroeffne, laden, lea, verkaufe } from "./test/laden.ts";
 
 /* Was die Datenbank selbst verhindert, auch wenn eine spätere Fassung des Programms es versuchte */
 
@@ -20,6 +20,8 @@ const ANHAENGBAR = [
   "buchungen",
   "sicherungen",
   "mitteilungen",
+  "tse_pruefungen",
+  "nachtraege",
 ];
 
 describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout: 120_000 }, () => {
@@ -59,6 +61,8 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
       { id: string }[]
     >`insert into openbuch_ladenkasse_tse (art, name, ciphertext, created_by) values ('fiskaly', 'Halb', '\\x00', 'x') returning id`;
     await expect(neu(halb!.id)).rejects.toThrow("keine eingerichtete TSE");
+    // Auch eine fertige TSE muss für genau diese Kasse schon signiert haben
+    await expect(neu(l.tseId)).rejects.toThrow("noch nichts signiert");
   });
 
   describe("ein Beleg ohne Signatur", () => {
@@ -76,8 +80,8 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
       return { erster, id };
     }
     const bon = (id: string, schritt: string | null, ausfall: string | null) => l.sql`
-      insert into openbuch_ladenkasse_bons (vorgang_id, ergebnis, beendet_am, summe, vorgangsdaten, schritt_id, ausfall_id, pruefung, created_by)
-      values (${id}, 'beleg', now(), 420, ${DATEN}, ${schritt}, ${ausfall}, ${schritt ? "gueltig" : null}, 'x')`;
+      insert into openbuch_ladenkasse_bons (vorgang_id, ergebnis, beendet_am, summe, vorgangsdaten, schritt_id, ausfall_id, created_by)
+      values (${id}, 'beleg', now(), 420, ${DATEN}, ${schritt}, ${ausfall}, 'x')`;
 
     it("entsteht nicht, auch nicht mit der Signatur eines anderen Belegs", async () => {
       const { erster, id } = await bezahlt();
@@ -102,6 +106,16 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
         values (${gelungen!.tse_id}, ${schritt!.id}, now(), 'weg') returning id`;
       await expect(bon(id, null, ausfall!.id)).rejects.toThrow("weder eine Signatur noch einen belegten Ausfall");
     });
+  });
+
+  it("nimmt eine abgelehnte Anfrage nie als Ausfall", async () => {
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    const [schritt] = await l.sql<{ id: string; tse_id: string }[]>`
+      insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, schritt, gelungen, abgelehnt, begonnen_am, beendet_am, fehler)
+        select vorgang_id, tse_id, 'ende', false, true, now(), now(), 'falsche PIN' from openbuch_ladenkasse_tse_schritte limit 1 returning id, tse_id`;
+    await expect(
+      l.sql`insert into openbuch_ladenkasse_ausfaelle (tse_id, schritt_id, beginn, grund) values (${schritt!.tse_id}, ${schritt!.id}, now(), 'falsche PIN')`,
+    ).rejects.toThrow("ausgefallen ist sie nicht");
   });
 
   it("vergibt Nummern lückenlos und nimmt keinen Vorgang in einen abgeschlossenen Tag", async () => {

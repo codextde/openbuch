@@ -1,15 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  fangeKartenAb,
-  KOPPLUNGSCODE,
-  STRIPE_GERAET,
-  stripeTestzugang,
-  SUMUP_GERAET,
-  SUMUP_TESTZUGANG,
-  type TestKarten,
-  testKarten,
-} from "./karte/test-karte.ts";
-import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, summe } from "./test-laden.ts";
+import { fangeKartenAb, KOPPLUNGSCODE, STRIPE_GERAET, stripeTestzugang, SUMUP_GERAET, SUMUP_TESTZUGANG, type TestKarten, testKarten } from "./test/karte.ts";
+import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, summe } from "./test/laden.ts";
 
 /* Bezahlen am Kartengerät: Kein Beleg ohne bestätigte Zahlung, keine zweite Belastung, und jeder Beleg trägt eine gültige Signatur */
 

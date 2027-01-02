@@ -7,7 +7,7 @@ import { ladenkassen, ladenkasseMitteilungen, ladenkasseTse } from "../../db/ope
 import { readAppVersion } from "../../db/app-version.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { SOFTWARE } from "./ablauf/kassentag.ts";
+import { MODELL, SOFTWARE } from "./ablauf/kassentag.ts";
 import type { KasseRow } from "./ablauf/lesen.ts";
 import { LadenkasseError } from "./fehler.ts";
 import type { TseRow } from "./tse/verbinden.ts";
@@ -37,11 +37,12 @@ export function angabenZurKasse(kasse: KasseRow, tse: TseRow): Angabe[] {
     { label: "Software-Version", wert: readAppVersion() ?? "" },
     { label: "Seriennummer des elektronischen Aufzeichnungssystems", wert: kasse.seriennummer },
     { label: "Hersteller", wert: SOFTWARE },
-    { label: "Modell", wert: kasse.geraet || kasse.name },
+    { label: "Modell", wert: MODELL },
     { label: "Datum der Anschaffung", wert: tag(kasse.angeschafftAm) },
     { label: "Datum der Inbetriebnahme", wert: tag(kasse.inBetriebAm) },
     { label: "Datum der Außerbetriebnahme", wert: tag(kasse.ausserBetriebAm) },
     { label: "Grund der Außerbetriebnahme", wert: kasse.ausserBetriebGrund },
+    { label: "Bemerkungen zum elektronischen Aufzeichnungssystem", wert: kasse.geraet ? `Läuft auf ${kasse.geraet}` : "" },
     { label: TSE_SERIENNUMMER, wert: tse.seriennummer ?? "" },
     { label: "BSI-Zertifizierungs-ID", wert: tse.bsiId },
     { label: "Inbetriebnahme der TSE", wert: tag(tse.inBetriebAm) },

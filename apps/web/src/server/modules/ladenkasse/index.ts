@@ -43,6 +43,7 @@ export {
   verwirfTse,
   wechsleTse,
 } from "./einrichten.ts";
+export { aendereTseZugang, tseZugangSchema } from "./zugang.ts";
 export { type Ausfall, listeAusfaelle } from "./ausfaelle.ts";
 export { LadenkasseError } from "./fehler.ts";
 export { runDueLadenkassen } from "./faellig.ts";
@@ -61,6 +62,10 @@ export {
   rechnungSchema,
   bucheOffene,
   offeneBuchungen,
+  bucheDifferenz,
+  differenzSchema,
+  type OffeneDifferenz,
+  offeneDifferenzen,
   type Bediener,
   storniere,
   stornierenSchema,
@@ -90,9 +95,11 @@ export {
   starteKartenzahlung,
   starteKartenzahlungSchema,
   bereiteExportVor,
+  type Besonderheit,
   type Exportvorschau,
   finanzamtPaket,
   zeitraumSchema,
+  letzteKartenOhneGeraet,
   letzteSicherung,
   sichereFaellige,
   sichereTse,

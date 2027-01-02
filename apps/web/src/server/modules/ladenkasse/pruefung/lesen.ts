@@ -1,9 +1,8 @@
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../../db/index.ts";
 import {
   ladenkasseAbschluesse,
-  ladenkasseAusfaelle,
   ladenkasseBons,
   ladenkasseBonSteuern,
   ladenkasseBonZahlungen,
@@ -31,14 +30,16 @@ const bons = (tagIds: readonly string[]) =>
       bon: b,
       ende: ladenkasseTseSchritte,
       beginn: { transaktion: beginn.transaktion, zeit: beginn.zeit },
-      ausfall: ladenkasseAusfaelle.grund,
+      // Der letzte gescheiterte Aufruf zu diesem Beleg selbst: Der Ausfall kann mit einem anderen Grund begonnen haben
+      fehler: sql<
+        string | null
+      >`(select s.fehler from ${ladenkasseTseSchritte} s where s.vorgang_id = ${v.id} and not s.gelungen order by s.beendet_am desc limit 1)`,
       storniert: { nummer: erster.nummer, zNummer: ersterTag.zNummer, abschlussAm: ersterAbschluss.erstelltAm },
     })
     .from(v)
     .innerJoin(b, eq(b.vorgangId, v.id))
     .leftJoin(ladenkasseTseSchritte, eq(ladenkasseTseSchritte.id, b.schrittId))
     .leftJoin(beginn, and(eq(beginn.vorgangId, v.id), eq(beginn.schritt, "start"), eq(beginn.gelungen, true)))
-    .leftJoin(ladenkasseAusfaelle, eq(ladenkasseAusfaelle.id, b.ausfallId))
     .leftJoin(erster, eq(erster.id, v.storniertId))
     .leftJoin(ersterTag, eq(ersterTag.id, erster.tagId))
     .leftJoin(ersterAbschluss, eq(ersterAbschluss.tagId, erster.tagId))

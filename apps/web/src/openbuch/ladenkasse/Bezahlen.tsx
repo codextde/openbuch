@@ -1,7 +1,8 @@
-import { type Cents, formatDecimal, formatEuro, parseEuro } from "@haben/core";
+import { bargeldGrenzeHinweis, type Cents, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
+import { useHeute } from "../../lib/heute.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { gegebenVorschlaege } from "./eingabe.ts";
 
@@ -18,6 +19,18 @@ const Fehler = ({ text }: { text: string | null }) =>
       {text}
     </p>
   );
+
+/** Bargeld über 10.000 € nimmt ein Händler ab Juli 2027 nicht mehr an (Art. 80 VO (EU) 2024/1624) */
+export function Bargeldgrenze({ betrag }: { betrag: Cents }) {
+  const hinweis = bargeldGrenzeHinweis(betrag, useHeute());
+  return (
+    hinweis && (
+      <p className="banner banner-warn" role="status">
+        {hinweis}
+      </p>
+    )
+  );
+}
 
 /** Bar: ein Tipp auf den Schein, den der Kunde gibt, schließt den Verkauf ab; andere Beträge tippt man ein */
 export function BarBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props & { onBezahlt: (gegeben: Cents | null) => void }) {
@@ -40,6 +53,7 @@ export function BarBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props &
       >
         <fieldset className="fieldset-plain stack" disabled={busy}>
           <p className="lk-gross">{formatEuro(summe)}</p>
+          <Bargeldgrenze betrag={summe} />
           <div className="lk-scheine">
             <button type="button" className="btn" onClick={() => onBezahlt(null)}>
               Passend
@@ -72,21 +86,40 @@ export function BarBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props &
 }
 
 /** Karte am eigenen Gerät des Händlers: Der Verkauf endet erst, wenn das Gerät die Zahlung bestätigt hat */
-export function KarteBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props & { onBezahlt: () => void }) {
+export function KarteBezahlen({
+  summe,
+  geraet,
+  busy,
+  fehler,
+  onClose,
+  onBezahlt,
+}: Props & {
+  /** Gerät, das die Karten dieser Kasse sonst belastet: An ihm vorbei geht es nur mit einem Grund */
+  geraet: string | null;
+  onBezahlt: (ohneGeraet: string) => void;
+}) {
+  const [grund, setGrund] = useState("");
+  const pruefung = useSubmitCheck({ grund: geraet && grund.trim().length < 3 ? "Schreib kurz dazu, warum." : null });
   return (
     <FormDialog open title="Mit Karte bezahlen" onClose={onClose} gesperrt={busy}>
       <form
+        ref={pruefung.form}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          onBezahlt();
+          if (pruefung.check()) onBezahlt(geraet ? grund.trim() : "");
         }}
       >
-        <div className="stack">
+        <fieldset className="fieldset-plain stack" disabled={busy}>
           <p className="lk-gross">{formatEuro(summe)}</p>
-          <p>Tippe den Betrag in dein Kartengerät. Erst wenn es die Zahlung bestätigt, tippst du auf „Bezahlt“.</p>
+          <p>Tippe den Betrag in {geraet ? "ein anderes" : "dein"} Kartengerät. Erst wenn es die Zahlung bestätigt, tippst du auf „Bezahlt“.</p>
+          {geraet && (
+            <Field label={`Warum nicht über „${geraet}“?`} hint="Der Inhaber sieht das beim Abschluss." error={pruefung.error("grund")}>
+              {(feld) => <input {...feld} type="text" maxLength={200} required value={grund} onChange={(event) => setGrund(event.target.value)} />}
+            </Field>
+          )}
           <Fehler text={fehler} />
-        </div>
+        </fieldset>
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             Zurück

@@ -1,4 +1,4 @@
-import { inCents, isEinzelunternehmen, KASSEN_BEWEGUNG_KEYS, KASSEN_BEWEGUNGEN, kassenBewegungen } from "@haben/core";
+import { type Cents, inCents, isEinzelunternehmen, KASSEN_BEWEGUNG_KEYS, KASSEN_BEWEGUNGEN, kassenBewegungen } from "@haben/core";
 import { z } from "zod";
 import type { Tx } from "../../../db/index.ts";
 import { today } from "../../../today.ts";
@@ -6,7 +6,7 @@ import { ladenbuch } from "../../bank/index.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { schliesseVortag } from "./abschluss.ts";
-import { bucheRechnungsbon } from "./buchen.ts";
+import { bucheRechnungsbon, freiesKassenbuch } from "./buchen.ts";
 import { type Einzelvorgang, fuehreAus } from "./einzelvorgang.ts";
 import type { Bediener } from "./lesen.ts";
 
@@ -20,10 +20,21 @@ export const bewegungSchema = z.object({
   art: z.enum(KASSEN_BEWEGUNG_KEYS),
   betrag,
   notiz: z.string().trim().max(200).default(""),
+  /** Der Kassierer weiß, dass das Wechselgeld noch nicht im Kassenbuch steht */
+  trotzdem: z.boolean().default(false),
 });
 
+/** Kommt mehr Wechselgeld „aus dem Kassenbuch“, als dort steht, ist später der Abschluss nicht buchbar */
+async function pruefeKassenbuch(tx: Tx, betragAus: Cents, heute: string): Promise<void> {
+  if (betragAus <= (await freiesKassenbuch(tx, heute))) return;
+  throw new LadenkasseError(
+    "So viel Bargeld steht nicht im Kassenbuch. Trag es dort zuerst ein, etwa als Privateinlage oder Abhebung, sonst lässt sich der Abschluss später nicht buchen.",
+    { felder: ["trotzdem"] },
+  );
+}
+
 export async function bewege(bediener: Bediener, input: z.input<typeof bewegungSchema>, jetzt = new Date()): Promise<{ vorgangId: string }> {
-  const { id, kasseId, art, betrag: cents, notiz } = bewegungSchema.parse(input);
+  const { id, kasseId, art, betrag: cents, notiz, trotzdem } = bewegungSchema.parse(input);
   await schliesseVortag(kasseId, jetzt);
   const { label, gvTyp, vorzeichen } = KASSEN_BEWEGUNGEN[art];
   const vorbereite = async (tx: Tx): Promise<Omit<Einzelvorgang, "id">> => {
@@ -32,6 +43,7 @@ export async function bewege(bediener: Bediener, input: z.input<typeof bewegungS
       throw new LadenkasseError(
         "Privates Geld gehört bei einer Gesellschaft zu einem Gesellschafter. Trag es im Kassenbuch ein und hol es von dort in die Kasse.",
       );
+    if (art === "aus_kassenbuch" && !trotzdem) await pruefeKassenbuch(tx, cents, today(jetzt));
     const bar = vorzeichen * cents;
     return {
       art: "bewegung",

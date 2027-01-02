@@ -1,8 +1,8 @@
-import type { Cents } from "@haben/core";
+import { type Cents, VERKAUF_BEENDET } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
-import { errorMessage } from "../../lib/format.ts";
+import { errorMessage, fehlerFelder } from "../../lib/format.ts";
 import type { LaufenderVerkauf, VerkaufZeile } from "../../server/modules/ladenkasse/index.ts";
 import { aendereMengeFn, bezahleFn, brichVerkaufAbFn, erfasseWareFn, streicheWareFn } from "../../server/functions/ladenkasse.ts";
 
@@ -65,6 +65,8 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
   const wartend = useRef(new Set<string>());
   /** Der Server kennt den Vorgang; ohne ihn gibt es nichts abzubrechen */
   const begonnen = useRef(anfang !== null);
+  /** Kennung des Verkaufs, zu dem die Anfragen in der Schlange gehören */
+  const aktuell = useRef(vorgangId);
   const [erfasse, aendere, streiche, bezahle, brichAb] = [
     useServerFn(erfasseWareFn),
     useServerFn(aendereMengeFn),
@@ -74,20 +76,32 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
   ];
 
   /** Reiht eine Anfrage ein. Die Antwort ersetzt, was der Bildschirm schon zeigt; scheitert sie, zeigt er wieder den Stand davor */
-  function sende(anfrage: () => Promise<LaufenderVerkauf>, zurueck: (jetzt: VerkaufZeile[]) => VerkaufZeile[]): void {
+  function sende(anfrage: (vorgangId: string) => Promise<LaufenderVerkauf>, zurueck: (jetzt: VerkaufZeile[]) => VerkaufZeile[]): void {
+    const vorgang = aktuell.current;
     setFehler(null);
     schlange.current = schlange.current.then(async () => {
+      // Steht der Verkauf beim Server schon fest, gehen die Anfragen hinter ihm nicht mehr hinaus
+      if (aktuell.current !== vorgang) return;
       try {
-        const stand = await anfrage();
+        const stand = await anfrage(vorgang);
         begonnen.current = true;
         const bekannt = new Set(stand.zeilen.map((z) => z.id));
         // Was noch in der Schlange steht, kennt der Server nicht und bleibt hinter seinem Stand stehen
         setZeilen((jetzt) => [...stand.zeilen, ...jetzt.filter((z) => wartend.current.has(z.id) && !bekannt.has(z.id))]);
       } catch (error) {
+        if (beende(error)) return;
         setZeilen(zurueck);
         setFehler(errorMessage(error));
       }
     });
+  }
+
+  /** Den Verkauf gibt es beim Server nicht mehr, etwa nach Mitternacht: Der Warenkorb ist leer, und der Grund bleibt stehen */
+  function beende(error: unknown): boolean {
+    if (!fehlerFelder(error).includes(VERKAUF_BEENDET)) return false;
+    bezahlt();
+    setFehler(errorMessage(error));
+    return true;
   }
 
   function nimmAuf(ware: NeueWare, menge = 1): void {
@@ -95,8 +109,10 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     wartend.current.add(id);
     setZeilen((jetzt) => [...jetzt, ...vorlaeufig(id, ware, menge)]);
     sende(
-      () =>
-        erfasse({ data: { kasseId, vorgangId, position: { id, menge: menge * 1000, was: wasFuerServer(ware) } } }).finally(() => wartend.current.delete(id)),
+      (vorgang) =>
+        erfasse({ data: { kasseId, vorgangId: vorgang, position: { id, menge: menge * 1000, was: wasFuerServer(ware) } } }).finally(() =>
+          wartend.current.delete(id),
+        ),
       (jetzt) => jetzt.filter((z) => z.id !== id),
     );
   }
@@ -109,10 +125,10 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     const neu = stueck > 0 ? [{ ...erste, id: neueId, menge: stueck * 1000, betrag: stueck * erste.einzelpreis }] : [];
     setZeilen((jetzt) => jetzt.flatMap((z) => (z.id === erste.id ? neu : zeile.ids.includes(z.id) ? [] : [z])));
     sende(
-      () =>
+      (vorgang) =>
         stueck > 0
-          ? aendere({ data: { vorgangId, positionIds: zeile.ids, menge: stueck, neueId } })
-          : streiche({ data: { vorgangId, positionIds: zeile.ids } }),
+          ? aendere({ data: { vorgangId: vorgang, positionIds: zeile.ids, menge: stueck, neueId } })
+          : streiche({ data: { vorgangId: vorgang, positionIds: zeile.ids } }),
       () => davor,
     );
   }
@@ -122,7 +138,9 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
 
   function leere(): void {
     begonnen.current = false;
-    setVorgangId(crypto.randomUUID());
+    wartend.current.clear();
+    aktuell.current = crypto.randomUUID();
+    setVorgangId(aktuell.current);
     setZeilen([]);
   }
 
@@ -131,9 +149,9 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     void router.invalidate();
   }
 
-  async function kassiere(zahlart: "bar" | "karte", summe: Cents, gegeben: Cents | null) {
+  async function kassiere(zahlart: "bar" | "karte", summe: Cents, gegeben: Cents | null, ohneGeraet = "") {
     await ruhig();
-    const beleg = await bezahle({ data: { vorgangId, zahlart, summe, gegeben } });
+    const beleg = await bezahle({ data: { vorgangId, zahlart, summe, gegeben, ohneGeraet } });
     bezahlt();
     return beleg;
   }
@@ -156,6 +174,7 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     /** Für das Kartengerät: die Kennung des Verkaufs, sobald der Server alle Zeilen hat */
     fertigErfasst: () => ruhig().then(() => vorgangId),
     bezahlt,
+    beende,
     verwirf,
   };
 }

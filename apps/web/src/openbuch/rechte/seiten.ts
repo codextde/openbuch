@@ -108,7 +108,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/ladenkasse/abschluss": "ladenkasse:bearbeiten",
   "/ladenkasse/beleg/$id": "ladenkasse",
   "/ladenkasse/einrichten": "inhaber",
-  "/ladenkasse/finanzamt": "ladenkasse",
+  "/ladenkasse/finanzamt": "steuern",
   "/lastschriften": "zahlungen",
   "/leistungen": "verkauf",
   "/lieferscheine": "verkauf",

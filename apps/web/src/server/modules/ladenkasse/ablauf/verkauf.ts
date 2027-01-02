@@ -4,12 +4,12 @@ import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { schema, type Tx } from "../../../db/index.ts";
 import { articleExtras, artikelspalten } from "../../../db/openbuch/artikel.ts";
-import { ladenkassePositionen, ladenkasseStreichungen } from "../../../db/openbuch/ladenkasse.ts";
+import { ladenkassePositionen, ladenkasseStreichungen, ladenkasseTage } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
-import { pruefeOhneKarte } from "../karte/lesen.ts";
+import { geltendeKartenzahlung, geraetDerKasse, pruefeOhneKarte } from "../karte/lesen.ts";
 import { schliesseVortag } from "./abschluss.ts";
 import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
-import { heutigerTag } from "./kassentag.ts";
+import { setzeFort, verkaufBeendet } from "./fortsetzen.ts";
 import {
   type Bediener,
   geltendePositionen,
@@ -17,12 +17,14 @@ import {
   ladeVorgang,
   ladeZahlversuch,
   type PositionRow,
+  type SchrittRow,
   sperreKasse,
   type TagRow,
   type VorgangRow,
+  type ZahlversuchRow,
 } from "./lesen.ts";
 import { inReihe } from "./reihe.ts";
-import { signiereStart } from "./signieren.ts";
+import { signiereStart, verlangeAnnahme } from "./signieren.ts";
 import { beginneVorgang, schreibePositionen, type Ware } from "./vorgang.ts";
 
 /*
@@ -110,32 +112,42 @@ async function wareVon(tx: Tx, was: z.output<typeof position>["was"], tag: TagRo
 }
 
 /** Der Kunde wartet nicht auf die TSE: Ihr Beginn läuft im Hintergrund, und das Bezahlen wartet darauf */
-function beginneBeiTse(actor: string, vorgang: VorgangRow): void {
-  inReihe(vorgang.kasseId, async () => signiereStart({ actor, ...(await ladeKasse(vorgang.kasseId)), vorgang })).catch((error: unknown) =>
-    // Ein Ausfall der TSE ist schon festgehalten. Alles andere meldet das Bezahlen, es beginnt den Vorgang dann noch einmal
+function beginneBeiTse(actor: string, vorgang: VorgangRow, jetzt: Date): void {
+  inReihe(vorgang.kasseId, async () => signiereStart({ actor, ...(await ladeKasse(vorgang.kasseId)), vorgang, jetzt })).catch((error: unknown) =>
+    // Was die TSE sagt, ist schon festgehalten. Alles andere meldet das Bezahlen, es beginnt den Vorgang dann noch einmal
     console.warn("Ladenkasse: Beginn bei der TSE", error instanceof Error ? error.message : error),
   );
 }
 
+/** Ein unbezahlter Verkauf geht weiter, wo er begonnen hat, auch nach Mitternacht; ein beendeter sagt, was aus ihm wurde */
+async function laufenderTag(tx: Tx, vorgang: VorgangRow, kasseId: string): Promise<TagRow> {
+  if (vorgang.kasseId !== kasseId || vorgang.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es an dieser Kasse nicht.");
+  const versuch = await ladeZahlversuch(vorgang.id, tx);
+  if (versuch) throw verkaufBeendet(vorgang, versuch);
+  const [tag] = await tx.select().from(ladenkasseTage).where(eq(ladenkasseTage.id, vorgang.tagId));
+  return tag!;
+}
+
 export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = new Date()): Promise<{ vorgangId: string }> {
   const { kasseId, vorgangId, position: p } = erfassenSchema.parse(input);
-  await schliesseVortag(kasseId, jetzt);
+  if (!(await ladeVorgang(vorgangId))) {
+    await setzeFort(bediener, kasseId, jetzt);
+    await schliesseVortag(kasseId, jetzt);
+  }
   const neu = await withActor(bediener.id, async (tx) => {
     await sperreKasse(tx, kasseId);
     const [schonDa] = await tx.select({ id: ladenkassePositionen.id }).from(ladenkassePositionen).where(eq(ladenkassePositionen.id, p.id));
     if (schonDa) return null;
     const laufend = await ladeVorgang(vorgangId, tx);
-    if (laufend && (laufend.kasseId !== kasseId || laufend.art !== "verkauf" || (await ladeZahlversuch(vorgangId, tx))))
-      throw new LadenkasseError("Dieser Verkauf ist schon abgeschlossen. Lade die Seite neu.");
+    const tagDavor = laufend && (await laufenderTag(tx, laufend, kasseId));
     await pruefeOhneKarte(tx, vorgangId);
     const begonnen = laufend ? null : await beginneVorgang(tx, bediener, kasseId, { id: vorgangId, art: "verkauf" }, jetzt);
-    const tag = begonnen?.tag ?? (await heutigerTag(tx, (await ladeKasse(kasseId, tx)).kasse, jetzt));
-    const ware = await wareVon(tx, p.was, tag);
+    const ware = await wareVon(tx, p.was, tagDavor ?? begonnen!.tag);
     const betrag = (p.menge / 1000) * ware.einzelpreis;
     await schreibePositionen(tx, vorgangId, [{ ...ware, id: p.id, menge: p.menge, betrag, gvTyp: "Umsatz", gvName: "" }], jetzt);
     return begonnen?.vorgang ?? null;
   });
-  if (neu) beginneBeiTse(bediener.id, neu);
+  if (neu) beginneBeiTse(bediener.id, neu, jetzt);
   return { vorgangId };
 }
 
@@ -144,7 +156,8 @@ async function offeneZeilen(tx: Tx, vorgangId: string, positionIds: readonly str
   const vorgang = await ladeVorgang(vorgangId, tx);
   if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
   await sperreKasse(tx, vorgang.kasseId);
-  if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
+  const versuch = await ladeZahlversuch(vorgangId, tx);
+  if (versuch) throw verkaufBeendet(vorgang, versuch);
   await pruefeOhneKarte(tx, vorgangId);
   return (await geltendePositionen(vorgangId, tx)).filter((p) => positionIds.includes(p.id));
 }
@@ -196,24 +209,63 @@ export const bezahlenSchema = z.object({
   summe: inCents(z.number().int().min(0)),
   /** Was der Kunde bar gibt; null = passend */
   gegeben: inCents(z.number().int().min(0).max(100_000_000)).nullable().default(null),
+  /** Warum die Karte nicht über das verbundene Gerät lief */
+  ohneGeraet: z.string().trim().max(200).default(""),
 });
 
-/** Bezahlt den Verkauf und signiert ihn. Noch einmal geschickt liefert es denselben Beleg */
+type Bezahlung = z.output<typeof bezahlenSchema>;
+
+/** Dieselbe Zahlung ein zweites Mal geschickt ist still erledigt. Jede andere heißt: Dieses Geld steht noch nirgends */
+function pruefeWiederholung(vorgang: VorgangRow, versuch: ZahlversuchRow, { zahlart, summe, gegeben }: Bezahlung): void {
+  const [zahlung] = versuch.zahlungen;
+  const gleich =
+    versuch.ergebnis === "beleg" &&
+    versuch.summe === summe &&
+    (zahlung?.art ?? "Bar") === (zahlart === "bar" ? "Bar" : "Unbar") &&
+    (zahlart === "karte" || versuch.gegeben === gegeben);
+  if (!gleich) throw verkaufBeendet(vorgang, versuch);
+}
+
+/** An einer Kasse mit Kartengerät belastet das Gerät die Karte. Tippt jemand trotzdem nur „Karte“, steht der Grund dabei, und der Inhaber sieht ihn */
+async function pruefeKarteOhneGeraet(tx: Tx, vorgang: VorgangRow, grund: string): Promise<string> {
+  const [geraet, zahlung] = [await geraetDerKasse(vorgang.kasseId, tx), await geltendeKartenzahlung(vorgang.id, tx)];
+  if (!geraet || zahlung?.stand === "bezahlt") return "";
+  if (grund.length >= 3) return grund;
+  throw new LadenkasseError(`Karten nimmt an dieser Kasse das Gerät „${geraet.name}“. Lief die Zahlung woanders, schreib dazu, warum.`, {
+    felder: ["ohneGeraet"],
+  });
+}
+
+/** Fragt die TSE, bevor jemand kassiert: Nimmt sie den Vorgang nicht an, bleibt der Verkauf offen. Ein Ausfall hält niemanden auf */
+export async function beginneVorDemKassieren(actor: string, vorgang: VorgangRow, jetzt: Date): Promise<SchrittRow> {
+  const begonnen = await signiereStart({ actor, ...(await ladeKasse(vorgang.kasseId)), vorgang, jetzt });
+  verlangeAnnahme(begonnen, "Nimm noch kein Geld an, der Verkauf ist nicht bezahlt.");
+  return begonnen;
+}
+
+/** Bezahlt den Verkauf und signiert ihn. Dieselbe Zahlung noch einmal geschickt liefert denselben Beleg */
 export async function bezahle(actor: string, input: z.input<typeof bezahlenSchema>, jetzt = new Date()): Promise<{ vorgangId: string }> {
-  const { vorgangId, zahlart, summe, gegeben } = bezahlenSchema.parse(input);
+  const zahlung = bezahlenSchema.parse(input);
+  const { vorgangId, zahlart, summe, gegeben } = zahlung;
   const vorgang = await ladeVorgang(vorgangId);
   if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
   return inReihe(vorgang.kasseId, async () => {
+    const schon = await ladeZahlversuch(vorgangId);
+    if (schon) pruefeWiederholung(vorgang, schon, zahlung);
+    if (zahlart === "karte" && summe === 0) throw new LadenkasseError("0,00 € lassen sich nicht mit Karte bezahlen.");
+    if (zahlart === "bar" && gegeben !== null && gegeben < summe) throw new LadenkasseError("Der Kunde hat weniger gegeben, als er zahlen muss.");
+    const begonnen = schon ? undefined : await beginneVorDemKassieren(actor, vorgang, jetzt);
     await withActor(actor, async (tx) => {
       const kasse = await sperreKasse(tx, vorgang.kasseId);
-      if (await ladeZahlversuch(vorgangId, tx)) return;
-      if (zahlart === "karte" && summe === 0) throw new LadenkasseError("0,00 € lassen sich nicht mit Karte bezahlen.");
-      if (zahlart === "bar" && gegeben !== null && gegeben < summe) throw new LadenkasseError("Der Kunde hat weniger gegeben, als er zahlen muss.");
-      const zahlung =
+      // Ein zweiter Server kann schneller gewesen sein
+      const inzwischen = await ladeZahlversuch(vorgangId, tx);
+      if (inzwischen) return pruefeWiederholung(vorgang, inzwischen, zahlung);
+      const mit =
         zahlart === "bar" ? ({ art: "Bar", name: "Bar", betrag: summe } as const) : ({ art: "Unbar", name: kasse.kartenanbieter, betrag: summe } as const);
-      await merkeZahlversuch(tx, actor, vorgang, { ergebnis: "beleg", zahlungen: [zahlung], gegeben: zahlart === "bar" ? gegeben : null }, jetzt);
+      const ohneGeraet = zahlart === "karte" ? await pruefeKarteOhneGeraet(tx, vorgang, zahlung.ohneGeraet) : "";
+      await merkeZahlversuch(tx, actor, vorgang, { ergebnis: "beleg", zahlungen: [mit], gegeben: zahlart === "bar" ? gegeben : null, ohneGeraet }, jetzt);
     });
-    await vollende(actor, vorgangId);
+    await vollende(actor, vorgangId, jetzt, { ...(begonnen ? { begonnen } : {}) });
     return { vorgangId };
   });
 }
@@ -226,10 +278,10 @@ export async function brichAb(actor: string, vorgangId: string, jetzt = new Date
     await withActor(actor, async (tx) => {
       await sperreKasse(tx, vorgang.kasseId);
       const versuch = await ladeZahlversuch(vorgangId, tx);
-      if (versuch?.ergebnis === "beleg") throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
+      if (versuch?.ergebnis === "beleg") throw verkaufBeendet(vorgang, versuch);
       if (!versuch) await merkeZahlversuch(tx, actor, vorgang, { ergebnis: "abbruch" }, jetzt);
     });
-    await vollende(actor, vorgangId);
+    await vollende(actor, vorgangId, jetzt);
     return { vorgangId };
   });
 }

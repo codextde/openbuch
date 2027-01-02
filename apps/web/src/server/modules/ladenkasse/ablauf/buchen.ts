@@ -1,11 +1,10 @@
-import { KASSEN_BEWEGUNGEN, KASSENBUCH_STEUER, type VerkaufsSteuer } from "@haben/core";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { type Cents, datumDeutsch, KASSEN_BEWEGUNGEN, KASSENBUCH_STEUER, type VerkaufsSteuer } from "@haben/core";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { withActor } from "../../../db/actor.ts";
 import { db, type Db, type Tx } from "../../../db/index.ts";
 import {
   ladenkasseAbschluesse,
-  ladenkasseBons,
   ladenkasseBonSteuern,
   ladenkasseBonZahlungen,
   ladenkasseBuchungen,
@@ -15,9 +14,10 @@ import {
   ladenkasseTse,
   ladenkasseVorgaenge,
 } from "../../../db/openbuch/ladenkasse.ts";
+import { ladenkasseOffen } from "../../../db/openbuch/ladenkasse-offen.ts";
 import { fehlertext } from "../../../fehlertext.ts";
 import { today } from "../../../today.ts";
-import { ladenbuch } from "../../bank/index.ts";
+import { cashBalance, ladenbuch } from "../../bank/index.ts";
 import { ladeBon, ladeKasse, ladeVorgang } from "./lesen.ts";
 
 /*
@@ -62,6 +62,27 @@ export async function tagessummen(tagId: string, q: Db | Tx = db): Promise<Pick<
       return buch && summe ? [{ art: buch, betrag: Number(summe.betrag) }] : [];
     }),
   };
+}
+
+/**
+ * Bargeld, das laut Kassenbuch außerhalb der echten Ladenkassen liegt: sein Bestand ohne das, was sie beim letzten Abschluss
+ * hatten, und mit dem, was seitdem nur zwischen beiden gewandert ist
+ */
+export async function freiesKassenbuch(tx: Tx, heute: string): Promise<Cents> {
+  const ohneBuchung = Object.values(KASSEN_BEWEGUNGEN).flatMap(({ buch, label }) => (buch === null ? [label] : []));
+  const [row] = await tx.execute<{ kassen: string; unterwegs: string }>(sql`
+    with echte as (select k.id from openbuch_ladenkassen k join openbuch_ladenkasse_tse s on s.id = k.tse_id where s.umgebung = 'echt' and k.ausser_betrieb_am is null),
+      letzte as (
+        select distinct on (t.kasse_id) a.bestand from openbuch_ladenkasse_abschluesse a join openbuch_ladenkasse_tage t on t.id = a.tag_id
+        where t.kasse_id in (select id from echte) order by t.kasse_id, t.z_nummer desc
+      )
+    select coalesce((select sum(bestand) from letzte), 0) as kassen, coalesce((
+      select sum(p.betrag) from openbuch_ladenkasse_positionen p
+        join openbuch_ladenkasse_vorgaenge v on v.id = p.vorgang_id
+        join openbuch_ladenkasse_tage t on t.id = v.tag_id
+      where t.kasse_id in (select id from echte) and p.gv_name in ${ohneBuchung}
+        and not exists (select 1 from openbuch_ladenkasse_abschluesse a where a.tag_id = t.id)), 0) as unterwegs`);
+  return (await cashBalance(tx, heute)) - Number(row!.kassen) - Number(row!.unterwegs);
 }
 
 async function gebuchterTag(tx: Tx, tagId: string): Promise<boolean> {
@@ -133,36 +154,12 @@ export interface OffeneBuchung {
   text: string;
 }
 
-/** Abschlüsse und bezahlte Rechnungen echter Kassen, die noch nicht im Kassenbuch stehen */
-export async function offeneBuchungen(q: Db | Tx = db): Promise<OffeneBuchung[]> {
-  const gilt = sql`exists (select 1 from openbuch_ladenkasse_buchungen b join openbuch_tageseinnahmen t on t.id = b.tageseinnahme_id
-    where b.tag_id = ${ladenkasseAbschluesse.tagId} and not exists (select 1 from openbuch_tageseinnahmen r where r.reverses_id = t.id))`;
-  const tage = await q
-    .select({ id: ladenkasseTage.id, kasse: ladenkassen.name, zNummer: ladenkasseTage.zNummer, tag: ladenkasseTage.tag })
-    .from(ladenkasseAbschluesse)
-    .innerJoin(ladenkasseTage, eq(ladenkasseTage.id, ladenkasseAbschluesse.tagId))
-    .innerJoin(ladenkassen, eq(ladenkassen.id, ladenkasseTage.kasseId))
-    .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, ladenkassen.tseId))
-    .where(and(eq(ladenkasseTse.umgebung, "echt"), sql`not ${gilt}`))
-    .orderBy(asc(ladenkasseTage.tag));
-  // Eine Zahlung ohne Buchung, oder ein Storno, dessen Zahlung im Kassenbuch noch gilt
-  const rechnungOffen = sql`((${v.art} = 'rechnung' and not exists (select 1 from openbuch_ladenkasse_vorgaenge s where s.storniert_id = ${v.id}))
-    or (${v.art} = 'storno' and exists (select 1 from openbuch_ladenkasse_buchungen b where b.vorgang_id = ${v.storniertId}
-      and not exists (select 1 from cash_entries r where r.reverses_id = b.cash_entry_id))))`;
-  const rechnungen = await q
-    .select({ id: v.id, kasse: ladenkassen.name, nummer: v.nummer, notiz: v.notiz })
-    .from(v)
-    .innerJoin(ladenkasseBons, and(eq(ladenkasseBons.vorgangId, v.id), eq(ladenkasseBons.ergebnis, "beleg")))
-    .innerJoin(ladenkassen, eq(ladenkassen.id, v.kasseId))
-    .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, v.tseId))
-    .leftJoin(ladenkasseBuchungen, eq(ladenkasseBuchungen.vorgangId, v.id))
-    .where(and(eq(ladenkasseTse.umgebung, "echt"), isNull(ladenkasseBuchungen.id), rechnungOffen))
-    .orderBy(asc(v.nummer));
-  return [
-    ...tage.map((t) => ({ art: "abschluss" as const, id: t.id, kasse: t.kasse, text: `Abschluss ${t.zNummer} vom ${t.tag.split("-").reverse().join(".")}` })),
-    ...rechnungen.map((r) => ({ art: "rechnung" as const, id: r.id, kasse: r.kasse, text: `Beleg ${r.nummer}, Rechnung ${r.notiz}` })),
-  ];
-}
+/** Abschlüsse und bezahlte Rechnungen echter Kassen, die noch nicht im Kassenbuch stehen; Differenzen stehen in differenz.ts */
+export const offeneBuchungen = async (q: Db | Tx = db): Promise<OffeneBuchung[]> =>
+  (await ladenkasseOffen(q)).flatMap(({ art, id, kasse, nummer, tag, notiz }): OffeneBuchung[] => {
+    if (art === "abschluss") return [{ art, id, kasse, text: `Abschluss ${nummer} vom ${datumDeutsch(tag)}` }];
+    return art === "rechnung" ? [{ art, id, kasse, text: `Beleg ${nummer}, Rechnung ${notiz}` }] : [];
+  });
 
 /** Bucht, was noch fehlt, und sagt zu jedem, das nicht geht, warum */
 export async function bucheOffene(actor: string, jetzt = new Date()): Promise<{ text: string; fehler: string }[]> {

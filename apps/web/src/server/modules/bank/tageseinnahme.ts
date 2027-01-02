@@ -15,13 +15,13 @@ import { openBooks, periodReported } from "../buchhaltung/index.ts";
 import { gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { assertNeverNegative, cashBalance, CashError, type CashEntry, createCashEntryIn, reverseCashEntryIn } from "./cash.ts";
 import { storeCashFile } from "./cash-files.ts";
-import { bareinnahmeKostenSchema, bareinnahmeKostenstellen, bookCashIncome } from "./cash-income.ts";
+import { bareinnahmeKostenSchema, bareinnahmeKostenstellen, bookCashIncome, nachtragSchema } from "./cash-income.ts";
 import { lockCash } from "./cash-lock.ts";
 import type { BankDatei } from "./datei-pruefen.ts";
 import { ausgezahlteKarten } from "./kartenzahlungen-lesen.ts";
 import { kassenStornoSchema } from "./kasse-aendern.ts";
 import { bucheKassenArt, offenesTrinkgeld } from "./kasse-arten.ts";
-import { pruefeKeineLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
+import { merkeNachtrag, pruefeTageseinnahme } from "./openbuch/ladenkasse-pflicht.ts";
 import { tageseinnahmeGilt, tagMitNummer, zeilenDerTageseinnahme } from "./tageseinnahme-lesen.ts";
 
 /*
@@ -55,6 +55,8 @@ export const tageseinnahmeSchema = z.object({
   /** Gezähltes Bargeld nach allen Zeilen des Tages */
   gezaehlt: betrag.nullable().default(null),
   partnerNumber: gbrPartnerNumberSchema.optional(),
+  /** Warum ein Tag ohne Z-Nummer aus der Zeit vor der Ladenkasse erst jetzt kommt */
+  nachtrag: nachtragSchema,
   ...bareinnahmeKostenSchema.shape,
 });
 
@@ -67,13 +69,14 @@ export interface GebuchteTageseinnahme {
   differenz: number | null;
 }
 
-async function pruefe(tx: Tx, tag: Tageseinnahme, today: string): Promise<void> {
+async function pruefe(tx: Tx, tag: Tageseinnahme, today: string, grund: string): Promise<string | null> {
   if (tag.datum > today) throw new CashError("Das Datum liegt in der Zukunft.");
   const fehler = tageseinnahmeFehler(tag);
   if (fehler) throw new CashError(fehler);
-  await pruefeKeineLadenkasse(tx, tag.kasse);
+  const nachtrag = await pruefeTageseinnahme(tx, tag, grund);
   const schon = tag.zNummer === null ? undefined : await tagMitNummer(tx, tag.kasse, tag.zNummer);
   if (schon) throw new CashError(`Z ${tag.zNummer} ist schon eingetragen, am ${schon.date.split("-").reverse().join(".")}. Jede Nummer geht nur einmal.`);
+  return nachtrag;
 }
 
 export const bucheTageseinnahme = (actor: string, input: TageseinnahmeInput, today: string, zBon?: BankDatei): Promise<GebuchteTageseinnahme> =>
@@ -87,9 +90,9 @@ export async function bucheTageseinnahmeIn(
   today: string,
   { zBon, kassenId = null }: { zBon?: BankDatei; kassenId?: string | null } = {},
 ): Promise<GebuchteTageseinnahme> {
-  const { gezaehlt, partnerNumber, kost1Id, kost2Id, ...tag } = tageseinnahmeSchema.parse(input);
+  const { gezaehlt, partnerNumber, kost1Id, kost2Id, nachtrag: grund, ...tag } = tageseinnahmeSchema.parse(input);
   await lockCash(tx);
-  await pruefe(tx, tag, today);
+  const nachtrag = await pruefe(tx, tag, today, grund);
   const books = await openBooks(tx);
   const kostenstellen = await bareinnahmeKostenstellen(tx, books, { kost1Id, kost2Id }, "Tageseinnahme");
   const datei = zBon && (await storeCashFile(tx, zBon));
@@ -97,9 +100,11 @@ export async function bucheTageseinnahmeIn(
   for (const zeile of zeilenDesTages(tag)) {
     const { kind, amount, text } = zeile;
     const gemeinsam = { date: tag.datum, text };
-    if (kind === "einnahme")
-      gebucht.push({ row: await bookCashIncome(tx, books, { ...gemeinsam, amount, angabe: zeile.steuer, kostenstellen }), anbieter: "" });
-    else if (kind === "karte" || kind === "trinkgeld")
+    if (kind === "einnahme") {
+      const row = await bookCashIncome(tx, books, { ...gemeinsam, amount, angabe: zeile.steuer, kostenstellen });
+      await merkeNachtrag(tx, actor, row.id, nachtrag);
+      gebucht.push({ row, anbieter: "" });
+    } else if (kind === "karte" || kind === "trinkgeld")
       gebucht.push({ row: await bucheKassenArt(tx, books, { ...gemeinsam, kind, amount }), anbieter: kind === "karte" ? zeile.anbieter : "" });
     else {
       const partner = kind === "entnahme" ? partnerNumber : undefined;

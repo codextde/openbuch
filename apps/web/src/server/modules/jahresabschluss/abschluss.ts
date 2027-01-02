@@ -1,5 +1,6 @@
 import {
   abschluss,
+  datumDeutsch,
   gewinnermittlungImJahr,
   isKapitalgesellschaft,
   isPersonengesellschaft,
@@ -26,6 +27,7 @@ import {
   saldenliste,
 } from "../buchhaltung/index.ts";
 import { afaPlanFehlerText } from "../../../lib/offene-afa.ts";
+import { ladenkasseOffen } from "../../db/openbuch/ladenkasse-offen.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
 import { zuKlaerenVorAbschluss } from "../austausch/index.ts";
 import { lohnAbschlussHinweise } from "./abschluss-lohn.ts";
@@ -89,6 +91,16 @@ async function openWork(year: number, wj: Wirtschaftsjahr, q: Db | Tx, land: Bun
     issues.push({
       tone: "fehler",
       text: `${unbooked === 1 ? "Ein Beleg" : `${unbooked} Belege`} mit Datum in ${year} ${unbooked === 1 ? "ist" : "sind"} noch nicht gebucht.`,
+    });
+  }
+  const ladenkasse = await ladenkasseOffen(q, wj);
+  if (ladenkasse.length > 0) {
+    const was = { tag: "offener Kassentag", abschluss: "Abschluss", rechnung: "Beleg", differenz: "Differenz, Beleg" };
+    const liste = ladenkasse.slice(0, 3).map((o) => `„${o.kasse}“ ${was[o.art]} ${o.nummer} vom ${datumDeutsch(o.tag)}`);
+    const weitere = ladenkasse.length > 3 ? ` und ${ladenkasse.length - 3} weitere` : "";
+    issues.push({
+      tone: "fehler",
+      text: `Die Ladenkasse hat ${year} noch nicht alles gebucht: ${liste.join(", ")}${weitere}. Nach dem Abschluss des Jahres geht es nicht mehr.`,
     });
   }
   // Nach dem Abschluss lässt sich die Zuordnung nicht mehr aufheben (allocation-reversal.ts), der Umsatz bliebe geparkt

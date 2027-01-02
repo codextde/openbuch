@@ -1,4 +1,4 @@
-import { formatEuro, inCents } from "@haben/core";
+import { type Cents, formatEuro, inCents } from "@haben/core";
 import { and, asc, eq, isNull, lt, max, min } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
@@ -7,19 +7,16 @@ import { ladenkasseAbschluesse, ladenkassen, ladenkasseTage, ladenkasseVorgaenge
 import { fehlertext } from "../../../fehlertext.ts";
 import { today } from "../../../today.ts";
 import { LadenkasseError } from "../fehler.ts";
-import { klaereVerkauf } from "../karte/klaeren.ts";
-import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
-import { bucheAbschluss, bucheRechnungsbon } from "./buchen.ts";
+import { bucheAbschluss } from "./buchen.ts";
 import { fuehreAusInReihe } from "./einzelvorgang.ts";
-import { type Bediener, bargeldstand, ladeKasse, ladeZahlversuch, offenerTag, offenerVorgang, sperreKasse, type TagRow } from "./lesen.ts";
+import { beendeOffenen, KASSE_SELBST, wirdBedient } from "./fortsetzen.ts";
+import { type Bediener, bargeldstand, ladeKasse, offenerTag, sperreKasse, type TagRow } from "./lesen.ts";
 import { inReihe } from "./reihe.ts";
 
 /*
  * Tagesabschluss (Z-Bon). Von Hand am Ende des Tages mit gezähltem Bargeld; vergisst es jemand, schließt die Kasse den Tag
  * nach Mitternacht oder vor dem ersten Verkauf des nächsten Tages selbst ab. Ein offener Verkauf gehört vorher beendet.
  */
-
-export const KASSE_SELBST: Bediener = { id: "system:ladenkasse", name: "Automatisch" };
 
 export const abschliessenSchema = z.object({
   kasseId: z.uuid(),
@@ -29,45 +26,10 @@ export const abschliessenSchema = z.object({
   bestand: inCents(z.number().int()).optional(),
 });
 
-/** Ein Vorgang, der bezahlt war, bekommt seinen Beleg; ein liegengebliebener endet als Abbruch */
-async function beendeOffenen(bediener: Bediener, kasseId: string, jetzt: Date, abbrechen: boolean): Promise<void> {
-  const offen = await offenerVorgang(kasseId);
-  if (!offen) return;
-  const versuch = await ladeZahlversuch(offen.id);
-  const karte = versuch ? null : await klaereVerkauf(bediener.id, offen.id, jetzt);
-  if (karte !== null) {
-    await withActor(bediener.id, async (tx) => {
-      const { kartenanbieter } = await sperreKasse(tx, kasseId);
-      await merkeZahlversuch(
-        tx,
-        bediener.id,
-        offen,
-        { ergebnis: "beleg", zahlungen: [{ art: "Unbar", name: kartenanbieter, betrag: karte }], gegeben: null },
-        jetzt,
-      );
-    });
-  } else if (!versuch) {
-    if (!abbrechen) throw new LadenkasseError("An dieser Kasse läuft noch ein Verkauf. Kassiere ihn oder brich ihn ab, dann kannst du abschließen.");
-    await withActor(bediener.id, async (tx) => {
-      await sperreKasse(tx, kasseId);
-      await merkeZahlversuch(tx, bediener.id, offen, { ergebnis: "abbruch" }, jetzt);
-    });
-  }
-  await vollende(bediener.id, offen.id);
-  await bucheRechnungsbon(bediener.id, offen.id, jetzt).catch(() => undefined);
-}
-
-/** Nach einem Absturz zwischen Bezahlen und Beleg: macht weiter, ohne den Kunden noch einmal zahlen zu lassen */
-export const setzeFort = (bediener: Bediener, kasseId: string, jetzt = new Date()): Promise<void> =>
-  inReihe(kasseId, async () => {
-    const offen = await offenerVorgang(kasseId);
-    if (offen && (await ladeZahlversuch(offen.id))) await beendeOffenen(bediener, kasseId, jetzt, false);
-  });
-
 /** Der Unterschied zwischen gezähltem und errechnetem Bargeld ist ein eigener Beleg (DSFinV-K, Anhang C: DifferenzSollIst) */
-async function belegeDifferenz(bediener: Bediener, tag: TagRow, gezaehlt: number, jetzt: Date): Promise<void> {
+async function belegeDifferenz(bediener: Bediener, tag: TagRow, gezaehlt: number, jetzt: Date): Promise<Cents> {
   const differenz = gezaehlt - (await bargeldstand(tag));
-  if (differenz === 0) return;
+  if (differenz === 0) return 0;
   await fuehreAusInReihe(
     bediener,
     tag.kasseId,
@@ -90,6 +52,7 @@ async function belegeDifferenz(bediener: Bediener, tag: TagRow, gezaehlt: number
       }),
     jetzt,
   );
+  return differenz;
 }
 
 async function schreibeAbschluss(actor: string, tag: TagRow, gezaehlt: number | null, jetzt: Date): Promise<void> {
@@ -112,14 +75,16 @@ export interface Abschlussergebnis {
   zNummer: number;
   /** Warum der Abschluss noch nicht im Kassenbuch steht; null, wenn er es tut oder eine Testkasse ihn nicht braucht */
   buchungsfehler: string | null;
+  /** Gezählt minus errechnet; ins Kassenbuch kommt sie erst mit ihrer Ursache (differenz.ts) */
+  differenz: Cents;
 }
 
 async function schliesseTag(bediener: Bediener, tag: TagRow, gezaehlt: number | null, jetzt: Date): Promise<Abschlussergebnis> {
-  if (gezaehlt !== null) await belegeDifferenz(bediener, tag, gezaehlt, jetzt);
+  const differenz = gezaehlt === null ? 0 : await belegeDifferenz(bediener, tag, gezaehlt, jetzt);
   await schreibeAbschluss(bediener.id, tag, gezaehlt, jetzt);
   // Der Abschluss gilt auch, wenn das Kassenbuch ihn gerade nicht nimmt; er steht dann unter „Noch nicht gebucht“
   const buchungsfehler = await bucheAbschluss(bediener.id, tag.id, jetzt).then(() => null, fehlertext);
-  return { tagId: tag.id, zNummer: tag.zNummer, buchungsfehler };
+  return { tagId: tag.id, zNummer: tag.zNummer, buchungsfehler, differenz };
 }
 
 /** Schließt den laufenden Kassentag ab */
@@ -128,7 +93,7 @@ export async function schliesseAb(bediener: Bediener, input: z.input<typeof absc
   await ladeKasse(kasseId);
   await schliesseVortag(kasseId, jetzt);
   return inReihe(kasseId, async () => {
-    await beendeOffenen(bediener, kasseId, jetzt, false);
+    await beendeOffenen(bediener, kasseId, jetzt);
     const tag = await offenerTag(kasseId);
     if (!tag) throw new LadenkasseError("Seit dem letzten Abschluss war nichts an dieser Kasse.");
     if (bestand !== undefined && bestand !== (await bargeldstand(tag)))
@@ -137,17 +102,28 @@ export async function schliesseAb(bediener: Bediener, input: z.input<typeof absc
   });
 }
 
-/** Schließt einen Tag ab, der nicht von heute ist, samt liegengebliebenem Verkauf. Ohne einen passiert nichts */
+/**
+ * Schließt einen Tag ab, der nicht von heute ist, samt liegengebliebenem Verkauf. Ohne einen passiert nichts, und solange noch
+ * jemand einen Verkauf von gestern bedient, auch nicht: Er endet in seinem Kassentag, abgeschlossen wird danach
+ */
 export async function schliesseVortag(kasseId: string, jetzt = new Date()): Promise<Abschlussergebnis | null> {
   const offen = await offenerTag(kasseId);
   if (!offen || offen.tag >= today(jetzt)) return null;
   return inReihe(kasseId, async () => {
     const tag = await offenerTag(kasseId);
-    if (!tag || tag.tag >= today(jetzt)) return null;
-    await beendeOffenen(KASSE_SELBST, kasseId, jetzt, true);
+    if (!tag || tag.tag >= today(jetzt) || (await wirdBedient(kasseId, jetzt))) return null;
+    await beendeOffenen(KASSE_SELBST, kasseId, jetzt, { abbrechen: true });
     return schliesseTag(KASSE_SELBST, tag, null, jetzt);
   });
 }
+
+/** Vor einem Wechsel der TSE: Der Tag endet an der alten, auch wenn sie nichts mehr annimmt */
+export const schliesseVorWechsel = (bediener: Bediener, kasseId: string, jetzt: Date): Promise<void> =>
+  inReihe(kasseId, async () => {
+    await beendeOffenen(bediener, kasseId, jetzt, { abbrechen: true, aufgeben: true });
+    const tag = await offenerTag(kasseId);
+    if (tag) await schliesseTag(bediener, tag, null, jetzt);
+  });
 
 /** Für den Zeitplan: alle Kassen, deren Tag vorbei ist */
 export async function schliesseVergessene(jetzt = new Date()): Promise<{ kasse: string; fehler: string }[]> {

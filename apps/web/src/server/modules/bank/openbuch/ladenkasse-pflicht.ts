@@ -1,36 +1,96 @@
-import { and, asc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { datumDeutsch } from "@haben/core";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../../db/index.ts";
-import { ladenkassen, ladenkasseTse } from "../../../db/openbuch/ladenkasse.ts";
-import { CashError } from "../cash.ts";
+import { ladenkasseBuchungen, ladenkasseNachtraege, ladenkassen, ladenkasseTse, ladenkasseVorgaenge } from "../../../db/openbuch/ladenkasse.ts";
+import { UserError } from "../../../errors.ts";
 
 /*
  * Mit einer Ladenkasse in Betrieb zeichnet ihre TSE jedes Bargeld von Kunden auf (§ 146a AO). Das Kassenbuch nimmt es dann
- * nicht mehr von Hand; dasselbe prüft die Datenbank (haben_openbuch_ladenkasse_pflicht). Eine Testkasse ändert nichts.
+ * nicht mehr von Hand, auch nicht mit einem früheren Datum; dasselbe prüft die Datenbank (haben_openbuch_ladenkasse_pflicht).
+ * Eine Testkasse ändert nichts.
  */
 
-/** Name einer echten Ladenkasse, die an diesem Tag in Betrieb ist; null ohne eine */
-export async function ladenkasseInBetrieb(datum: string, q: Db | Tx = db): Promise<string | null> {
-  const k = ladenkassen;
-  const [row] = await q
-    .select({ name: k.name })
-    .from(k)
-    .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, k.tseId))
-    .where(and(eq(ladenkasseTse.umgebung, "echt"), lte(k.inBetriebAm, datum), or(isNull(k.ausserBetriebAm), gte(k.ausserBetriebAm, datum))))
-    .orderBy(asc(k.createdAt))
-    .limit(1);
-  return row?.name ?? null;
+interface EchteKasse {
+  name: string;
+  seit: string;
+  bis: string | null;
 }
 
-export async function pruefeLadenkasse(tx: Tx, datum: string): Promise<void> {
-  const name = await ladenkasseInBetrieb(datum, tx);
-  if (name === null) return;
-  throw new CashError(
-    `Bargeld von Kunden kassierst du über die Ladenkasse „${name}“, damit die TSE es aufzeichnet. Eine Rechnung findest du dort unter „Rechnung kassieren“. Die Summe einer anderen Kasse trägst du als Tageseinnahme ein.`,
+function echteKassen(q: Db | Tx): Promise<EchteKasse[]> {
+  const k = ladenkassen;
+  return q
+    .select({ name: k.name, seit: sql<string>`${k.inBetriebAm}`, bis: k.ausserBetriebAm })
+    .from(k)
+    .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, k.tseId))
+    .where(and(eq(ladenkasseTse.umgebung, "echt"), isNotNull(k.inBetriebAm)))
+    .orderBy(asc(k.inBetriebAm), asc(k.createdAt));
+}
+
+const amTag =
+  (datum: string) =>
+  ({ seit, bis }: EchteKasse): boolean =>
+    seit <= datum && (bis === null || datum <= bis);
+
+/** Name einer echten Ladenkasse, die an diesem Tag in Betrieb ist; null ohne eine */
+export const ladenkasseInBetrieb = async (datum: string, q: Db | Tx = db): Promise<string | null> => (await echteKassen(q)).find(amTag(datum))?.name ?? null;
+
+/** Die erste echte Ladenkasse, die nicht außer Betrieb ist, und seit wann; null ohne eine */
+export const laufendeLadenkasse = async (q: Db | Tx = db): Promise<{ name: string; seit: string } | null> =>
+  (await echteKassen(q)).find(({ bis }) => bis === null) ?? null;
+
+export const BAR_UEBER_LADENKASSE = (name: string) =>
+  `Bargeld von Kunden kassierst du über die Ladenkasse „${name}“, damit die TSE es aufzeichnet. Eine Rechnung findest du dort unter „Rechnung kassieren“. Die Summe einer anderen Kasse trägst du als Tageseinnahme ein.`;
+
+/**
+ * Ob Bargeld von Kunden mit diesem Datum ins Kassenbuch darf. Aus der Zeit vor der Ladenkasse nur mit einem Grund; er kommt
+ * zurück und gehört mit `merkeNachtrag` an die Zeile. Ohne laufende Ladenkasse ist nichts zu tun: null
+ */
+export async function pruefeLadenkasse(tx: Tx, datum: string, grund = ""): Promise<string | null> {
+  const kassen = await echteKassen(tx);
+  const betrieb = kassen.find(amTag(datum));
+  if (betrieb) throw new UserError(BAR_UEBER_LADENKASSE(betrieb.name));
+  const laeuft = kassen.find(({ bis }) => bis === null);
+  if (!laeuft) return null;
+  if (grund.trim().length >= 3) return grund.trim();
+  throw new UserError(
+    `Seit dem ${datumDeutsch(laeuft.seit)} läuft deine Ladenkasse „${laeuft.name}“. Zu Bargeld von davor schreib dazu, warum du es erst jetzt einträgst. Das steht dann auch unter „Für das Finanzamt“.`,
+    { felder: ["nachtrag"] },
   );
 }
+
+export const merkeNachtrag = async (tx: Tx, actor: string, cashEntryId: string, grund: string | null): Promise<void> => {
+  if (grund !== null) await tx.insert(ladenkasseNachtraege).values({ cashEntryId, grund, createdBy: actor });
+};
 
 /** Die Tage einer Ladenkasse kommen nur aus ihrem Abschluss, nie von Hand oder aus einer Datei */
 export async function pruefeKeineLadenkasse(tx: Tx, name: string): Promise<void> {
   const [row] = await tx.select({ name: ladenkassen.name }).from(ladenkassen).where(sql`lower(${ladenkassen.name}) = lower(${name})`);
-  if (row) throw new CashError(`„${row.name}“ ist deine Ladenkasse in OpenBuch. Ihre Tage bucht sie mit dem Abschluss selbst.`);
+  if (row) throw new UserError(`„${row.name}“ ist deine Ladenkasse in OpenBuch. Ihre Tage bucht sie mit dem Abschluss selbst.`);
+}
+
+/** Neben der Ladenkasse gibt es nur den Abschluss einer anderen Kasse, und der hat einen Namen und eine Nummer; sonst braucht es einen Grund */
+export async function pruefeTageseinnahme(tx: Tx, tag: { datum: string; kasse: string; zNummer: number | null }, grund: string): Promise<string | null> {
+  await pruefeKeineLadenkasse(tx, tag.kasse);
+  if (tag.kasse && tag.zNummer !== null) return null;
+  const name = await ladenkasseInBetrieb(tag.datum, tx);
+  if (name)
+    throw new UserError(
+      `Neben deiner Ladenkasse „${name}“ nimmt OpenBuch nur den Abschluss einer anderen Kasse: mit ihrem Namen und der Nummer des Z-Bons. Einzelne Verkäufe gehen über die Ladenkasse.`,
+      { felder: ["kasse", "zNummer"] },
+    );
+  return pruefeLadenkasse(tx, tag.datum, grund);
+}
+
+/** Die bar bezahlte Rechnung steht signiert an der Ladenkasse: Zurück geht sie nur dort, mit einem Storno-Beleg. Eine gebuchte Kassendifferenz darf weg */
+export async function assertKeineLadenkasse(tx: Tx, cashEntryId: string): Promise<void> {
+  const [row] = await tx
+    .select({ nummer: ladenkasseVorgaenge.nummer, kasse: ladenkassen.name })
+    .from(ladenkasseBuchungen)
+    .innerJoin(ladenkasseVorgaenge, eq(ladenkasseVorgaenge.id, ladenkasseBuchungen.vorgangId))
+    .innerJoin(ladenkassen, eq(ladenkassen.id, ladenkasseVorgaenge.kasseId))
+    .where(and(eq(ladenkasseBuchungen.cashEntryId, cashEntryId), ne(ladenkasseVorgaenge.art, "differenz")));
+  if (row)
+    throw new UserError(
+      `Diese Zahlung hat die Ladenkasse „${row.kasse}“ aufgezeichnet. Storniere dort den Beleg ${row.nummer}, dann geht sie auch hier zurück.`,
+    );
 }

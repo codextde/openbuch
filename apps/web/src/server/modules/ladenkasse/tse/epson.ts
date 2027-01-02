@@ -1,7 +1,7 @@
-import { TSE_VORGANGSART } from "@haben/core";
 import { z } from "zod";
 import { EpsonAbgelehntError, type EpsonAufruf, type EpsonGeraet, epsonHash, mitEpson } from "./epson-protokoll.ts";
 import { type TseEnde, TseError, type TseExport, type TseStand, type TseStart, type TseVerbindung } from "./schnittstelle.ts";
+import { zertifikatBis } from "./zertifikat.ts";
 
 /*
  * TSE im Bondrucker: Epson TM-m30F und verwandte, oder ein EPS TSE Server im Laden. Die Kasse meldet sich mit ihrer
@@ -64,8 +64,25 @@ export const umgebungAus = (info: EpsonInfo): "test" | "echt" => (bsiIdAus(info.
 const SELBSTTEST_GRENZE = 120_000;
 /** Spätestens alle 25 Stunden will sich die TSE prüfen; früher, damit es nie mitten in einen Verkauf fällt */
 const SELBSTTEST_VORLAUF = 3 * 60 * 60;
-const jetzt = () => `${new Date().toISOString().slice(0, 19)}Z`;
-const stelleUhr = (rufe: EpsonAufruf, userId: string) => rufe("UpdateTime", { userId, newDateTime: jetzt(), useTimeSync: false });
+
+export interface Zeitgeber {
+  /** Uhr des Servers */
+  uhr: () => Date;
+  /** Zeit der letzten Signatur, die OpenBuch von dieser TSE hat */
+  letzteZeit: () => Promise<Date | null>;
+}
+
+/** So weit darf die Uhr des Servers hinter der letzten Signatur liegen, ehe die TSE sie nicht mehr übernimmt */
+const UHR_TOLERANZ = 60_000;
+/** Stellt die Uhr der TSE nach der des Servers, nie vor ihre letzte Signatur: Sonst ließe sich ein Beleg zurückdatieren */
+async function stelleUhr(rufe: EpsonAufruf, userId: string, { uhr, letzteZeit }: Zeitgeber): Promise<void> {
+  const [jetzt, zuletzt] = [uhr(), await letzteZeit()];
+  if (zuletzt && jetzt.getTime() < zuletzt.getTime() - UHR_TOLERANZ)
+    throw new TseError(`Die Uhr deines Servers geht nach: Die TSE hat zuletzt am ${zuletzt.toLocaleString("de-DE", { timeZone: "Europe/Berlin" })} signiert.`, {
+      abgelehnt: true,
+    });
+  await rufe("UpdateTime", { userId, newDateTime: `${jetzt.toISOString().slice(0, 19)}Z`, useTimeSync: false });
+}
 
 async function hash(rufe: EpsonAufruf, userId: string): Promise<string> {
   return epsonHash(lese(z.object({ challenge: z.string().min(1) }), await rufe("GetChallenge", { userId })).challenge);
@@ -85,9 +102,9 @@ export async function alsAdmin<T>(rufe: EpsonAufruf, pin: string | undefined, ar
 }
 
 /** Meldet die Kasse an und stellt die Uhr der TSE, wenn sie nach dem Einschalten noch keine Zeit hat */
-async function meldeAn(rufe: EpsonAufruf, clientId: string, pin: string): Promise<void> {
+async function meldeAn(rufe: EpsonAufruf, clientId: string, pin: string, zeitgeber: Zeitgeber): Promise<void> {
   await rufe("AuthenticateUserForTimeAdmin", { clientId, pin, hash: await hash(rufe, clientId) });
-  if (!(await ladeInfo(rufe)).hasValidTime) await stelleUhr(rufe, clientId);
+  if (!(await ladeInfo(rufe)).hasValidTime) await stelleUhr(rufe, clientId, zeitgeber);
 }
 
 const SELBSTTEST = /SELF_?TEST(?!_FAILED)/;
@@ -134,17 +151,20 @@ export interface EpsonOptionen {
   /** Seriennummer der eingerichteten TSE; steckt eine andere im Drucker, signiert sie nicht für diese Kasse */
   erwartet: string | null;
   adminPin?: string | undefined;
+  zeitgeber: Zeitgeber;
 }
 
-export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwartet, adminPin = zugang.adminPin }: EpsonOptionen): TseVerbindung {
+export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwartet, adminPin = zugang.adminPin, zeitgeber }: EpsonOptionen): TseVerbindung {
   const pruefe = async (seriennummer: string) => {
-    await mitEpson(geraet, AbortSignal.timeout(SELBSTTEST_GRENZE + 20_000), async (rufe) => {
+    const laeuft = new TseError("Die TSE prüft sich gerade selbst, das dauert bis zu einer Minute.");
+    const selbsttest = async (rufe: EpsonAufruf) => {
       const info = await ladeInfo(rufe);
       if (info.hasPassedSelfTest && info.hasValidTime && info.timeUntilNextSelfTest > SELBSTTEST_VORLAUF) return;
       await rufe("RunTSESelfTest", {}, { grenze: SELBSTTEST_GRENZE });
-      await meldeAn(rufe, seriennummer, zugang.timeAdminPin);
-      await stelleUhr(rufe, seriennummer);
-    });
+      await meldeAn(rufe, seriennummer, zugang.timeAdminPin, zeitgeber);
+      await stelleUhr(rufe, seriennummer, zeitgeber);
+    };
+    await mitEpson(geraet, AbortSignal.timeout(SELBSTTEST_GRENZE + 20_000), selbsttest, laeuft);
   };
 
   /** Führt etwas als Kasse aus. War der Drucker aus, meldet sie sich erst wieder an; einen Selbsttest wartet kein Kunde ab */
@@ -153,7 +173,7 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
     try {
       return await versuche().catch(async (error: unknown) => {
         if (!NICHT_ANGEMELDET.test(code(error))) throw error;
-        await meldeAn(rufe, seriennummer, zugang.timeAdminPin);
+        await meldeAn(rufe, seriennummer, zugang.timeAdminPin, zeitgeber);
         return versuche();
       });
     } catch (error) {
@@ -171,12 +191,12 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
         return { transaktion: transactionNumber, zeit: logTime, antwort };
       }),
 
-    beende: ({ seriennummer }, { transaktion, zeit: startzeit }, vorgangsdaten, signal): Promise<TseEnde> =>
+    beende: ({ seriennummer }, { transaktion, zeit: startzeit }, { art, daten }, signal): Promise<TseEnde> =>
       mitEpson(geraet, signal, async (rufe) => {
         const input = {
           transactionNumber: transaktion,
-          processData: Buffer.from(vorgangsdaten, "utf8").toString("base64"),
-          processType: TSE_VORGANGSART,
+          processData: Buffer.from(daten, "utf8").toString("base64"),
+          processType: art,
           additionalData: "",
         };
         const antwort = await alsKasse(rufe, seriennummer, "FinishTransaction", input).catch(async (error: unknown) => {
@@ -187,15 +207,15 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
           return letzte;
         });
         const { logTime, signatureCounter, signature } = lese(logSchema, antwort);
-        return { transaktion, zeit: logTime, startzeit, zaehler: signatureCounter, signatur: signature, vorgangsdaten, antwort };
+        return { transaktion, zeit: logTime, startzeit, zaehler: signatureCounter, signatur: signature, vorgangsdaten: daten, antwort };
       }),
 
     pflege: pruefe,
 
     async exportiere(ab): Promise<TseExport | null> {
-      const tar = await mitEpson(geraet, AbortSignal.timeout(EXPORT_GRENZE), (rufe) =>
+      const gibtAus = (rufe: EpsonAufruf) =>
         alsAdmin(rufe, adminPin, async () => {
-          await stelleUhr(rufe, ADMIN);
+          await stelleUhr(rufe, ADMIN, zeitgeber);
           const { tarExportSize } = lese(z.object({ tarExportSize: nummer }), await rufe("ArchiveExport", {}, { grenze: 60_000 }));
           try {
             if (tarExportSize > EXPORT_HOECHSTENS)
@@ -208,8 +228,10 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
             await rufe("CancelExport").catch(() => {});
             throw error;
           }
-        }),
-      );
+        });
+      // Den Export hat OpenBuch begonnen: Wer solange verkaufen will, wartet, statt einen Ausfall festzuhalten
+      const laeuft = new TseError("Die TSE gibt gerade ihre Aufzeichnungen aus. Warte, bis die Sicherung fertig ist.", { abgelehnt: true });
+      const tar = await mitEpson(geraet, AbortSignal.timeout(EXPORT_GRENZE), gibtAus, laeuft);
       const zaehler = zaehlerImTar(tar);
       if (!zaehler) throw new TseError("In den Aufzeichnungen der TSE steht kein Signaturzähler.");
       return zaehler.bis < ab ? null : { tar: new Uint8Array(tar), ...zaehler };
@@ -220,6 +242,9 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
         const info = await ladeInfo(rufe);
         const { logMessageCertificate } = lese(z.object({ logMessageCertificate: z.string() }), await rufe("GetLogMessageCertificate"));
         const bereit = info.tseInitializationState === "INITIALIZED";
+        const roh = Buffer.from(logMessageCertificate, "base64");
+        // PEM oder gleich die Bytes des Zertifikats
+        const zertifikat = roh[0] === 0x30 ? roh.toString("base64") : roh.toString("latin1");
         return {
           umgebung: umgebungAus(info),
           bereit,
@@ -228,8 +253,8 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
           schluessel: info.tsePublicKey,
           algorithmus: info.signatureAlgorithm,
           zeitformat: "unixTime",
-          zertifikat: Buffer.from(logMessageCertificate, "base64").toString("latin1"),
-          zertifikatBis: info.certificateExpirationDate.slice(0, 10) || null,
+          zertifikat,
+          zertifikatBis: zertifikatBis(zertifikat),
           bsiId: bsiIdAus(info.tseDescription),
         };
       }),

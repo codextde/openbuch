@@ -121,7 +121,7 @@ function webServer(durchlauf?: Durchlauf) {
       HABEN_CSP: (!durchlauf || durchlauf === "ablauf" || ABZUG_AUS[durchlauf] === "ablauf") && process.env.E2E_SERVER_COMMAND ? "enforce" : "report-only",
       HABEN_UPDATE_CHECK: "off",
       E2E_BMF_STUB: durchlauf === "belege-steuern-fremdwaehrung" ? "1" : "",
-      E2E_KASSE_STUB: durchlauf === "ladenkasse" ? "test" : "",
+      E2E_KASSE_STUB: durchlauf === "ladenkasse" ? "1" : "",
       // muss zu SETUP_CODE in e2e/einrichtung.ts passen
       HABEN_SETUP_CODE: "e2e-einrichtungscode",
       // Vorlage und Schriften für das Rechnungs-PDF; der gebaute Server findet sie sonst nicht

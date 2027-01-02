@@ -4,6 +4,7 @@ import { authMiddleware } from "../middleware.ts";
 import { loadPortalSettings } from "../modules/kundenlinks/index.ts";
 import {
   aendereKasse,
+  aendereTseZugang,
   alleKassen,
   alleTse,
   ausserBetriebSchema,
@@ -32,6 +33,7 @@ import {
   sucheEpsonTse,
   tseAnlegenSchema,
   tseWechselSchema,
+  tseZugangSchema,
   verwirfTse,
   wechsleTse,
 } from "../modules/ladenkasse/index.ts";
@@ -58,6 +60,8 @@ export const getKassenEinrichtung = createServerFn({ method: "GET" })
             stand: tse.stand,
             seriennummer: tse.seriennummer,
             bsiId: tse.bsiId,
+            /** Adresse im eigenen Netz; bei fiskaly null */
+            drucker: "host" in tse.angaben ? tse.angaben : null,
             zertifikatBis: tse.zertifikatBis,
             gesichertAm: gesichert?.createdAt ?? null,
             /** Steht nur da, bis der Inhaber sie notiert hat */
@@ -144,6 +148,15 @@ export const wechsleTseFn = createServerFn({ method: "POST" })
   .validator(tseWechselSchema)
   .handler(async ({ data, context }) => {
     await wechsleTse(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Neuer API-Key oder neue Adresse derselben TSE; sie muss damit erst signieren */
+export const aendereTseZugangFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(tseZugangSchema)
+  .handler(async ({ data, context }) => {
+    await aendereTseZugang(context.user.id, data);
     return { ok: true };
   });
 

@@ -7,20 +7,24 @@ import { db, type Tx } from "../../db/index.ts";
 import { ladenkassen, ladenkasseTse } from "../../db/openbuch/ladenkasse.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { schliesseVorWechsel } from "./ablauf/abschluss.ts";
 import { firmaProblem } from "./ablauf/kassentag.ts";
 import { ladeKasse, offenerTag, sperreKasse } from "./ablauf/lesen.ts";
 import { LadenkasseError } from "./fehler.ts";
 import { nimmGeraetAb } from "./karte/geraete.ts";
+import { pruefeEchtheit } from "./tse/echtheit.ts";
 import type { EpsonZugang } from "./tse/epson.ts";
 import { type EpsonFund, neueEpsonPins, richteEpsonEin, sucheEpson } from "./tse/epson-einrichten.ts";
 import { richteFiskalyEin, zufallszeichen } from "./tse/fiskaly-einrichten.ts";
 import { type FiskalyZugang, meldeAn } from "./tse/fiskaly-http.ts";
+import { signiereZurPruefung } from "./tse/pruefsignatur.ts";
 import type { TseStand } from "./tse/schnittstelle.ts";
-import { oeffne, type TseRow, verbindungZu, versiegle } from "./tse/verbinden.ts";
+import { laufendeUhr, oeffne, type TseRow, verbindungZu, versiegle } from "./tse/verbinden.ts";
 
 /*
- * TSE und Kasse einrichten. Die Umgebung (Test oder echt) nennt immer der Anbieter. Eine Kasse gibt es erst, wenn ihre TSE
- * fertig ist; ohne TSE gibt es keine.
+ * TSE und Kasse einrichten. Eine TSE gilt erst als fertig, wenn Schlüssel, Seriennummer und Zertifikat zusammenpassen und ihr
+ * Aussteller bekannt ist (tse/echtheit.ts); was sie über sich sagt, genügt nicht. Eine Kasse gibt es erst, wenn die TSE für sie
+ * eine Signatur geliefert hat, die OpenBuch nachrechnen konnte (tse/pruefsignatur.ts). Beides gilt auch beim Wechsel.
  */
 
 export const fiskalyZugangSchema = z.object({
@@ -68,7 +72,11 @@ export const epsonGeraetSchema = z.object({
     .max(200)
     .regex(/^[\w.:-]+$/, "Trag nur die Adresse ein, etwa 192.168.1.50."),
   port: z.number().int().min(1).max(65_535).default(8009),
-  geraet: z.string().trim().min(1).max(60).default("local_TSE"),
+  geraet: z
+    .string()
+    .trim()
+    .regex(/^[\w.-]{1,60}$/, "Der Name besteht nur aus Buchstaben, Ziffern, Punkt und Strich, ab Werk „local_TSE“.")
+    .default("local_TSE"),
 });
 export const epsonAnlegenSchema = epsonGeraetSchema.extend({
   name: z.string().trim().min(1, "Gib der TSE einen Namen.").max(60),
@@ -119,9 +127,10 @@ const angabenAus = (stand: TseStand) => ({
   bsiId: stand.bsiId,
 });
 
-/** Übernimmt eine TSE, die bereit ist; danach stehen ihre Angaben fest */
+/** Übernimmt eine TSE, die bereit und echt ist; danach stehen Seriennummer, Schlüssel und Zertifikat fest */
 export async function nimmTseInBetrieb(actor: string, id: string, stand: TseStand): Promise<void> {
   if (!stand.bereit) throw new LadenkasseError(stand.hinweis || "Die TSE ist noch nicht bereit.");
+  pruefeEchtheit(stand);
   const werte = { ...angabenAus(stand), stand: "bereit" as const, inBetriebAm: today(), geprueftAm: new Date(), fehler: "" };
   await withActor(actor, (tx) =>
     tx
@@ -229,7 +238,7 @@ async function freierName(tx: Tx, name: string, ohne?: string): Promise<void> {
   if (schon) throw new LadenkasseError(`Eine Kasse „${name}“ gibt es schon.`);
 }
 
-/** Meldet die Kasse bei ihrer TSE an und legt sie an. Eine echte Kasse ist von da an in Betrieb */
+/** Meldet die Kasse bei ihrer TSE an, lässt diese einmal signieren und legt die Kasse an. Eine echte Kasse ist von da an in Betrieb */
 export async function legeKasseAn(actor: string, input: z.input<typeof kasseAnlegenSchema>, jetzt = new Date()): Promise<{ id: string }> {
   const { tseId, adminPin: pinDerTse, ...felder } = kasseAnlegenSchema.parse(input);
   const tse = await ladeTse(tseId);
@@ -240,7 +249,9 @@ export async function legeKasseAn(actor: string, input: z.input<typeof kasseAnle
     if (problem) throw new LadenkasseError(problem);
     await freierName(tx, felder.name);
   });
-  await verbindungZu(tse, pinDerTse).meldeKasseAn({ id: kasse.tseKennung, seriennummer: kasse.seriennummer });
+  const verbindung = verbindungZu(tse, { adminPin: pinDerTse, uhr: laufendeUhr(jetzt) });
+  await verbindung.meldeKasseAn({ id: kasse.tseKennung, seriennummer: kasse.seriennummer });
+  await signiereZurPruefung({ actor, tse, verbindung, kasse, anlass: "kasse", uhr: laufendeUhr(jetzt) });
   const heute = today(jetzt);
   const werte = { ...felder, kartenanbieter: felder.kartenanbieter || "Karte", angeschafftAm: felder.angeschafftAm ?? heute };
   return withActor(actor, async (tx) => {
@@ -286,16 +297,30 @@ export async function nimmAusserBetrieb(actor: string, input: z.input<typeof aus
 
 export const tseWechselSchema = z.object({ id: z.uuid(), tseId: z.uuid(), adminPin });
 
-/** Hängt die Kasse an eine andere TSE, etwa nach einem Defekt oder vor dem Ablauf des Zertifikats; nur zwischen zwei Kassentagen */
-export async function wechsleTse(actor: string, input: z.input<typeof tseWechselSchema>): Promise<void> {
+/**
+ * Hängt die Kasse an eine andere TSE, etwa nach einem Defekt oder vor dem Ablauf des Zertifikats. Erst signiert die neue, dann
+ * endet der laufende Kassentag an der alten: So kommt auch los, wessen alte TSE gar nichts mehr annimmt
+ */
+export async function wechsleTse(actor: string, input: z.input<typeof tseWechselSchema>, jetzt = new Date()): Promise<void> {
   const { id, tseId, adminPin: pinDerTse } = tseWechselSchema.parse(input);
   const { kasse, tse: alt } = await ladeKasse(id);
   const neu = await ladeTse(tseId);
+  if (kasse.ausserBetriebAm) throw new LadenkasseError(`Die Kasse ${kasse.name} ist außer Betrieb.`);
+  if (neu.id === alt.id) throw new LadenkasseError("An dieser TSE hängt die Kasse schon.");
   if (neu.stand !== "bereit") throw new LadenkasseError("Diese TSE ist noch nicht eingerichtet.");
   if (neu.umgebung !== alt.umgebung) throw new LadenkasseError("Aus einer Testkasse wird keine echte Kasse. Leg mit der echten TSE eine neue an.");
-  if (await offenerTag(id)) throw new LadenkasseError("Schließe den Kassentag erst ab.");
   const tseKennung = crypto.randomUUID();
-  await verbindungZu(neu, pinDerTse).meldeKasseAn({ id: tseKennung, seriennummer: kasse.seriennummer });
+  const verbindung = verbindungZu(neu, { adminPin: pinDerTse, uhr: laufendeUhr(jetzt) });
+  await verbindung.meldeKasseAn({ id: tseKennung, seriennummer: kasse.seriennummer });
+  await signiereZurPruefung({
+    actor,
+    tse: neu,
+    verbindung,
+    kasse: { tseKennung, seriennummer: kasse.seriennummer },
+    anlass: "wechsel",
+    uhr: laufendeUhr(jetzt),
+  });
+  await schliesseVorWechsel({ id: actor, name: "" }, id, jetzt);
   await withActor(actor, async (tx) => {
     await sperreKasse(tx, id);
     await tx.update(ladenkassen).set({ tseId, tseKennung }).where(eq(ladenkassen.id, id));

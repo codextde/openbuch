@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
-import { cashInvoiceCandidates } from "../modules/bank/index.ts";
+import { cashInvoiceCandidates, ladenbuch } from "../modules/bank/index.ts";
 import {
   abschliessenSchema,
   aendereMenge,
@@ -15,7 +15,9 @@ import {
   bezahle,
   bezahlenSchema,
   brichAb,
+  bucheDifferenz,
   bucheOffene,
+  differenzSchema,
   erfasse,
   erfassenSchema,
   kassenArtikel,
@@ -29,6 +31,7 @@ import {
   ladeKassenbon,
   laufenderVerkauf,
   letzteAbschluesse,
+  letzteKartenOhneGeraet,
   listeAusfaelle,
   listeBelege,
   mengeSchema,
@@ -42,6 +45,7 @@ import {
   zaehlstand,
   zeitraumSchema,
 } from "../modules/ladenkasse/index.ts";
+import { hatRecht } from "../rechte/konto.ts";
 import { detailId } from "./schemas.ts";
 
 /* Ladenkasse: verkaufen, Geld bewegen, abschließen, Belege. Einrichten steht in ladenkasse-einrichten.ts */
@@ -124,25 +128,34 @@ export const bewegeKassengeldFn = createServerFn({ method: "POST" })
   .validator(bewegungSchema)
   .handler(async ({ data, context }) => kurzbeleg((await bewege(bediener(context.user), data)).vorgangId));
 
-/** Rechnungen, die ein Kunde bar bezahlen kann */
-export const getRechnungenFuerKasse = createServerFn({ method: "GET" })
+/** Die Rechnung, die ein Kunde bar bezahlen will, mit genau der Nummer, die er mitbringt. Eine Liste bekommt der Kassierer nicht */
+export const sucheRechnungFuerKasse = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => (await cashInvoiceCandidates()).map(({ id, number, customer, open }) => ({ id, nummer: number, kunde: customer, offen: open })));
+  .validator(z.string().trim().min(1, "Trag die Nummer ein, die auf der Rechnung steht.").max(50))
+  .handler(async ({ data }) => {
+    const row = (await cashInvoiceCandidates()).find(({ number }) => number.toLowerCase() === data.toLowerCase());
+    if (!row) throw new UserError(`Zu „${data}“ gibt es keine offene Rechnung.`);
+    return { id: row.id, nummer: row.number, kunde: row.customer, offen: row.open };
+  });
 
 export const kassiereRechnungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(rechnungSchema)
   .handler(async ({ data, context }) => kurzbeleg((await kassiereRechnung(bediener(context.user), data)).vorgangId));
 
+/** Die Summen früherer Tage sieht, wer auch das Kassenbuch sieht. Der Kassierer kennt nur den laufenden Kassentag */
+const siehtSummen = (user: Parameters<typeof hatRecht>[0]) => hatRecht(user, "kasse", "lesen");
+
 /** Offener Kassentag zum Zählen und die letzten Abschlüsse */
 export const getKassenabschluss = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(detailId)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const kasse = (await kassenWahl()).find((k) => k.id === data);
     if (!kasse) throw new UserError("Diese Kasse gibt es nicht.");
-    const [stand, letzte] = await Promise.all([zaehlstand(data), letzteAbschluesse(data)]);
-    return { id: kasse.id, name: kasse.name, test: kasse.umgebung !== "echt", stand, letzte };
+    const alles = siehtSummen(context.user);
+    const [stand, letzte, karten] = await Promise.all([zaehlstand(data), alles ? letzteAbschluesse(data) : [], alles ? letzteKartenOhneGeraet(data) : []]);
+    return { id: kasse.id, name: kasse.name, test: kasse.umgebung !== "echt", stand, letzte, karten };
   });
 
 export const schliesseKassentagFn = createServerFn({ method: "POST" })
@@ -161,14 +174,15 @@ const belegFilter = z.object({
 export const getKassenbelege = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(belegFilter)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const alles = siehtSummen(context.user);
     const kassen = (await alleKassen()).map(({ kasse, tse }) => ({
       id: kasse.id,
       name: kasse.name,
       test: tse.umgebung !== "echt",
       ausserBetrieb: kasse.ausserBetriebAm !== null,
     }));
-    return { kassen, ...(await listeBelege(data)) };
+    return { kassen, alles, ...(await listeBelege({ ...data, nurOffenerTag: !alles })) };
   });
 
 export const getKassenbon = createServerFn({ method: "GET" })
@@ -198,12 +212,25 @@ export const bucheOffeneKassentageFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(({ context }) => bucheOffene(context.user.id));
 
-/** Was die Seite für das Finanzamt zeigt: Kassen mit ihren Kassentagen und jeder Ausfall einer TSE */
+/** Bucht eine gezählte Differenz, sobald jemand Ursache und Steuer dazu nennt */
+export const bucheKassendifferenzFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(differenzSchema)
+  .handler(async ({ data, context }) => {
+    await bucheDifferenz(bediener(context.user), data);
+    return { ok: true };
+  });
+
+/** Was die Seite für das Finanzamt zeigt: Kassen, jeder Ausfall einer TSE und Geld von Kunden, das nicht über sie lief */
 export const getKassenpruefung = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    const [kassen, ausfaelle] = await Promise.all([alleKassen(), listeAusfaelle()]);
-    return { kassen: kassen.map(({ kasse, tse }) => ({ id: kasse.id, name: kasse.name, test: tse.umgebung !== "echt" })), ausfaelle };
+    const [kassen, ausfaelle, daneben] = await Promise.all([alleKassen(), listeAusfaelle(), ladenbuch.nebenDerLadenkasse()]);
+    return {
+      kassen: kassen.map(({ kasse, tse }) => ({ id: kasse.id, name: kasse.name, test: tse.umgebung !== "echt" })),
+      ausfaelle,
+      daneben: daneben.map((d) => ({ datum: d.datum, betrag: d.betrag, text: ladenbuch.nebenDerKasseText(d) })),
+    };
   });
 
 export const bereiteKassenexportVorFn = createServerFn({ method: "POST" })

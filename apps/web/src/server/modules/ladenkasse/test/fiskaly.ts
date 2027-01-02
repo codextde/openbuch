@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import { signiere, type Testschluessel, testschluessel, testzertifikat } from "../signatur/test-signieren.ts";
+import { signiere, type Testaussteller, testaussteller, type Testschluessel, testschluessel, testzertifikat } from "./signieren.ts";
 
 /*
  * Nachgebautes fiskaly SIGN DE nach der veröffentlichten Beschreibung der API (Version 2.2.3): Anmeldung, Lebenslauf einer
  * TSS, Kassen, Vorgänge und Export. Es signiert wirklich, jeder Beleg eines Tests lässt sich also nachrechnen. Was
- * fiskaly ablehnen würde, lehnt es auch ab. Nur für Tests und Browsertests.
+ * fiskaly ablehnen würde, lehnt es auch ab. Nur für Tests und Browsertests; echt verkauft damit niemand, den Aussteller seiner
+ * Zertifikate kennt OpenBuch nicht (tse/aussteller.ts).
  */
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -28,6 +29,9 @@ interface Tss {
   pin: string | null;
   admin: boolean;
   schluessel: Testschluessel;
+  zertifikat: string;
+  /** Ein anderer Schlüssel als der, den sie nennt */
+  signiertMit?: Testschluessel;
   kassen: Map<string, string>;
   transaktionen: Map<string, Transaktion>;
   exporte: Map<string, { fragen: number; von: number; bis: number }>;
@@ -35,7 +39,7 @@ interface Tss {
 }
 
 /** Was eine Anfrage stört. `danach`: fiskaly verarbeitet sie, nur die Antwort kommt nicht an */
-export type Stoerung = { art: "stumm" | "danach_stumm" } | { art: "status"; status: number; code?: string; warten?: number };
+export type Stoerung = { art: "stumm" | "danach_stumm" } | { art: "langsam"; ms: number } | { art: "status"; status: number; code?: string; warten?: number };
 
 export interface Anfrageinfo {
   method: string;
@@ -82,7 +86,19 @@ function tar(name: string, inhalt: string): Buffer<ArrayBuffer> {
   return Buffer.concat([kopf, daten, Buffer.alloc((512 - (daten.length % 512)) % 512), Buffer.alloc(1024)]);
 }
 
-export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBis = "20311231", exportSofort = false } = {}): TestFiskaly {
+export interface Fiskalyoptionen {
+  umgebung?: "TEST" | "LIVE";
+  zertifikatBis?: string;
+  exportSofort?: boolean;
+  aussteller?: Testaussteller;
+}
+
+export function testFiskaly({
+  umgebung = "TEST",
+  zertifikatBis = "20311231",
+  exportSofort = false,
+  aussteller = testaussteller(),
+}: Fiskalyoptionen = {}): TestFiskaly {
   const apiKey = `key_${umgebung.toLowerCase()}`;
   const tss = new Map<string, Tss>();
   const anfragen: Anfrageinfo[] = [];
@@ -97,7 +113,7 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
     state: t.state,
     serial_number: seriennummer(t),
     public_key: t.schluessel.oeffentlich,
-    certificate: testzertifikat(zertifikatBis),
+    certificate: t.zertifikat,
     signature_algorithm: t.schluessel.algorithmus,
     signature_timestamp_format: "unixTime",
     signature_counter: String(t.zaehler),
@@ -155,17 +171,21 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
       signatur: Buffer.from("start").toString("base64"),
     };
     if (raw)
-      tx.signatur = signiere(t.schluessel, {
-        kasse: serial,
-        vorgangsdaten: Buffer.from(raw.process_data, "base64").toString("utf8"),
-        transaktion: tx.nummer,
-        zaehler: tx.zaehler,
-        start: new Date(tx.start * 1000).toISOString(),
-        ende: new Date(zeit * 1000).toISOString(),
-        algorithmus: t.schluessel.algorithmus,
-        zeitformat: "unixTime",
-        schluessel: t.schluessel.oeffentlich,
-      });
+      tx.signatur = signiere(
+        t.signiertMit ?? t.schluessel,
+        {
+          kasse: serial,
+          vorgangsdaten: Buffer.from(raw.process_data, "base64").toString("utf8"),
+          transaktion: tx.nummer,
+          zaehler: tx.zaehler,
+          start: new Date(tx.start * 1000).toISOString(),
+          ende: new Date(zeit * 1000).toISOString(),
+          algorithmus: t.schluessel.algorithmus,
+          zeitformat: "unixTime",
+          schluessel: t.schluessel.oeffentlich,
+        },
+        raw.process_type,
+      );
     t.transaktionen.set(id, tx);
     return tx;
   }
@@ -188,11 +208,13 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
     if (!unter && method === "PUT") {
       const alt = tss.get(id);
       if (alt && alt.state !== "CREATED") throw new Abgelehnt(409, "E_TSS_CONFLICT");
+      const schluessel = testschluessel();
       const neu: Tss = alt ?? {
         state: "CREATED",
         pin: null,
         admin: false,
-        schluessel: testschluessel(),
+        schluessel,
+        zertifikat: testzertifikat(schluessel.oeffentlich, aussteller, { bis: zertifikatBis }),
         kassen: new Map(),
         transaktionen: new Map(),
         exporte: new Map(),
@@ -268,6 +290,7 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
       anfragen.push(info);
       const stoerung = zustand.stoerung?.(info);
       if (stoerung?.art === "stumm") return stumm(init.signal);
+      if (stoerung?.art === "langsam") await new Promise((weiter) => setTimeout(weiter, stoerung.ms));
       if (stoerung?.art === "status") {
         const kopf: Record<string, string> = stoerung.warten === undefined ? {} : { "retry-after": String(stoerung.warten) };
         return json(stoerung.status, { code: stoerung.code ?? "", message: "" }, kopf);

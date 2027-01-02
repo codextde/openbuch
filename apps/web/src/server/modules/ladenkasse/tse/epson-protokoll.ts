@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { BlockList, connect, isIPv6, type Socket } from "node:net";
 import { z } from "zod";
+import { jeFirma } from "../../../firmen/kontext.ts";
 import { inReihe } from "../ablauf/reihe.ts";
 import { TseError } from "./schnittstelle.ts";
 
@@ -26,8 +27,6 @@ for (const [netz, breite] of [
   ["172.16.0.0", 12],
   ["192.168.0.0", 16],
   ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["100.64.0.0", 10],
 ] as const)
   EIGENES_NETZ.addSubnet(netz, breite, "ipv4");
 for (const [netz, breite] of [
@@ -42,7 +41,10 @@ async function adresse(host: string): Promise<string> {
   const [ziel] = ziele;
   if (!ziel) throw new TseError(`Unter „${host}“ findet OpenBuch kein Gerät.`);
   const fremd = ziele.some(({ address }) => !EIGENES_NETZ.check(address, isIPv6(address) ? "ipv6" : "ipv4"));
-  if (fremd) throw new TseError("Der Drucker muss im selben Netz stehen wie dein OpenBuch. Über das Internet verbindet OpenBuch keine TSE.");
+  if (fremd)
+    throw new TseError("Der Drucker muss im selben Netz stehen wie dein OpenBuch. Über das Internet oder ein VPN verbindet OpenBuch keine TSE.", {
+      abgelehnt: true,
+    });
   return ziel.address;
 }
 
@@ -50,10 +52,13 @@ async function adresse(host: string): Promise<string> {
 export class EpsonAbgelehntError extends TseError {
   readonly code: string;
   constructor(code: string) {
-    super(MELDUNG.find(([muster]) => muster.test(code))?.[1] ?? `Die TSE im Drucker lehnt ab (${code}).`);
+    super(MELDUNG.find(([muster]) => muster.test(code))?.[1] ?? `Die TSE im Drucker lehnt ab (${code}).`, { abgelehnt: UNSERE_ANFRAGE.test(code) });
     this.code = code;
   }
 }
+
+/** PIN, Kennung oder Aufbau der Anfrage: Die TSE läuft, nur so nimmt sie nichts an */
+const UNSERE_ANFRAGE = /AUTHENTICATION_FAILED|PIN_BLOCKED|CLIENT_NOT_REGISTERED|UNAUTHENTICATED|NOT_AUTHORIZED|^JSON_ERROR/;
 
 const MELDUNG: readonly (readonly [RegExp, string])[] = [
   [/CERTIFICATE_EXPIRED/, "Das Zertifikat der TSE ist abgelaufen."],
@@ -101,14 +106,17 @@ function verbinde(host: string, port: number): Promise<Socket> {
   });
 }
 
-const abbruch = (signal: AbortSignal) =>
+const abbruch = (signal: AbortSignal, grund = () => new TseError("Die TSE im Drucker antwortet nicht rechtzeitig.")) =>
   new Promise<never>((_, scheitert) => {
-    const melde = () => scheitert(new TseError("Die TSE im Drucker antwortet nicht rechtzeitig."));
+    const melde = () => scheitert(grund());
     if (signal.aborted) melde();
     signal.addEventListener("abort", melde, { once: true });
   });
 
-async function sitzung<T>({ host, port, geraet }: EpsonGeraet, arbeit: (rufe: EpsonAufruf) => Promise<T>, socket: Socket): Promise<T> {
+/** Was ein Gerät gerade lange beschäftigt, und was hört, wer so lange nicht warten kann */
+const beschaeftigt = jeFirma(() => new Map<string, TseError>());
+
+async function sitzung<T>({ host, port, geraet }: EpsonGeraet, arbeit: (rufe: EpsonAufruf) => Promise<T>, socket: Socket, offen: () => void): Promise<T> {
   const strom = nachrichten(socket);
   // Das Gerät schickt zwischendurch auch anderes, etwa Meldungen zum Papier
   const warteAuf = async (name: string): Promise<string> => {
@@ -117,6 +125,7 @@ async function sitzung<T>({ host, port, geraet }: EpsonGeraet, arbeit: (rufe: Ep
     return value.includes(`<${name}>`) ? value : warteAuf(name);
   };
   await warteAuf("connect");
+  offen();
   socket.write(`<open_device><device_id>${xml(geraet)}</device_id><data><type>type_storage</type></data></open_device>\0`);
   const code = feld(await warteAuf("open_device"), "code") ?? "";
   if (/IN_USE/.test(code)) throw new TseError("Ein anderes Programm benutzt gerade die TSE im Drucker.", { wiederholen: true, warten: 400 });
@@ -134,25 +143,35 @@ async function sitzung<T>({ host, port, geraet }: EpsonGeraet, arbeit: (rufe: Ep
   });
 }
 
-/** Öffnet die TSE, erledigt die Aufgabe und schließt sie wieder. Zwei Aufgaben an einem Gerät laufen nacheinander */
-export function mitEpson<T>(geraet: EpsonGeraet, signal: AbortSignal, arbeit: (rufe: EpsonAufruf) => Promise<T>): Promise<T> {
+/**
+ * Öffnet die TSE, erledigt die Aufgabe und schließt sie wieder. Zwei Aufgaben an einem Gerät laufen nacheinander; dauert
+ * eine lange, sagt `waehrenddessen` der nächsten, worauf sie vergeblich gewartet hat
+ */
+export function mitEpson<T>(geraet: EpsonGeraet, signal: AbortSignal, arbeit: (rufe: EpsonAufruf) => Promise<T>, waehrenddessen?: TseError): Promise<T> {
+  const schluessel = `epson:${geraet.host}:${geraet.port}`;
   const aufgabe = async (): Promise<T> => {
     if (signal.aborted) return abbruch(signal);
     const socket = await Promise.race([verbinde(await adresse(geraet.host), geraet.port), abbruch(signal)]);
     socket.on("error", () => {});
+    // Erst nach dem Gruß des Druckers geht etwas hinaus: An dieser Adresse kann auch etwas anderes lauschen
+    const sitzt = { offen: false };
+    if (waehrenddessen) beschaeftigt.set(schluessel, waehrenddessen);
     try {
-      return await Promise.race([sitzung(geraet, arbeit, socket), abbruch(signal)]);
+      return await Promise.race([sitzung(geraet, arbeit, socket, () => (sitzt.offen = true)), abbruch(signal)]);
     } catch (error) {
       if (error instanceof SyntaxError) throw new TseError("Die TSE im Drucker hat etwas Unerwartetes geantwortet.");
       // Fehler der Leitung tragen einen Code, etwa ECONNRESET
       if (error instanceof Error && !(error instanceof TseError) && "code" in error) throw new TseError(NICHT_ERREICHBAR, NOCH_EINMAL);
       throw error;
     } finally {
-      socket.end(`<close_device><device_id>${xml(geraet.geraet)}</device_id></close_device>\0`);
+      if (waehrenddessen) beschaeftigt.delete(schluessel);
+      if (sitzt.offen) socket.write(`<close_device><device_id>${xml(geraet.geraet)}</device_id></close_device>\0`);
+      socket.end();
       setTimeout(() => socket.destroy(), 2_000).unref();
     }
   };
-  return Promise.race([inReihe(`epson:${geraet.host}:${geraet.port}`, aufgabe), abbruch(signal)]);
+  const nichtRechtzeitig = () => beschaeftigt.get(schluessel) ?? new TseError("Die TSE im Drucker antwortet nicht rechtzeitig.");
+  return Promise.race([inReihe(schluessel, aufgabe), abbruch(signal, nichtRechtzeitig)]);
 }
 
 /** Antwort auf die Frage des Geräts bei der Anmeldung: Es kennt ab Werk das Kennwort „EPSONKEY“, geheim ist nur die PIN */

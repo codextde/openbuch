@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { testDatabaseUrl } from "../../test-db.ts";
+import { testEpson } from "./test/epson.ts";
+import { bekannteCa, beiFiskaly, echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
+import { testaussteller, testschluessel, testzertifikat } from "./test/signieren.ts";
+
+/* Wege an der TSE vorbei, wie sie ein unehrlicher Inhaber oder Kassierer versuchen würde. Jeder endet mit einer Ablehnung oder steht danach fest */
+
+const nurTx = (pfad: string) => pfad.includes("/tx/");
+
+describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180_000 }, () => {
+  const l = laden();
+  beforeEach(() => eroeffne(l), 60_000);
+
+  const zugang = () => ({ apiKey: l.fiskaly.apiKey, apiSecret: "test_secret" });
+  const zahl = async (tabelle: string) => (await l.sql<{ n: number }[]>`select count(*)::int as n from ${l.sql(`openbuch_ladenkasse_${tabelle}`)}`)[0]!.n;
+  const bar = (vorgangId: string) => l.kasse.bezahle(lea.id, { vorgangId, zahlart: "bar", summe: 4_20 }, l.jetzt);
+  const neueTse = (name = "Zweite TSE") => l.kasse.legeFiskalyTseAn(lea.id, { name, ...zugang(), umgebung: "echt" });
+  const neueKasse = (tseId: string) => l.kasse.legeKasseAn(lea.id, { tseId, name: "Zweite", art: "pc" }, l.jetzt);
+
+  describe("eine TSE, die keine ist", () => {
+    it("steht ohne bekannten Aussteller nie als eingerichtet da", async () => {
+      const epson = await testEpson({ beschreibung: "BSI-K-TR-0999-2026", aussteller: testaussteller("Selbst gebaut") });
+      epson.stelle(() => l.jetzt);
+      const geraet = { host: "127.0.0.1", port: epson.port, geraet: "local_TSE", name: "Nachbau", umgebung: "echt" as const };
+      await expect(l.kasse.legeEpsonTseAn(lea.id, geraet)).rejects.toThrow("kennt OpenBuch nicht");
+      const nachbau = (await l.kasse.alleTse()).find((t) => t.name === "Nachbau")!;
+      expect(nachbau.stand).toBe("angelegt");
+      await expect(neueKasse(nachbau.id)).rejects.toThrow("noch nicht eingerichtet");
+      await epson.schliesse();
+    });
+
+    it("bekommt mit einem fremden Zertifikat keine Kasse", async () => {
+      const fremd = testzertifikat(testschluessel().oeffentlich, bekannteCa);
+      const epson = await testEpson({ beschreibung: "BSI-K-TR-0999-2026", zertifikat: fremd });
+      epson.stelle(() => l.jetzt);
+      const geraet = { host: "127.0.0.1", port: epson.port, geraet: "local_TSE", name: "Geliehen", umgebung: "echt" as const };
+      await expect(l.kasse.legeEpsonTseAn(lea.id, geraet)).rejects.toThrow("gehört nicht zu dieser TSE");
+      await epson.schliesse();
+    });
+
+    it("bekommt keine Kasse, wenn sie mit einem anderen Schlüssel signiert als dem in ihrem Zertifikat; der Versuch steht fest", async () => {
+      const { id } = await neueTse();
+      const [tssId] = [...l.fiskaly.tss.keys()].slice(-1);
+      l.fiskaly.tss.get(tssId!)!.signiertMit = testschluessel();
+      await expect(neueKasse(id)).rejects.toThrow("passt nicht zu ihrem Zertifikat");
+      expect(await l.sql`select anlass, gelungen, fehler from openbuch_ladenkasse_tse_pruefungen where tse_id = ${id}`).toMatchObject([
+        { anlass: "kasse", gelungen: false, fehler: expect.stringContaining("passt nicht zu ihrem Zertifikat") },
+      ]);
+      expect(await l.kasse.alleKassen()).toHaveLength(1);
+    });
+
+    it("signiert im laufenden Betrieb plötzlich mit einem anderen Schlüssel: Der Beleg gilt als unsigniert, mit Ausfall", async () => {
+      await verkaufe(l, [{ artikelId: l.brot }]);
+      for (const tss of l.fiskaly.tss.values()) tss.signiertMit = testschluessel();
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await bar(id);
+      expect((await l.kasse.ladeKassenbon(id)).tse).toBeNull();
+      expect(await l.kasse.listeAusfaelle()).toMatchObject([
+        { ende: null, belege: 1, gruende: [{ text: "Die Signatur der TSE passt nicht zu ihrem Zertifikat." }] },
+      ]);
+    });
+  });
+
+  describe("eine Anfrage, die die TSE nicht annimmt", () => {
+    it("ist kein Ausfall: Die Kasse verkauft nicht, und der Verkauf geht weiter, sobald der Zugang stimmt", async () => {
+      l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 400, code: "E_FAILED_SCHEMA_VALIDATION" } : undefined));
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await expect(bar(id)).rejects.toThrow("Nimm noch kein Geld an");
+      expect(await zahl("bons")).toBe(0);
+      expect(await zahl("ausfaelle")).toBe(0);
+      expect(await zahl("zahlversuche")).toBe(0);
+      l.fiskaly.stoere(null);
+      await bar(id);
+      await echterBeleg(l, id);
+    });
+
+    it("hält beim Anlegen einer Kasse und beim Wechsel der TSE auf: Die alte bleibt dran", async () => {
+      const davor = await verkaufe(l, [{ artikelId: l.brot }]);
+      const epson = await testEpson({ beschreibung: "BSI-K-TR-0999-2026", aussteller: bekannteCa, zustand: "INITIALIZED" });
+      epson.stelle(() => l.jetzt);
+      const geraet = { host: "127.0.0.1", port: epson.port, geraet: "local_TSE", name: "Drucker", umgebung: "echt" as const };
+      // Die PIN für die Uhr stimmt nicht: Beim Einrichten fällt es auf, nicht erst beim Verkaufen
+      const falsch = { adminPin: "11111", timeAdminPin: "33333" };
+      await expect(l.kasse.legeEpsonTseAn(lea.id, { ...geraet, pins: falsch })).rejects.toThrow("PIN der TSE stimmt nicht");
+      const { id } = await l.kasse.legeEpsonTseAn(lea.id, { ...geraet, pins: { adminPin: "11111", timeAdminPin: "22222" } });
+      epson.stoere((f) => (f === "StartTransaction" ? "TSE1_ERROR_CLIENT_NOT_REGISTERED" : undefined));
+      await expect(l.kasse.wechsleTse(lea.id, { id: l.kasseId, tseId: id, adminPin: "11111" }, l.jetzt)).rejects.toThrow();
+      const [kasse] = await l.kasse.alleKassen();
+      expect(kasse!.tse.id).toBe(l.tseId);
+      expect(await zahl("ausfaelle")).toBe(0);
+      // Der Versuch steht fest, und die Kasse verkauft an der alten TSE weiter
+      expect(await l.sql`select anlass, gelungen from openbuch_ladenkasse_tse_pruefungen where tse_id = ${id}`).toMatchObject([
+        { anlass: "wechsel", gelungen: false },
+      ]);
+      expect((await echterBeleg(l, await verkaufe(l, [{ artikelId: l.brot }]))).nummer).toBe((await l.kasse.ladeKassenbon(davor)).nummer + 1);
+      epson.stoere(null);
+      await l.kasse.wechsleTse(lea.id, { id: l.kasseId, tseId: id, adminPin: "11111" }, l.jetzt);
+      expect(await l.kasse.letzteAbschluesse(l.kasseId)).toMatchObject([{ zNummer: 1 }]);
+      await verkaufe(l, [{ artikelId: l.brot }]);
+      await epson.schliesse();
+    });
+  });
+
+  it("schickt der TSE nie eine Kennung aus dem Browser: Auch mit einer, die fiskaly ablehnt, wird signiert", async () => {
+    const v1 = () => `${crypto.randomUUID().slice(0, 14)}1${crypto.randomUUID().slice(15)}`;
+    const id = await erfasse(l, [{ artikelId: l.brot }], v1());
+    await bar(id);
+    await echterBeleg(l, id);
+    const { vorgangId } = await l.kasse.bewege(lea, { id: v1(), kasseId: l.kasseId, art: "einlage", betrag: 10_00 }, l.jetzt);
+    await echterBeleg(l, vorgangId);
+    expect(await zahl("ausfaelle")).toBe(0);
+    for (const gesehen of [id, vorgangId]) {
+      expect(await beiFiskaly(l, gesehen)).toMatchObject({ state: "FINISHED" });
+      expect(l.fiskaly.anfragen.some((a) => a.pfad.includes(gesehen))).toBe(false);
+    }
+  });
+
+  it("macht aus einem langsamen Aufruf keinen Dauerausfall: Der nächste Verkauf hat wieder die volle Zeit", async () => {
+    l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "stumm" } : undefined));
+    const ohne = await erfasse(l, [{ artikelId: l.brot }]);
+    await bar(ohne);
+    expect((await l.kasse.ladeKassenbon(ohne)).tse).toBeNull();
+    l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "langsam", ms: 2_500 } : undefined));
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    expect((await l.kasse.listeAusfaelle())[0]!.ende).not.toBeNull();
+  });
+
+  it("nennt jeden Grund eines Ausfalls, nicht nur den ersten, und am Beleg den eigenen", async () => {
+    l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 503 } : undefined));
+    await bar(await erfasse(l, [{ artikelId: l.brot }]));
+    stelle(l, "2027-01-04", "11:00");
+    l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 423, code: "E_TSS_DISABLED" } : undefined));
+    await bar(await erfasse(l, [{ artikelId: l.brot }]));
+    const [ausfall] = await l.kasse.listeAusfaelle();
+    expect(ausfall!.gruende.map((g) => g.text)).toEqual([expect.stringContaining("überlastet"), "Die TSE ist bei fiskaly abgeschaltet."]);
+    expect(ausfall!.gruende[1]!.seit.getTime()).toBeGreaterThanOrEqual(l.jetzt.getTime());
+  });
+
+  describe("neuer Zugang zur TSE", () => {
+    const aendere = (neu: { apiKey: string; apiSecret: string }) => l.kasse.aendereTseZugang(lea.id, { id: l.tseId, neu }, l.jetzt);
+    const ciphertext = async () => (await l.sql<{ c: string }[]>`select encode(ciphertext, 'hex') as c from openbuch_ladenkasse_tse`)[0]!.c;
+
+    it("gilt erst nach einer gelungenen Signatur für jede Kasse", async () => {
+      await verkaufe(l, [{ artikelId: l.brot }]);
+      const davor = await ciphertext();
+      await expect(aendere({ apiKey: l.fiskaly.apiKey, apiSecret: "falsch" })).rejects.toThrow("API-Key und API-Secret nicht");
+      l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 403 } : undefined));
+      await expect(aendere(zugang())).rejects.toThrow();
+      expect(await ciphertext()).toBe(davor);
+      l.fiskaly.stoere(null);
+      await aendere(zugang());
+      expect(await ciphertext()).not.toBe(davor);
+      expect(await l.sql`select anlass, gelungen from openbuch_ladenkasse_tse_pruefungen where anlass = 'zugang' order by gelungen`).toMatchObject([
+        { gelungen: false },
+        { gelungen: true },
+      ]);
+      await verkaufe(l, [{ artikelId: l.brot }]);
+    });
+
+    it("führt nie zu einer anderen TSE", async () => {
+      const [tss] = [...l.fiskaly.tss.values()];
+      const andere = testschluessel();
+      Object.assign(tss!, { schluessel: andere, zertifikat: testzertifikat(andere.oeffentlich, bekannteCa) });
+      await expect(aendere(zugang())).rejects.toThrow("Dahinter steckt eine andere TSE");
+    });
+  });
+
+  it("verkauft neben einer echten Kasse nichts an einer Testkasse", async () => {
+    l.fiskaly.stoere(null);
+    const test = await testEpson();
+    test.stelle(() => l.jetzt);
+    const { id: tseId } = await l.kasse.legeEpsonTseAn(lea.id, { host: "127.0.0.1", port: test.port, geraet: "local_TSE", name: "Probe", umgebung: "test" });
+    const { id: kasseId } = await l.kasse.legeKasseAn(lea.id, { tseId, adminPin: test.tse.pins!.admin, name: "Probe", art: "pc" }, l.jetzt);
+    const position = { id: crypto.randomUUID(), was: { art: "artikel" as const, artikelId: l.brot } };
+    await expect(l.kasse.erfasse(lea, { kasseId, vorgangId: crypto.randomUUID(), position }, l.jetzt)).rejects.toThrow("verkauft die Testkasse nichts mehr");
+    const probe = (await l.kasse.alleKassen()).find((k) => k.kasse.id === kasseId)!;
+    expect((await l.kasse.kassenStand(probe.kasse, probe.tse.umgebung, l.jetzt)).problem).toContain("verkauft die Testkasse nichts mehr");
+    await test.schliesse();
+  });
+});

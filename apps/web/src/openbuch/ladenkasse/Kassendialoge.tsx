@@ -1,13 +1,14 @@
 import { type Cents, formatDecimal, formatEuro, KASSEN_BEWEGUNGEN, type KassenBewegung, parseEuro, type VerkaufsSteuer } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Optionsfelder } from "../../components/Optionsfelder.tsx";
 import { Select } from "../../components/Select.tsx";
-import { errorMessage } from "../../lib/format.ts";
+import { errorMessage, fehlerFelder } from "../../lib/format.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { bewegeKassengeldFn, getRechnungenFuerKasse, kassiereRechnungFn } from "../../server/functions/ladenkasse.ts";
+import { bewegeKassengeldFn, kassiereRechnungFn, sucheRechnungFuerKasse } from "../../server/functions/ladenkasse.ts";
+import { Bargeldgrenze } from "./Bezahlen.tsx";
 import type { LetzterBeleg } from "./daten.ts";
 import type { NeueWare } from "./use-verkauf.ts";
 
@@ -86,18 +87,28 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
   const [id] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+  /** So viel Bargeld steht nicht im Kassenbuch: Der Kassierer hat es gelesen und bucht es trotzdem */
+  const [trotzdem, setTrotzdem] = useState(false);
   const pruefung = useSubmitCheck({ betrag: betragFehler(betrag) });
   const absenden = async () => {
     setBusy(true);
     setFehler(null);
     try {
-      onFertig(await bewege({ data: { id, kasseId, art, betrag: parseEuro(betrag)!, notiz } }));
+      onFertig(await bewege({ data: { id, kasseId, art, betrag: parseEuro(betrag)!, notiz, trotzdem } }));
       onClose();
     } catch (error) {
       setFehler(errorMessage(error));
+      setTrotzdem(fehlerFelder(error).includes("trotzdem"));
       setBusy(false);
     }
   };
+  const neu =
+    <T,>(setze: (wert: T) => void) =>
+    (wert: T) => {
+      setze(wert);
+      setTrotzdem(false);
+      setFehler(null);
+    };
   return (
     <FormDialog open title="Geld bewegen" onClose={onClose} gesperrt={busy}>
       <form
@@ -115,14 +126,14 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
               <Select
                 {...feld}
                 value={art}
-                onChange={(neu) => setArt(neu as KassenBewegung)}
+                onChange={(wert) => neu(setArt)(wert as KassenBewegung)}
                 options={arten.map((a) => ({ value: a, label: KASSEN_BEWEGUNGEN[a].label }))}
               />
             )}
           </Field>
           <Field label="Betrag (€)" error={pruefung.error("betrag")}>
             {(feld) => (
-              <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+              <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => neu(setBetrag)(e.target.value)} />
             )}
           </Field>
           <Field label="Notiz (optional)">
@@ -139,7 +150,7 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
             Abbrechen
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Wird gespeichert …" : "Speichern"}
+            {busy ? "Wird gespeichert …" : trotzdem ? "Trotzdem speichern" : "Speichern"}
           </button>
         </div>
       </form>
@@ -147,42 +158,40 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
   );
 }
 
-type OffeneRechnung = Awaited<ReturnType<typeof getRechnungenFuerKasse>>[number];
+type OffeneRechnung = Awaited<ReturnType<typeof sucheRechnungFuerKasse>>;
 
-/** Ein Kunde bezahlt eine Rechnung bar. Verkauft wird dabei nichts, die Rechnung gilt danach als bezahlt */
+/** Ein Kunde bezahlt eine Rechnung bar. Verkauft wird dabei nichts, die Rechnung gilt danach als bezahlt. Gesucht wird mit der Nummer, die der Kunde mitbringt */
 export function RechnungKassieren({ kasseId, onClose, onFertig }: FertigProps) {
-  const lade = useServerFn(getRechnungenFuerKasse);
+  const suche = useServerFn(sucheRechnungFuerKasse);
   const kassiere = useServerFn(kassiereRechnungFn);
-  const [rechnungen, setRechnungen] = useState<OffeneRechnung[] | null>(null);
-  const [wahl, setWahl] = useState("");
+  const [nummer, setNummer] = useState("");
+  const [rechnung, setRechnung] = useState<OffeneRechnung | null>(null);
   const [betrag, setBetrag] = useState("");
   const [id] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
-  useEffect(() => {
-    lade().then(setRechnungen, (error: unknown) => setFehler(errorMessage(error)));
-  }, [lade]);
-  const rechnung = rechnungen?.find((r) => r.id === wahl);
   const cents = parseEuro(betrag);
   const pruefung = useSubmitCheck({
-    rechnung: rechnung ? null : "Wähle die Rechnung.",
-    betrag: betragFehler(betrag) ?? (rechnung && cents! > rechnung.offen ? `Offen sind nur ${formatEuro(rechnung.offen)}.` : null),
+    nummer: nummer.trim() ? null : "Trag die Nummer ein, die auf der Rechnung steht.",
+    betrag: rechnung ? (betragFehler(betrag) ?? (cents! > rechnung.offen ? `Offen sind nur ${formatEuro(rechnung.offen)}.` : null)) : null,
   });
   const absenden = async () => {
     setBusy(true);
     setFehler(null);
     try {
-      onFertig(await kassiere({ data: { id, kasseId, invoiceId: wahl, betrag: cents! } }));
+      if (!rechnung) {
+        const gefunden = await suche({ data: nummer });
+        setRechnung(gefunden);
+        setBetrag(formatDecimal(gefunden.offen));
+        setBusy(false);
+        return;
+      }
+      onFertig(await kassiere({ data: { id, kasseId, invoiceId: rechnung.id, betrag: cents! } }));
       onClose();
     } catch (error) {
       setFehler(errorMessage(error));
       setBusy(false);
     }
-  };
-  const waehle = (neu: string) => {
-    setWahl(neu);
-    const offen = rechnungen?.find((r) => r.id === neu)?.offen;
-    setBetrag(offen === undefined ? "" : formatDecimal(offen));
   };
   return (
     <FormDialog open title="Rechnung kassieren" onClose={onClose} gesperrt={busy}>
@@ -195,24 +204,35 @@ export function RechnungKassieren({ kasseId, onClose, onFertig }: FertigProps) {
         }}
       >
         <fieldset className="fieldset-plain stack" disabled={busy}>
-          <Field label="Rechnung" error={pruefung.error("rechnung")} hint={rechnungen?.length === 0 ? "Keine Rechnung ist offen." : undefined}>
+          <Field label="Rechnungsnummer" hint="Sie steht auf der Rechnung des Kunden." error={pruefung.error("nummer")}>
             {(feld) => (
-              <Select
+              <input
                 {...feld}
-                value={wahl}
-                onChange={waehle}
-                options={[
-                  { value: "", label: rechnungen ? "Rechnung wählen" : "Wird geladen …" },
-                  ...(rechnungen ?? []).map((r) => ({ value: r.id, label: `${r.nummer} · ${r.kunde} · ${formatEuro(r.offen)}` })),
-                ]}
+                type="text"
+                autoComplete="off"
+                maxLength={50}
+                required
+                value={nummer}
+                onChange={(event) => {
+                  setNummer(event.target.value);
+                  setRechnung(null);
+                }}
               />
             )}
           </Field>
-          <Field label="Bar bezahlt (€)" error={pruefung.error("betrag")}>
-            {(feld) => (
-              <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
-            )}
-          </Field>
+          {rechnung && (
+            <>
+              <p role="status">
+                {rechnung.kunde}, offen sind {formatEuro(rechnung.offen)}.
+              </p>
+              <Field label="Bar bezahlt (€)" error={pruefung.error("betrag")}>
+                {(feld) => (
+                  <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+                )}
+              </Field>
+              <Bargeldgrenze betrag={cents ?? 0} />
+            </>
+          )}
           {fehler && (
             <p className="banner banner-danger" role="alert">
               {fehler}
@@ -224,7 +244,7 @@ export function RechnungKassieren({ kasseId, onClose, onFertig }: FertigProps) {
             Abbrechen
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Wird kassiert …" : "Kassieren"}
+            {rechnung ? (busy ? "Wird kassiert …" : "Kassieren") : busy ? "Wird gesucht …" : "Rechnung suchen"}
           </button>
         </div>
       </form>

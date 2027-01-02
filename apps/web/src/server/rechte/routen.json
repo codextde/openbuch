@@ -91,7 +91,7 @@
   "konten/$jahr": "buchhaltung",
   "kontenplan/$format": "buchhaltung",
   "ladenkasse/beleg/$id": "ladenkasse",
-  "ladenkasse/finanzamt": "ladenkasse",
+  "ladenkasse/finanzamt": "steuern",
   "lastschrift/$id": "zahlungen",
   "logo": "einstellungen verkauf",
   "lohn/abrechnung/$id": "lohn",

@@ -39,6 +39,7 @@ BEGIN
   IF (NEW.id, NEW.art, NEW.created_by, NEW.created_at) IS DISTINCT FROM (OLD.id, OLD.art, OLD.created_by, OLD.created_at)
      OR (OLD.stand <> 'angelegt' AND (NEW.umgebung, NEW.seriennummer, NEW.schluessel, NEW.algorithmus, NEW.zeitformat, NEW.zertifikat, NEW.in_betrieb_am)
          IS DISTINCT FROM (OLD.umgebung, OLD.seriennummer, OLD.schluessel, OLD.algorithmus, OLD.zeitformat, OLD.zertifikat, OLD.in_betrieb_am))
+     OR NEW.angaben ->> 'tssId' IS DISTINCT FROM OLD.angaben ->> 'tssId'
      OR (OLD.stand <> 'angelegt' AND NEW.stand = 'angelegt') OR (OLD.stand = 'ausgemustert' AND NEW.stand <> 'ausgemustert') THEN
     RAISE EXCEPTION 'Die Angaben der TSE % stehen fest', OLD.name USING ERRCODE = 'check_violation';
   END IF;
@@ -47,6 +48,28 @@ END;
 $$;
 CREATE TRIGGER openbuch_ladenkasse_tse_fest BEFORE UPDATE OR DELETE ON openbuch_ladenkasse_tse
   FOR EACH ROW EXECUTE FUNCTION haben_openbuch_ladenkasse_tse_fest();
+
+-- Jeder Versuch, eine TSE für eine Kasse signieren zu lassen, bevor diese damit verkauft. Ohne eine gelungene Prüfsignatur
+-- gibt es keine Kasse an dieser TSE
+CREATE TABLE openbuch_ladenkasse_tse_pruefungen (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tse_id uuid NOT NULL REFERENCES openbuch_ladenkasse_tse (id),
+  -- Seriennummer der Kasse; die Kasse selbst entsteht erst danach
+  kasse text NOT NULL,
+  anlass text NOT NULL CHECK (anlass IN ('kasse', 'wechsel', 'zugang')),
+  gelungen boolean NOT NULL,
+  fehler text NOT NULL DEFAULT '',
+  zeitpunkt timestamptz NOT NULL,
+  transaktion bigint,
+  zaehler bigint,
+  zeit timestamptz,
+  signatur text,
+  created_by text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT openbuch_ladenkasse_tse_pruefungen_gelungen CHECK (CASE
+    WHEN gelungen THEN num_nulls(transaktion, zaehler, zeit, signatur) = 0 AND fehler = '' ELSE fehler <> '' END)
+);
+CREATE INDEX openbuch_ladenkasse_tse_pruefungen_tse ON openbuch_ladenkasse_tse_pruefungen (tse_id, kasse);
 
 CREATE TABLE openbuch_ladenkassen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -106,6 +129,8 @@ CREATE TABLE openbuch_ladenkasse_vorgaenge (
   kasse_id uuid NOT NULL REFERENCES openbuch_ladenkassen (id),
   tag_id uuid NOT NULL REFERENCES openbuch_ladenkasse_tage (id),
   tse_id uuid NOT NULL REFERENCES openbuch_ladenkasse_tse (id),
+  -- Kennung des Vorgangs bei der TSE. Die id kommt vom Bildschirm und geht dort nie hin
+  tse_kennung uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   nummer integer NOT NULL CHECK (nummer > 0),
   art text NOT NULL CHECK (art IN ('verkauf', 'storno', 'rechnung', 'bewegung', 'differenz')),
   begonnen_am timestamptz NOT NULL,
@@ -129,6 +154,8 @@ CREATE TABLE openbuch_ladenkasse_tse_schritte (
   tse_id uuid NOT NULL REFERENCES openbuch_ladenkasse_tse (id),
   schritt text NOT NULL CHECK (schritt IN ('start', 'ende')),
   gelungen boolean NOT NULL,
+  -- Die TSE lief, nahm aber die Anfrage nicht an (Zugang, PIN, Kennung): kein Ausfall, die Kasse verkauft so nicht
+  abgelehnt boolean NOT NULL DEFAULT false CHECK (NOT (gelungen AND abgelehnt)),
   begonnen_am timestamptz NOT NULL,
   beendet_am timestamptz NOT NULL,
   transaktion bigint,
@@ -147,6 +174,10 @@ CREATE TABLE openbuch_ladenkasse_tse_schritte (
 );
 CREATE UNIQUE INDEX openbuch_ladenkasse_tse_schritte_einmal ON openbuch_ladenkasse_tse_schritte (vorgang_id, schritt) WHERE gelungen;
 CREATE INDEX openbuch_ladenkasse_tse_schritte_vorgang ON openbuch_ladenkasse_tse_schritte (vorgang_id);
+CREATE INDEX openbuch_ladenkasse_tse_schritte_tse ON openbuch_ladenkasse_tse_schritte (tse_id, zeit);
+-- Lücken in den Nummern der TSE und Zeiten, die zu weit auseinanderliegen (pruefung/tse-abgleich.ts)
+CREATE INDEX openbuch_ladenkasse_tse_schritte_nummern ON openbuch_ladenkasse_tse_schritte (tse_id, transaktion) INCLUDE (zeit);
+CREATE INDEX openbuch_ladenkasse_tse_schritte_uhr ON openbuch_ladenkasse_tse_schritte (tse_id) WHERE abs(extract(epoch FROM beendet_am - zeit)) > 300;
 
 CREATE TABLE openbuch_ladenkasse_positionen (
   id uuid PRIMARY KEY,
@@ -183,6 +214,8 @@ CREATE TABLE openbuch_ladenkasse_zahlversuche (
   summe bigint NOT NULL,
   gegeben bigint,
   zahlungen jsonb NOT NULL,
+  -- Warum eine Kartenzahlung nicht über das verbundene Gerät lief; sonst leer
+  ohne_geraet text NOT NULL DEFAULT '',
   vorgangsdaten text NOT NULL,
   beendet_am timestamptz NOT NULL,
   created_by text NOT NULL,
@@ -213,14 +246,12 @@ CREATE TABLE openbuch_ladenkasse_bons (
   summe bigint NOT NULL,
   gegeben bigint,
   vorgangsdaten text NOT NULL,
-  -- Genau eins von beiden: die Signatur oder der Ausfall
+  -- Genau eins von beiden: die Signatur, die OpenBuch nachgerechnet hat, oder der Ausfall
   schritt_id uuid UNIQUE REFERENCES openbuch_ladenkasse_tse_schritte (id),
   ausfall_id uuid REFERENCES openbuch_ladenkasse_ausfaelle (id),
-  -- Ob OpenBuch die Signatur nachrechnen konnte; nur ein Hinweis, die TSE ist zertifiziert
-  pruefung text CHECK (pruefung IN ('gueltig', 'ungueltig', 'nicht_pruefbar')),
   created_by text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT openbuch_ladenkasse_bons_tse CHECK (num_nonnulls(schritt_id, ausfall_id) = 1 AND (schritt_id IS NULL) = (pruefung IS NULL)),
+  CONSTRAINT openbuch_ladenkasse_bons_tse CHECK (num_nonnulls(schritt_id, ausfall_id) = 1),
   CONSTRAINT openbuch_ladenkasse_bons_abbruch CHECK (ergebnis = 'beleg' OR summe = 0)
 );
 ALTER TABLE openbuch_ladenkasse_vorgaenge ADD CONSTRAINT openbuch_ladenkasse_vorgaenge_storniert_fk
@@ -299,7 +330,7 @@ CREATE TABLE openbuch_ladenkasse_tasten (
 
 -- ─── Regeln ──────────────────────────────────────────────────────────────────
 
--- Eine Kasse gibt es nur mit fertig eingerichteter TSE. Seriennummer und die Frage „Test oder echt“ stehen fest
+-- Eine Kasse gibt es nur mit fertig eingerichteter TSE, die für sie schon signiert hat. Seriennummer und die Frage „Test oder echt“ stehen fest
 CREATE FUNCTION haben_openbuch_ladenkasse_fest() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE neu openbuch_ladenkasse_tse; alt openbuch_ladenkasse_tse;
@@ -308,6 +339,9 @@ BEGIN
   SELECT * INTO neu FROM openbuch_ladenkasse_tse WHERE id = NEW.tse_id;
   IF TG_OP = 'INSERT' OR NEW.tse_id <> OLD.tse_id THEN
     IF neu.stand IS DISTINCT FROM 'bereit' THEN RAISE EXCEPTION 'Die Kasse % hat keine eingerichtete TSE', NEW.name USING ERRCODE = 'check_violation'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM openbuch_ladenkasse_tse_pruefungen p WHERE p.tse_id = NEW.tse_id AND p.kasse = NEW.seriennummer AND p.gelungen) THEN
+      RAISE EXCEPTION 'Die TSE hat für die Kasse % noch nichts signiert', NEW.name USING ERRCODE = 'check_violation';
+    END IF;
   END IF;
   IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;
   IF (NEW.id, NEW.seriennummer, NEW.created_by, NEW.created_at) IS DISTINCT FROM (OLD.id, OLD.seriennummer, OLD.created_by, OLD.created_at)
@@ -395,7 +429,8 @@ CREATE TRIGGER openbuch_ladenkasse_positionen_offen BEFORE INSERT ON openbuch_la
 CREATE TRIGGER openbuch_ladenkasse_streichungen_offen BEFORE INSERT ON openbuch_ladenkasse_streichungen
   FOR EACH ROW EXECUTE FUNCTION haben_openbuch_ladenkasse_offen();
 
--- Ein Ausfall beginnt mit einem gescheiterten und endet mit einem gelungenen Aufruf derselben TSE, nie von Hand
+-- Ein Ausfall beginnt mit einem gescheiterten und endet mit einem gelungenen Aufruf derselben TSE, nie von Hand. Hat die TSE
+-- nur die Anfrage abgelehnt, ist das keiner; so endet nur der letzte Vorgang an einer TSE, deren Kasse schon an einer anderen signiert
 CREATE FUNCTION haben_openbuch_ladenkasse_ausfall() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE s openbuch_ladenkasse_tse_schritte; tse uuid;
@@ -408,6 +443,13 @@ BEGIN
   END IF;
   IF s.tse_id <> tse OR s.gelungen = (TG_TABLE_NAME = 'openbuch_ladenkasse_ausfaelle') THEN
     RAISE EXCEPTION 'Den Ausfall der TSE belegt kein Aufruf' USING ERRCODE = 'check_violation';
+  END IF;
+  IF s.abgelehnt AND NOT EXISTS (
+    SELECT 1 FROM openbuch_ladenkasse_vorgaenge v JOIN openbuch_ladenkassen k ON k.id = v.kasse_id
+      JOIN openbuch_ladenkasse_tse_pruefungen p ON p.kasse = k.seriennummer AND p.tse_id <> v.tse_id AND p.gelungen AND p.anlass = 'wechsel'
+    WHERE v.id = s.vorgang_id AND p.created_at >= v.created_at
+  ) THEN
+    RAISE EXCEPTION 'Die TSE hat eine Anfrage abgelehnt, ausgefallen ist sie nicht' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END;
@@ -483,27 +525,44 @@ $$;
 CREATE TRIGGER openbuch_ladenkasse_buchungen_nur_echt BEFORE INSERT ON openbuch_ladenkasse_buchungen
   FOR EACH ROW EXECUTE FUNCTION haben_openbuch_ladenkasse_nur_echt();
 
--- Mit einer echten Kasse in Betrieb gibt es kein Bargeld von Kunden mehr an ihr vorbei. Tageseinnahmen einer anderen Kasse
--- (Z-Bon) bleiben möglich, ebenso Stornos
+-- Mit einer echten Kasse in Betrieb gibt es kein Bargeld von Kunden mehr an ihr vorbei, auch nicht rückdatiert. Es bleiben:
+-- der Abschluss einer anderen Kasse (Z-Bon mit Name und Nummer), was die Ladenkasse selbst bucht, und Bargeld aus der Zeit
+-- davor, wenn jemand aufschreibt, warum es erst jetzt kommt. Beides zeigt „Für das Finanzamt“. Stornos gehen immer
+CREATE TABLE openbuch_ladenkasse_nachtraege (
+  cash_entry_id uuid PRIMARY KEY REFERENCES cash_entries (id),
+  grund text NOT NULL CHECK (length(btrim(grund)) >= 3),
+  created_by text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE FUNCTION haben_openbuch_ladenkasse_in_betrieb(am date) RETURNS boolean
 LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
   SELECT EXISTS (SELECT 1 FROM openbuch_ladenkassen k JOIN openbuch_ladenkasse_tse s ON s.id = k.tse_id
                  WHERE s.umgebung = 'echt' AND am >= k.in_betrieb_am AND (k.ausser_betrieb_am IS NULL OR am <= k.ausser_betrieb_am));
 $$;
+-- Auch für einen Tag vor der Inbetriebnahme, solange die Kasse heute läuft
+CREATE FUNCTION haben_openbuch_ladenkasse_pflichtig(am date) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+  SELECT haben_openbuch_ladenkasse_in_betrieb(am) OR EXISTS (SELECT 1 FROM openbuch_ladenkassen k JOIN openbuch_ladenkasse_tse s ON s.id = k.tse_id
+                 WHERE s.umgebung = 'echt' AND k.in_betrieb_am IS NOT NULL AND k.ausser_betrieb_am IS NULL);
+$$;
 CREATE FUNCTION haben_openbuch_ladenkasse_pflicht() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM openbuch_tageseinnahme_zeilen z WHERE z.cash_entry_id = NEW.id)
-     AND NOT EXISTS (SELECT 1 FROM openbuch_ladenkasse_buchungen b WHERE b.cash_entry_id = NEW.id) THEN
-    RAISE EXCEPTION 'Bargeld von Kunden geht über die Ladenkasse, damit die TSE den Verkauf aufzeichnet' USING ERRCODE = 'check_violation';
+  IF EXISTS (SELECT 1 FROM openbuch_ladenkasse_buchungen b WHERE b.cash_entry_id = NEW.id)
+     OR EXISTS (SELECT 1 FROM openbuch_tageseinnahme_zeilen z JOIN openbuch_tageseinnahmen t ON t.id = z.tageseinnahme_id
+                WHERE z.cash_entry_id = NEW.id AND t.z_nummer IS NOT NULL AND btrim(t.kasse) <> '')
+     OR (NOT haben_openbuch_ladenkasse_in_betrieb(NEW.date) AND EXISTS (SELECT 1 FROM openbuch_ladenkasse_nachtraege n WHERE n.cash_entry_id = NEW.id)) THEN
+    RETURN NULL;
   END IF;
-  RETURN NULL;
+  RAISE EXCEPTION 'Bargeld von Kunden geht über die Ladenkasse, damit die TSE den Verkauf aufzeichnet' USING ERRCODE = 'check_violation';
 END;
 $$;
 -- Ohne echte Kasse merkt sich die Transaktion nichts bis zu ihrem Ende
 CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON cash_entries
   DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-  WHEN (NEW.reverses_id IS NULL AND NEW.amount > 0 AND NEW.kind IN ('einnahme', 'rechnung') AND haben_openbuch_ladenkasse_in_betrieb(NEW.date)) EXECUTE FUNCTION haben_openbuch_ladenkasse_pflicht();
+  WHEN (NEW.reverses_id IS NULL AND NEW.amount > 0 AND NEW.kind IN ('einnahme', 'rechnung', 'import') AND haben_openbuch_ladenkasse_pflichtig(NEW.date))
+  EXECUTE FUNCTION haben_openbuch_ladenkasse_pflicht();
 
 -- ─── Nur anhängen, alles im Protokoll ────────────────────────────────────────
 
@@ -516,7 +575,7 @@ BEGIN
     EXECUTE format('CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION haben_audit()', tabelle || '_audit', tabelle);
   END LOOP;
   FOREACH tabelle IN ARRAY ARRAY['tage', 'abschluesse', 'vorgaenge', 'tse_schritte', 'positionen', 'streichungen', 'zahlversuche', 'ausfaelle', 'ausfall_enden',
-                                 'bons', 'bon_steuern', 'bon_zahlungen', 'buchungen', 'sicherungen', 'mitteilungen'] LOOP
+                                 'bons', 'bon_steuern', 'bon_zahlungen', 'buchungen', 'sicherungen', 'mitteilungen', 'tse_pruefungen', 'nachtraege'] LOOP
     tabelle := 'openbuch_ladenkasse_' || tabelle;
     EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION haben_append_only()', tabelle || '_append_only', tabelle);
     EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate()', tabelle || '_no_truncate', tabelle);

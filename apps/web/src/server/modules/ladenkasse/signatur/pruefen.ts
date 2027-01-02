@@ -43,7 +43,7 @@ function oid(text: string): Buffer {
 const DATENSATZ_OID = oid("0.4.0.127.0.7.3.7.1.1");
 
 /** Die signierten Bytes zum Ende eines Vorgangs, ohne äußere SEQUENCE */
-export function signierteDaten(s: TseSignatur): Buffer | null {
+export function signierteDaten(s: TseSignatur, vorgangsart: string = TSE_VORGANGSART): Buffer | null {
   const verfahren = VERFAHREN[s.algorithmus];
   if (!verfahren || s.zeitformat !== "unixTime") return null;
   const text = (feld: number, wert: string) => der(0x80 | feld, Buffer.from(wert, "utf8"));
@@ -53,7 +53,7 @@ export function signierteDaten(s: TseSignatur): Buffer | null {
     text(0, "FinishTransaction"),
     text(1, s.kasse),
     text(2, s.vorgangsdaten),
-    text(3, TSE_VORGANGSART),
+    text(3, vorgangsart),
     der(0x85, ganzzahl(s.transaktion).subarray(2)),
     der(0x04, createHash("sha256").update(Buffer.from(s.schluessel, "base64")).digest()),
     der(0x30, oid(verfahren.oid)),
@@ -90,14 +90,19 @@ export function gekuerzterHash(daten: Uint8Array, hash: string, { n }: Kurve): b
   return alsZahl(roh) >> BigInt(Math.max(0, roh.length * 8 - bits));
 }
 
-export function pruefeSignatur(s: TseSignatur): Pruefergebnis {
-  const daten = signierteDaten(s);
-  const schluessel = schluesselPunkt(Buffer.from(s.schluessel, "base64"));
-  if (!daten || !schluessel) return "nicht_pruefbar";
-  const { kurve, punkt } = schluessel;
-  const rs = teile(Buffer.from(s.signatur, "base64"), kurve.bytes);
-  if (!rs) return "ungueltig";
-  return ecdsaGueltig(kurve, punkt, gekuerzterHash(daten, VERFAHREN[s.algorithmus]!.hash, kurve), ...rs) ? "gueltig" : "ungueltig";
+/** Ob die Unterschrift zu Schlüssel und Daten passt; null, wenn OpenBuch die Kurve nicht kennt */
+export function ecdsaPasst(schluessel: Uint8Array, daten: Uint8Array, hash: string, signatur: Uint8Array): boolean | null {
+  const gelesen = schluesselPunkt(schluessel);
+  if (!gelesen) return null;
+  const rs = teile(signatur, gelesen.kurve.bytes);
+  return rs !== null && ecdsaGueltig(gelesen.kurve, gelesen.punkt, gekuerzterHash(daten, hash, gelesen.kurve), ...rs);
+}
+
+export function pruefeSignatur(s: TseSignatur, vorgangsart?: string): Pruefergebnis {
+  const daten = signierteDaten(s, vorgangsart);
+  const passt = daten && ecdsaPasst(Buffer.from(s.schluessel, "base64"), daten, VERFAHREN[s.algorithmus]!.hash, Buffer.from(s.signatur, "base64"));
+  if (passt === null) return "nicht_pruefbar";
+  return passt ? "gueltig" : "ungueltig";
 }
 
 /** Seriennummer einer TSE: SHA-256 über ihren öffentlichen Schlüssel, 64 Zeichen (BSI TR-03153) */

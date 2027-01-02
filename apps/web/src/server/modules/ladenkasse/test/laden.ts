@@ -1,18 +1,23 @@
 import { type Kassenbon, KASSEN_STEUERN, type Kontenrahmen, type Rechtsform } from "@haben/core";
 import type postgres from "postgres";
-import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
-import { leeren, setupTestDb } from "../../test-db.ts";
-import { pruefeSignatur } from "./signatur/pruefen.ts";
-import { fangeFiskalyAb, type TestFiskaly, testFiskaly } from "./tse/test-fiskaly.ts";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
+import { leeren, setupTestDb } from "../../../test-db.ts";
+import { pruefeSignatur } from "../signatur/pruefen.ts";
+import { fangeFiskalyAb, type TestFiskaly, testFiskaly } from "./fiskaly.ts";
+import { ausstellerZertifikat, testaussteller } from "./signieren.ts";
 
 /* Ein Laden für Tests: Firma, Artikel, TSE beim nachgebauten fiskaly und eine Kasse. Alle Daten sind erfunden */
+
+/** Nur in Tests gilt dieser Aussteller als bekannt; im Programm steht er nicht, und keine Einstellung bringt ihn hinein */
+export const bekannteCa = testaussteller("Bekannte Test-CA");
+vi.doMock("../tse/aussteller.ts", () => ({ AUSSTELLER: [{ name: bekannteCa.name, zertifikat: ausstellerZertifikat(bekannteCa) }] }));
 
 export const lea = { id: "test-user", name: "Lea Muster" };
 
 export interface Laden {
   sql: postgres.Sql;
-  kasse: typeof import("./index.ts");
-  bank: typeof import("../bank/index.ts");
+  kasse: typeof import("../index.ts");
+  bank: typeof import("../../bank/index.ts");
   fiskaly: TestFiskaly;
   kasseId: string;
   tseId: string;
@@ -30,15 +35,15 @@ export function laden(umgebung: "LIVE" | "TEST" = "LIVE"): Laden {
   const offen = { zurueck: () => {} };
   beforeAll(async () => {
     l.sql = await setupTestDb();
-    l.kasse = await import("./index.ts");
-    l.bank = await import("../bank/index.ts");
+    l.kasse = await import("../index.ts");
+    l.bank = await import("../../bank/index.ts");
   }, 60_000);
   afterAll(async () => {
     await l.sql?.end();
   });
   beforeEach(async () => {
     l.jetzt = zeit("2027-01-04");
-    l.fiskaly = testFiskaly({ umgebung, exportSofort: true });
+    l.fiskaly = testFiskaly({ umgebung, exportSofort: true, aussteller: bekannteCa });
     l.fiskaly.stelle(() => l.jetzt);
     offen.zurueck = fangeFiskalyAb(l.fiskaly);
     await leeren(l.sql)`truncate openbuch_ladenkassen, openbuch_ladenkasse_tse, openbuch_tageseinnahmen, journal_lines, journal_entries, allocations,
@@ -72,6 +77,12 @@ export async function eroeffne(
   const { umgebung } = await l.kasse.pruefeFiskalyZugang(zugang);
   l.tseId = (await l.kasse.legeFiskalyTseAn(lea.id, { name: "TSE Laden", ...zugang, umgebung })).id;
   l.kasseId = (await l.kasse.legeKasseAn(lea.id, { tseId: l.tseId, name: "Tresen", art: "tablet", geraet: "iPad" }, l.jetzt)).id;
+}
+
+/** Der Vorgang, wie fiskaly ihn kennt: unter der Kennung vom Server, nie unter der vom Bildschirm */
+export async function beiFiskaly(l: Laden, vorgangId: string) {
+  const [row] = await l.sql<{ kennung: string }[]>`select tse_kennung as kennung from openbuch_ladenkasse_vorgaenge where id = ${vorgangId}`;
+  return [...l.fiskaly.tss.values()].flatMap((tss) => tss.transaktionen.get(row!.kennung) ?? [])[0];
 }
 
 /** Stellt Uhr und Tag, für die nächsten Aufrufe */

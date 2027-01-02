@@ -46,7 +46,7 @@ export function KasseFormular({
   const pruefung = useSubmitCheck({
     adminPin: mitPin ? pinFehler(adminPin) : null,
     name: name.trim() ? null : "Gib der Kasse einen Namen.",
-    angeschafftAm: !angeschafftAm ? "Seit wann hast du das Gerät?" : angeschafftAm > heute ? "Der Tag liegt in der Zukunft." : null,
+    angeschafftAm: !angeschafftAm ? "Seit wann hast du diese Kasse?" : angeschafftAm > heute ? "Der Tag liegt in der Zukunft." : null,
   });
   const echt = !kasse && tsen.find((t) => t.id === tseId)?.umgebung === "echt";
   const absenden = async (event: FormEvent) => {
@@ -81,10 +81,14 @@ export function KasseFormular({
             { value: "pc", label: "Computer" },
           ]}
         />
-        <Field label="Gerät (optional)" hint="Hersteller und Modell, für die Mitteilung an das Finanzamt.">
+        <Field label="Gerät (optional)" hint="Etwa „iPad“. Steht als Bemerkung in der Mitteilung an das Finanzamt.">
           {(feld) => <input {...feld} type="text" maxLength={50} value={geraet} onChange={(e) => setGeraet(e.target.value)} />}
         </Field>
-        <Field label="Gerät angeschafft am" error={pruefung.error("angeschafftAm")}>
+        <Field
+          label="Kasse angeschafft am"
+          hint="Der Tag, an dem du OpenBuch als Kasse für deinen Laden eingerichtet hast, nicht der Kauf des Geräts. Ab ihm läuft die Frist für die Meldung."
+          error={pruefung.error("angeschafftAm")}
+        >
           {(feld) => <DatumFeld {...feld} value={angeschafftAm} max={heute} onChange={setAngeschafftAm} required />}
         </Field>
         <Field label="Anbieter deines Kartengeräts (optional)" hint="Etwa SumUp. Unter diesem Namen stehen Kartenzahlungen auf dem Beleg und im Kassenbuch.">

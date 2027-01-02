@@ -1,7 +1,7 @@
 import { ACCOUNTS, type Kontenrahmen } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
-import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test-laden.ts";
+import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
 
 describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)", { timeout: 180_000 }, () => {
   const l = laden();
@@ -11,8 +11,8 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
     l.sql<{ kind: string; amount: number; tax_treatment: string | null; tax_rate: number | null }[]>`
       select kind, amount::int as amount, tax_treatment, tax_rate from cash_entries order by number`;
   const abschluss = (gezaehlt: number | null = null) => l.kasse.schliesseAb(lea, { kasseId: l.kasseId, gezaehlt }, l.jetzt);
-  const bewege = (art: "einlage" | "entnahme" | "aus_kassenbuch" | "ins_kassenbuch" | "von_bank" | "zur_bank", betrag: number) =>
-    l.kasse.bewege(lea, { id: crypto.randomUUID(), kasseId: l.kasseId, art, betrag }, l.jetzt);
+  const bewege = (art: "einlage" | "entnahme" | "aus_kassenbuch" | "ins_kassenbuch" | "von_bank" | "zur_bank", betrag: number, trotzdem = false) =>
+    l.kasse.bewege(lea, { id: crypto.randomUUID(), kasseId: l.kasseId, art, betrag, trotzdem }, l.jetzt);
 
   describe.each([
     { kontenrahmen: "SKR03", versteuerung: "ist" },
@@ -111,8 +111,10 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
     await expect(
       l.sql`insert into cash_entries (number, date, amount, kind, text, tax_treatment, tax_rate) values (1, '2027-01-04', 100, 'einnahme', 'x', 'regulaer', 1900)`,
     ).rejects.toThrow("Bargeld von Kunden geht über die Ladenkasse");
-    // Vor der Inbetriebnahme gab es die Kasse noch nicht
-    await l.bank.createCashIncome(lea.id, { date: "2027-01-03", amount: 1_00, text: "Flohmarkt", steuer }, "2027-01-04");
+    // Was vor der Inbetriebnahme war, kommt nur mit einem Grund nach
+    const davor = { date: "2027-01-03", amount: 1_00, text: "Flohmarkt", steuer };
+    await expect(l.bank.createCashIncome(lea.id, davor, "2027-01-04")).rejects.toThrow("warum du es erst jetzt einträgst");
+    await l.bank.createCashIncome(lea.id, { ...davor, nachtrag: "Zettel erst heute gefunden" }, "2027-01-04");
     // Der Z-Bon einer anderen Kasse geht weiter, einer mit dem Namen der eigenen nicht
     const tag = { datum: "2027-01-04", zNummer: 9, umsaetze: [{ steuer, betrag: 10_00 }] };
     await l.bank.bucheTageseinnahme(lea.id, { ...tag, kasse: "Marktstand" }, "2027-01-04");
@@ -121,7 +123,7 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
 
   it("belegt einen Fehlbetrag beim Zählen und beginnt den nächsten Tag mit dem gezählten Geld", async () => {
     await eroeffne(l);
-    await bewege("aus_kassenbuch", 50_00);
+    await bewege("aus_kassenbuch", 50_00, true);
     await verkaufe(l, [{ artikelId: l.brot }]);
     await abschluss(53_00);
     const [differenz] = await l.sql<{ id: string }[]>`select id from openbuch_ladenkasse_vorgaenge where art = 'differenz'`;
@@ -133,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
       { z_nummer: 1, tag: "2027-01-04", anfang: 0 },
       { z_nummer: 2, tag: "2027-01-05", anfang: 53_00 },
     ]);
-    // Weder das Wechselgeld aus dem Kassenbuch noch die Differenz wird gebucht
+    // Das Wechselgeld aus dem Kassenbuch bucht niemand, die Differenz erst jemand mit ihrer Ursache
     expect(await kassenbuch()).toEqual([{ kind: "einnahme", amount: 4_20, tax_treatment: "regulaer", tax_rate: 700 }]);
   });
 
@@ -204,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
 
   it("lässt den Abschluss gelten, wenn das Kassenbuch ihn nicht nimmt, und bucht ihn später nach", async () => {
     await eroeffne(l);
-    await bewege("aus_kassenbuch", 50_00);
+    await bewege("aus_kassenbuch", 50_00, true);
     await bewege("zur_bank", 30_00);
     // Das Wechselgeld steht nicht im Kassenbuch, die Einzahlung brächte es also ins Minus
     const ergebnis = await abschluss(20_00);

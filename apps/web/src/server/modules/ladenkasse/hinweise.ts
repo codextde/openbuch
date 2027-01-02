@@ -1,17 +1,19 @@
-import { datumDeutsch } from "@haben/core";
-import { and, count, eq } from "drizzle-orm";
+import { datumDeutsch, formatEuro } from "@haben/core";
+import { and, eq, isNull, lt } from "drizzle-orm";
 import { db } from "../../db/index.ts";
-import { ladenkasseBons, ladenkassen, ladenkasseTse, ladenkasseVorgaenge } from "../../db/openbuch/ladenkasse.ts";
+import { ladenkasseAbschluesse, ladenkassen, ladenkasseTage, ladenkasseTse } from "../../db/openbuch/ladenkasse.ts";
 import { today } from "../../today.ts";
 import { offeneBuchungen } from "./ablauf/buchen.ts";
+import { offeneDifferenzen } from "./ablauf/differenz.ts";
 import { offenerAusfall } from "./ablauf/lesen.ts";
 import { meldepflichten } from "./mitteilung.ts";
 import { ungesichert } from "./pruefung/sichern.ts";
+import { uhrenabweichung, unbekannteVorgaenge } from "./pruefung/tse-abgleich.ts";
 
 /* Worum sich der Inhaber kümmern muss. Ohne eingerichtete Kasse gibt es nichts davon */
 
 export interface Kassenhinweis {
-  art: "ausfall" | "zertifikat" | "sicherung" | "signatur" | "buchung" | "mitteilung";
+  art: "ausfall" | "zertifikat" | "offen" | "luecke" | "uhr" | "sicherung" | "buchung" | "differenz" | "mitteilung";
   text: string;
   /** Tag, bis zu dem es erledigt sein soll */
   frist: string | null;
@@ -28,26 +30,37 @@ const plusTage = (jetzt: Date, ms: number) => today(new Date(jetzt.getTime() + m
 const uhrzeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 const ANLASS = { inbetriebnahme: "Melde die Kasse", aenderung: "Melde die neue TSE der Kasse", ausserbetriebnahme: "Melde das Ende der Kasse" } as const;
 
+/** Kassentage, die seit über 24 Stunden offen sind: Ihre Belege fehlen in jedem Export, bis sie abgeschlossen sind */
+const langeOffen = (jetzt: Date) =>
+  db
+    .select({ kasse: ladenkassen.name, tag: ladenkasseTage.tag })
+    .from(ladenkasseTage)
+    .innerJoin(ladenkassen, eq(ladenkassen.id, ladenkasseTage.kasseId))
+    .leftJoin(ladenkasseAbschluesse, eq(ladenkasseAbschluesse.tagId, ladenkasseTage.id))
+    .where(and(isNull(ladenkasseAbschluesse.tagId), lt(ladenkasseTage.begonnenAm, new Date(jetzt.getTime() - TAG))));
+
 export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[]> {
   const tsen = await db
     .selectDistinct({ id: ladenkasseTse.id, name: ladenkasseTse.name, bis: ladenkasseTse.zertifikatBis, umgebung: ladenkasseTse.umgebung })
     .from(ladenkasseTse)
     .innerJoin(ladenkassen, eq(ladenkassen.tseId, ladenkasseTse.id));
   if (tsen.length === 0) return [];
-  const [ungueltig, offen, pflichten, alt] = await Promise.all([
-    db
-      .select({ anzahl: count() })
-      .from(ladenkasseBons)
-      .innerJoin(ladenkasseVorgaenge, eq(ladenkasseVorgaenge.id, ladenkasseBons.vorgangId))
-      .where(and(eq(ladenkasseBons.pruefung, "ungueltig"))),
+  const [tage, offen, differenzen, pflichten, alt] = await Promise.all([
+    langeOffen(jetzt),
     offeneBuchungen(),
+    offeneDifferenzen(),
     meldepflichten(today(jetzt)),
     ungesichert(),
   ]);
-  const ausfaelle = await Promise.all(tsen.map(async (tse) => ({ tse, ausfall: await offenerAusfall(tse.id) })));
+  const staende = await Promise.all(
+    tsen.map(async (tse) => {
+      const [ausfall, luecken, uhr] = await Promise.all([offenerAusfall(tse.id), unbekannteVorgaenge(tse.id), uhrenabweichung(tse.id)]);
+      return { tse, ausfall, fremd: luecken.reduce((summe, l) => summe + l.anzahl, 0), uhr };
+    }),
+  );
   const hinweis = (art: Kassenhinweis["art"], text: string, dringend = true, frist: string | null = null): Kassenhinweis => ({ art, text, frist, dringend });
   return [
-    ...ausfaelle.flatMap(({ tse, ausfall }) =>
+    ...staende.flatMap(({ tse, ausfall }) =>
       ausfall
         ? [
             hinweis(
@@ -69,9 +82,32 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
           ]
         : [],
     ),
-    ...(ungueltig[0]!.anzahl > 0
-      ? [hinweis("signatur", `${ungueltig[0]!.anzahl} Belege haben eine Signatur, die sich nicht nachrechnen lässt. Frag den Hersteller der TSE.`)]
-      : []),
+    ...tage.map(({ kasse, tag }) =>
+      hinweis(
+        "offen",
+        `Der Kassentag vom ${datumDeutsch(tag)} an der Kasse „${kasse}“ ist noch offen. Öffne die Kasse, beende den Verkauf und schließe ihn ab.`,
+      ),
+    ),
+    ...staende.flatMap(({ tse, fremd, uhr }) => [
+      ...(fremd > 0
+        ? [
+            hinweis(
+              "luecke",
+              `Die TSE „${tse.name}“ hat ${fremd} ${fremd === 1 ? "Vorgang" : "Vorgänge"} aufgezeichnet, die OpenBuch nicht kennt. Nutzt noch eine andere Kasse diese TSE, oder hast du eine ältere Sicherung eingespielt? Es steht auch unter „Für das Finanzamt“.`,
+              false,
+            ),
+          ]
+        : []),
+      ...(uhr
+        ? [
+            hinweis(
+              "uhr",
+              `Bei ${uhr.belege} ${uhr.belege === 1 ? "Beleg" : "Belegen"} lagen die Uhren von Kasse und TSE „${tse.name}“ bis zu ${uhr.minuten} Minuten auseinander, zuletzt am ${uhrzeit.format(uhr.letzter)}. Prüfe die Uhr deines Servers.`,
+              jetzt.getTime() - uhr.letzter.getTime() < TAG,
+            ),
+          ]
+        : []),
+    ]),
     ...pflichten.map((p) =>
       hinweis("mitteilung", `${ANLASS[p.anlass]} „${p.kasse}“ bis ${datumDeutsch(p.frist)} beim Finanzamt.`, p.frist <= plusTage(jetzt, 7 * TAG), p.frist),
     ),
@@ -84,6 +120,13 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
           ),
         ]
       : []),
+    ...differenzen.map(({ kasse, datum, differenz }) =>
+      hinweis(
+        "differenz",
+        `Beim Zählen der Kasse „${kasse}“ am ${datumDeutsch(datum)} ${differenz < 0 ? "fehlten" : "waren"} ${formatEuro(Math.abs(differenz))}${differenz < 0 ? "" : " zu viel da"}. Buche die Differenz im Kassenbuch.`,
+        false,
+      ),
+    ),
     ...alt
       .filter(({ art, seit }) => jetzt.getTime() - seit.getTime() > SICHERUNG_ALT[art])
       .map(({ name, seit }) => hinweis("sicherung", `Aufzeichnungen der TSE „${name}“ seit ${uhrzeit.format(seit)} liegen noch nicht in deinem Archiv.`)),

@@ -99,7 +99,8 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
     try {
       await arbeit();
     } catch (error) {
-      setFehler(errorMessage(error));
+      if (verkauf.beende(error)) setOffen(null);
+      else setFehler(errorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -137,9 +138,9 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
     nimmAuf(treffer ? alsWare(treffer) : { art: "code", code: eingabe.text }, stueck);
   };
 
-  const kassiere = (zahlart: "bar" | "karte", gegeben: Cents | null) =>
+  const kassiere = (zahlart: "bar" | "karte", gegeben: Cents | null, ohneGeraet?: string) =>
     arbeite(async () => {
-      setLetzter(await verkauf.kassiere(zahlart, verkauf.summe, gegeben));
+      setLetzter(await verkauf.kassiere(zahlart, verkauf.summe, gegeben, ohneGeraet));
       setOffen(null);
     });
   const fertig = (beleg: LetzterBeleg) => {
@@ -219,7 +220,14 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
         <BarBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={(gegeben) => void kassiere("bar", gegeben)} />
       )}
       {offen?.art === "karte" && (
-        <KarteBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={() => void kassiere("karte", null)} />
+        <KarteBezahlen
+          summe={verkauf.summe}
+          geraet={stand.kartengeraet}
+          busy={busy}
+          fehler={fehler}
+          onClose={schliesse}
+          onBezahlt={(grund) => void kassiere("karte", null, grund)}
+        />
       )}
       {offen?.art === "geraet" && (
         <KarteAmGeraet
@@ -231,6 +239,11 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
             setLetzter(beleg);
             verkauf.bezahlt();
             schliesse();
+          }}
+          onFehler={(error) => {
+            if (!verkauf.beende(error)) return false;
+            schliesse();
+            return true;
           }}
           onClose={schliesse}
           onSelbst={() => setOffen({ art: "karte" })}

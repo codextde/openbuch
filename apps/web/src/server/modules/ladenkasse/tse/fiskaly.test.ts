@@ -1,24 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pruefeSignatur, tseSeriennummer } from "../signatur/pruefen.ts";
-import { testzertifikat } from "../signatur/test-signieren.ts";
+import { testaussteller, testschluessel, testzertifikat } from "../test/signieren.ts";
 import { richteFiskalyEin, zufallszeichen } from "./fiskaly-einrichten.ts";
 import { type FiskalyZugang, meldeAn } from "./fiskaly-http.ts";
 import { fiskalyVerbindung } from "./fiskaly.ts";
-import { fangeFiskalyAb, testFiskaly } from "./test-fiskaly.ts";
+import { fangeFiskalyAb, testFiskaly } from "../test/fiskaly.ts";
 import { zertifikatBis } from "./zertifikat.ts";
 
-const DATEN = "Beleg^4.05_3.00_0.00_0.00_0.00^7.05:Bar";
+const DATEN = { art: "Kassenbeleg-V1", daten: "Beleg^4.05_3.00_0.00_0.00_0.00^7.05:Bar" };
 const kasse = { id: "0c0a5b0e-4a31-4c5c-8f1c-2f6a0f0f7a01", seriennummer: "OB-7K2M9QX4" };
 const grenze = (ms = 5_000) => AbortSignal.timeout(ms);
 
 describe("fiskaly SIGN DE", () => {
   const tssId = crypto.randomUUID();
   const zugang = (): FiskalyZugang => ({ apiKey: "key_live", apiSecret: "test_secret", adminPin: zufallszeichen(8) });
-  const lauf = { fiskaly: testFiskaly(), zurueck: () => {}, gemerkt: [] as FiskalyZugang[] };
+  const lauf = { fiskaly: testFiskaly({ umgebung: "LIVE" }), zurueck: () => {}, gemerkt: [] as FiskalyZugang[] };
   const vorgang = () => ({ id: crypto.randomUUID(), kasseId: kasse.id, seriennummer: kasse.seriennummer });
 
   beforeEach(() => {
-    lauf.fiskaly = testFiskaly();
+    lauf.fiskaly = testFiskaly({ umgebung: "LIVE" });
     lauf.gemerkt = [];
     lauf.zurueck = fangeFiskalyAb(lauf.fiskaly);
   });
@@ -98,7 +98,7 @@ describe("fiskaly SIGN DE", () => {
     expect(ende).toMatchObject({ transaktion: start.transaktion, zaehler: 2 });
     expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.size).toBe(1);
     // Andere Beträge zum selben Vorgang nimmt weder fiskaly noch die Kasse
-    await expect(tse.beende(v, start, DATEN.replace("7.05", "7.06"), grenze())).rejects.toThrow("anderen Angaben");
+    await expect(tse.beende(v, start, { ...DATEN, daten: DATEN.daten.replace("7.05", "7.06") }, grenze())).rejects.toThrow("anderen Angaben");
   });
 
   it.each([
@@ -157,7 +157,7 @@ describe("Ablauf eines Zertifikats", () => {
       "MIIBRjCB7aADAgECAgEBMAoGCCqGSM49BAMCMBMxETAPBgNVBAMMCFRlc3QtVFNFMB4XDTI3MDEwMTIxMjc0N1oXDTMxMTIzMTIxMjc0N1owEzERMA8GA1UEAwwIVGVzdC1UU0UwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARLeaYJ0EaGUISBrlB2h8Mgypt5PynsV5cB43raTDRLpEVp+jTLoj/iWU3zizJAsKZaevxjjkbzQcm3ij1ynyYuozIwMDAdBgNVHQ4EFgQUMTExdej9vk3NIdYklKtzf0k5CqowDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiEA47XP6GCq6T+t6q8qkaW0GVL0nzL5L7z/u042qjv0yuwCICFaENdt4U4JCLeOATvQZxkEcZTzFjBJ7tCsW7uTXEcG";
     expect(zertifikatBis(echt)).toBe("2031-12-31");
     expect(zertifikatBis(`-----BEGIN CERTIFICATE-----\n${echt}\n-----END CERTIFICATE-----\n`)).toBe("2031-12-31");
-    expect(zertifikatBis(testzertifikat("20311231"))).toBe("2031-12-31");
+    expect(zertifikatBis(testzertifikat(testschluessel().oeffentlich, testaussteller(), { bis: "20301130" }))).toBe("2030-11-30");
     expect(zertifikatBis("")).toBeNull();
     expect(zertifikatBis("a2VpbiBaZXJ0aWZpa2F0")).toBeNull();
   });

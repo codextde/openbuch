@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { Ausfallliste, Pruefungsexport } from "../../../openbuch/ladenkasse/Pruefungsexport.tsx";
+import { Ausfallliste, NebenDerKasse, Pruefungsexport } from "../../../openbuch/ladenkasse/Pruefungsexport.tsx";
 import { Mitteilung } from "../../../openbuch/ladenkasse/Mitteilung.tsx";
 import { getKassenpruefung } from "../../../server/functions/ladenkasse.ts";
 import { getKassenmitteilung } from "../../../server/functions/ladenkasse-einrichten.ts";
@@ -32,6 +32,7 @@ function FinanzamtSeite() {
       <Mitteilung daten={mitteilung} />
       <Pruefungsexport kassen={pruefung.kassen} />
       <Ausfallliste ausfaelle={pruefung.ausfaelle} />
+      <NebenDerKasse daneben={pruefung.daneben} />
     </>
   );
 }

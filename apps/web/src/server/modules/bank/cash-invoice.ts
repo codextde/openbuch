@@ -23,8 +23,8 @@ import { settledOn } from "./settled-amounts.ts";
 import { bookWriteOff } from "./write-offs.ts";
 import { CashError, nextNumber, type CashEntry } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
-import { bareinnahmeKostenSchema, bareinnahmeKostenstellen, bareinnahmeSteuerSchema, bookCashIncome } from "./cash-income.ts";
-import { pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
+import { bareinnahmeKostenSchema, bareinnahmeKostenstellen, bareinnahmeSteuerSchema, bookCashIncome, nachtragSchema } from "./cash-income.ts";
+import { merkeNachtrag, pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 
 /*
  * Bareinnahme auf eine Ausgangsrechnung im Kassenbuch: gebucht wie die Zuordnung eines Bankumsatzes zur Rechnung, nur
@@ -38,6 +38,8 @@ const cashInvoiceFields = z.object({
   /** Cent, immer positiv: Geld kommt in die Kasse */
   amount: inCents(z.number().int().min(1, "Betrag fehlt").max(100_000_000)),
   text: z.string().trim().max(300).default(""),
+  /** Warum Bargeld aus der Zeit vor der Ladenkasse erst jetzt kommt; nur mit laufender Ladenkasse nötig */
+  nachtrag: nachtragSchema,
   /** Rest der Rechnung als gewährtes Skonto ausbuchen, mit Datum der Bareinnahme (wie „Rest als Skonto“ im Bankabgleich) */
   skonto: z.boolean().default(false),
   /** Mit Skonto Pflicht: Rest, den das Formular nennt (CashInvoiceFields); wäre jetzt ein anderer auszubuchen, wird nichts gebucht */
@@ -101,7 +103,8 @@ export async function createCashInvoiceEntry(actor: string | Tx, input: CashInvo
   if (parsed.date > today) throw new CashError("Das Datum liegt in der Zukunft.");
   return inTransaktion(actor, async (tx) => {
     // In einer laufenden Transaktion bucht die Ladenkasse selbst, was ihre TSE schon aufgezeichnet hat
-    if (typeof actor === "string") await pruefeLadenkasse(tx, parsed.date);
+    const wer = typeof actor === "string" ? actor : null;
+    const nachtrag = wer === null ? null : await pruefeLadenkasse(tx, parsed.date, parsed.nachtrag);
     // Erst die Kasse, dann Rechnung und Buchungen sperren (lockCash)
     await lockCash(tx);
     const books = await openBooks(tx);
@@ -155,14 +158,16 @@ export async function createCashInvoiceEntry(actor: string | Tx, input: CashInvo
     // Der Teil über dem Rechnungsbetrag ist eine eigene Zeile mit der nächsten Nummer, gebucht wie eine Bareinnahme ohne
     // Rechnung; scheitert sie (etwa am Kleinunternehmer-Stand), bucht die Transaktion auch den Rechnungsteil nicht
     if (parsed.extra && extraKostenstellen) {
-      await bookCashIncome(tx, books, {
+      const extra = await bookCashIncome(tx, books, {
         date: parsed.date,
         amount: parsed.extra.amount,
         text: `${parsed.extra.text || "Weitere Einnahme"} zu Rechnung ${invoice.number}`,
         angabe: parsed.extra.steuer,
         kostenstellen: extraKostenstellen,
       });
+      if (wer !== null) await merkeNachtrag(tx, wer, extra.id, nachtrag);
     }
+    if (wer !== null) await merkeNachtrag(tx, wer, id, nachtrag);
     return row!;
   });
 }

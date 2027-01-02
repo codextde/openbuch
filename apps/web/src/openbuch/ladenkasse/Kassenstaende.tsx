@@ -55,8 +55,15 @@ function Kassenkarte({ kasse }: { kasse: Kasse }) {
   );
 }
 
-const ZIEL = { mitteilung: "/ladenkasse/finanzamt", zertifikat: "/ladenkasse/einrichten", ausfall: "/ladenkasse/einrichten" } as const;
-const ZIEL_TEXT = { "/ladenkasse/finanzamt": "Angaben ansehen", "/ladenkasse/einrichten": "TSE ansehen" } as const;
+const ZIEL = {
+  mitteilung: "/ladenkasse/finanzamt",
+  luecke: "/ladenkasse/finanzamt",
+  uhr: "/ladenkasse/finanzamt",
+  zertifikat: "/ladenkasse/einrichten",
+  ausfall: "/ladenkasse/einrichten",
+  differenz: "/kasse",
+} as const;
+const ZIEL_TEXT = { "/ladenkasse/finanzamt": "Angaben ansehen", "/ladenkasse/einrichten": "TSE ansehen", "/kasse": "Zum Kassenbuch" } as const;
 
 export function Kassenstaende({ kassen, hinweise }: Uebersicht) {
   return (

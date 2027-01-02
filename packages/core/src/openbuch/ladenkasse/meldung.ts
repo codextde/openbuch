@@ -18,6 +18,8 @@ export function einenMonatSpaeter(tag: string): string {
 
 /** Eine echte Kasse mit dem, was dem Finanzamt schon mitgeteilt ist, das Älteste zuerst; Testkassen sind nicht mitzuteilen */
 export interface Meldekasse {
+  /** Seit wann der Laden die Kasse hat; ab da läuft die Frist, auch wenn er später anfängt (AEAO zu § 146a, Nr. 1.16.1.2) */
+  angeschafftAm: string | null;
   /** Erster Tag; null = noch nicht in Betrieb */
   inBetriebAm: string | null;
   ausserBetriebAm: string | null;
@@ -26,14 +28,18 @@ export interface Meldekasse {
 }
 
 /** Was von dieser Kasse noch mitzuteilen ist, mit dem letzten Tag dafür */
-export function kassenMeldepflichten({ inBetriebAm, ausserBetriebAm, tse, mitgeteilt }: Meldekasse, heute: string): { anlass: KassenAnlass; frist: string }[] {
+export function kassenMeldepflichten(
+  { angeschafftAm, inBetriebAm, ausserBetriebAm, tse, mitgeteilt }: Meldekasse,
+  heute: string,
+): { anlass: KassenAnlass; frist: string }[] {
   if (!inBetriebAm) return [];
   const gemeldet = (anlass: KassenAnlass) => mitgeteilt.some((m) => m.anlass === anlass);
   const pflicht = (anlass: KassenAnlass, seit: string) => ({ anlass, frist: einenMonatSpaeter(seit) });
   const letzteTse = mitgeteilt.at(-1)?.tseSeriennummer;
+  const seit = angeschafftAm && angeschafftAm < inBetriebAm ? angeschafftAm : inBetriebAm;
   const neueTse = heute >= TSE_WECHSEL_AB && letzteTse && letzteTse !== tse.seriennummer && !ausserBetriebAm && tse.inBetriebAm;
   return [
-    ...(gemeldet("inbetriebnahme") ? [] : [pflicht("inbetriebnahme", inBetriebAm)]),
+    ...(gemeldet("inbetriebnahme") ? [] : [pflicht("inbetriebnahme", seit)]),
     ...(ausserBetriebAm && !gemeldet("ausserbetriebnahme") ? [pflicht("ausserbetriebnahme", ausserBetriebAm)] : []),
     ...(neueTse ? [pflicht("aenderung", neueTse < TSE_WECHSEL_AB ? TSE_WECHSEL_AB : neueTse)] : []),
   ];

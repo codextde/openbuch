@@ -1,6 +1,7 @@
 import { insertCashEntry } from "./settlement-store.ts";
 import { storeCashFile } from "./cash-files.ts";
 import { lockCash } from "./cash-lock.ts";
+import { assertKeineLadenkasse, merkeNachtrag, pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 import { assertKeineTageseinnahme } from "./tageseinnahme-lesen.ts";
 import type { BankDatei } from "./datei-pruefen.ts";
 import { UserError } from "../../errors.ts";
@@ -130,7 +131,9 @@ export async function addImportedCashEntries(tx: Tx, entries: ImportedCashEntry[
   // Exportreihenfolge ist beliebig. Wie bei nativen Buchungen zählt der Tagesendbestand, also Eingänge vor Ausgängen.
   const ordered = [...entries].sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
   for (const entry of ordered) {
-    await insertCashEntry(tx, { ...entry, number: await nextNumber(tx), kind: "import" });
+    const nachtrag = entry.amount > 0 ? await pruefeLadenkasse(tx, entry.date, "Übernommen aus einem anderen Programm") : null;
+    const [row] = await insertCashEntry(tx, { ...entry, number: await nextNumber(tx), kind: "import" });
+    await merkeNachtrag(tx, "import", row!.id, nachtrag);
   }
   // Das ganze Paket zählt: Ein späterer Eingang kann einen schon vorhandenen späteren Ausgang decken.
   if (ordered.length > 0) await assertNeverNegative(tx, ordered[0]!.date, 0);
@@ -235,13 +238,14 @@ export async function reverseCashEntry(actor: string, id: string, today: string)
 }
 
 /** Wie reverseCashEntry, nach lockCash und ohne Blick auf den Bestand; am Tag `am`, nie vor der Buchung, mit dem Grund im Text */
-export async function reverseCashEntryIn(tx: Tx, id: string, am: string, { grund = "", ganzerTag = false } = {}): Promise<CashEntry> {
+export async function reverseCashEntryIn(tx: Tx, id: string, am: string, { grund = "", ganzerTag = false, ausLadenkasse = false } = {}): Promise<CashEntry> {
   const [original] = await tx.select().from(schema.cashEntries).where(eq(schema.cashEntries.id, id));
   if (!original || original.reversesId) throw new CashError("Kassenbuchung nicht gefunden.");
   if (original.kind === "import")
     throw new CashError("Diese Kassenbewegung wurde mit fremden Originalbuchungen übernommen. Eine Korrektur muss zuerst mit diesen abgestimmt werden.");
   if (original.kind === "beleg") throw new CashError("Bar bezahlte Belege sind gebucht und lassen sich hier nicht stornieren.");
   if (!ganzerTag) await assertKeineTageseinnahme(tx, id);
+  if (!ausLadenkasse) await assertKeineLadenkasse(tx, id);
   const [already] = await tx.select({ id: schema.cashEntries.id }).from(schema.cashEntries).where(eq(schema.cashEntries.reversesId, id));
   if (already) throw new CashError("Die Kassenbuchung ist bereits storniert.");
   const date = am < original.date ? original.date : am;

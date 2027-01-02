@@ -2,12 +2,13 @@ import { type Cents, KASSEN_STEUER_KEYS, KASSEN_STEUERN, type KassenSteuer, TSE_
 import type { DsfinvkKassentag, DsfinvkZeilen } from "@haben/import";
 import type { ladenkasseTse } from "../../../db/openbuch/ladenkasse.ts";
 import { today } from "../../../today.ts";
+import { MODELL } from "../ablauf/kassentag.ts";
 import type { Pruefbon, Prueftag } from "./lesen.ts";
 
 /*
  * Ein Kassentag in den Dateien der DSFinV-K 2.4. Verweise auf Textziffern und Anhänge meinen dieses Dokument des BZSt.
  * Sein Anfangsbestand ist kein Vorgang der Kasse und steht deshalb nicht im Export (Anhang C, „Anfangsbestand“: nicht
- * zwingend); er folgt aus den Zahlungen aller Abschlüsse davor.
+ * zwingend); er ist der Bestand in cash_per_currency.csv vom Abschluss davor.
  */
 
 type Tse = typeof ladenkasseTse.$inferSelect;
@@ -69,7 +70,7 @@ function stammdaten({ tag, abschluss, bons }: Prueftag, tse: readonly Tse[]): Ds
     cashregister: [
       {
         KASSE_BRAND: software.name,
-        KASSE_MODELL: kasse.geraet || kasse.name,
+        KASSE_MODELL: MODELL,
         KASSE_SERIENNR: kasse.seriennummer,
         KASSE_SW_BRAND: software.name,
         KASSE_SW_VERSION: software.version,
@@ -94,7 +95,7 @@ function stammdaten({ tag, abschluss, bons }: Prueftag, tse: readonly Tse[]): Ds
 }
 
 /** Kassenabschlussmodul (Tz. 3.3): Summen je Geschäftsvorfall, je Zahlart und das Bargeld */
-function abschlussmodul(bons: readonly Pruefbon[]): DsfinvkZeilen {
+function abschlussmodul({ bons, abschluss }: Prueftag): DsfinvkZeilen {
   const faelle = new Map<string, { typ: string; name: string; nummer: number; brutto: Cents; netto: Cents; ust: Cents }>();
   const zahlarten = new Map<string, { typ: string; name: string; betrag: Cents }>();
   for (const bon of bons.filter(istBeleg)) {
@@ -121,12 +122,13 @@ function abschlussmodul(bons: readonly Pruefbon[]): DsfinvkZeilen {
       Z_UST: f.ust,
     })),
     payment: [...zahlarten.values()].map((z) => ({ ZAHLART_TYP: z.typ, ZAHLART_NAME: z.name, Z_ZAHLART_BETRAG: z.betrag })),
-    cash_per_currency: [{ ZAHLART_WAEH: "EUR", ZAHLART_BETRAG_WAEH: summe([...zahlarten.values()].filter((z) => z.typ === "Bar").map((z) => z.betrag)) }],
+    // Was nach dem Abschluss in der Kasse liegt, nicht was an dem Tag dazukam (Tz. 3.3.3: „Kassensturzfähigkeit“)
+    cash_per_currency: [{ ZAHLART_WAEH: "EUR", ZAHLART_BETRAG_WAEH: abschluss.bestand }],
   };
 }
 
 function tseZeile(bon: Pruefbon, tseId: number): NonNullable<DsfinvkZeilen["transactions_tse"]>[number] {
-  const { ende, beginn, ausfall } = bon;
+  const { ende, beginn, fehler } = bon;
   const gemeinsam = { BON_ID: bonId(bon), TSE_ID: tseId, TSE_VORGANGSDATEN: bon.bon.vorgangsdaten };
   if (ende)
     return {
@@ -142,7 +144,7 @@ function tseZeile(bon: Pruefbon, tseId: number): NonNullable<DsfinvkZeilen["tran
   return {
     ...gemeinsam,
     ...(beginn?.transaktion != null ? { TSE_TANR: beginn.transaktion, TSE_TA_START: tseZeit(beginn.zeit!) } : {}),
-    TSE_TA_FEHLER: `TSE ausgefallen: ${ausfall ?? ""}`,
+    TSE_TA_FEHLER: `TSE ausgefallen: ${fehler ?? ""}`,
   };
 }
 
@@ -222,6 +224,6 @@ export function dsfinvkTag(tag: Prueftag, alleTse: ReadonlyMap<string, Tse>): Ds
   return {
     abschluss: { Z_KASSE_ID: kasse, Z_ERSTELLUNG: exportZeit(tag.abschluss.erstelltAm), Z_NR: tag.tag.zNummer },
     zertifikate: new Map(tse.map((t, i) => [i + 1, zertifikatBase64(t.zertifikat)])),
-    zeilen: { ...stammdaten(tag, tse), ...abschlussmodul(tag.bons), ...einzelmodul(tag.bons, kasse, (id) => ids.indexOf(id) + 1) },
+    zeilen: { ...stammdaten(tag, tse), ...abschlussmodul(tag), ...einzelmodul(tag.bons, kasse, (id) => ids.indexOf(id) + 1) },
   };
 }

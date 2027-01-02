@@ -44,6 +44,28 @@ export const ladenkasseTse = pgTable("openbuch_ladenkasse_tse", {
   createdAt: angelegt(),
 });
 
+export type Pruefanlass = "kasse" | "wechsel" | "zugang";
+
+/** Jeder Versuch, eine TSE für eine Kasse signieren zu lassen, bevor diese damit verkauft */
+export const ladenkasseTsePruefungen = pgTable("openbuch_ladenkasse_tse_pruefungen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tseId: uuid("tse_id")
+    .notNull()
+    .references(() => ladenkasseTse.id),
+  /** Seriennummer der Kasse */
+  kasse: text("kasse").notNull(),
+  anlass: text("anlass").$type<Pruefanlass>().notNull(),
+  gelungen: boolean("gelungen").notNull(),
+  fehler: text("fehler").notNull().default(""),
+  zeitpunkt: zeit("zeitpunkt").notNull(),
+  transaktion: zahl("transaktion"),
+  zaehler: zahl("zaehler"),
+  zeit: zeit("zeit"),
+  signatur: text("signatur"),
+  createdBy: text("created_by").notNull(),
+  createdAt: angelegt(),
+});
+
 export const ladenkassen = pgTable("openbuch_ladenkassen", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
@@ -101,7 +123,7 @@ export const ladenkasseAbschluesse = pgTable("openbuch_ladenkasse_abschluesse", 
 });
 
 export const ladenkasseVorgaenge = pgTable("openbuch_ladenkasse_vorgaenge", {
-  /** Kennung vom Bildschirm, zugleich die Kennung der Transaktion bei fiskaly */
+  /** Kennung vom Bildschirm */
   id: uuid("id").primaryKey(),
   kasseId: uuid("kasse_id")
     .notNull()
@@ -112,6 +134,8 @@ export const ladenkasseVorgaenge = pgTable("openbuch_ladenkasse_vorgaenge", {
   tseId: uuid("tse_id")
     .notNull()
     .references(() => ladenkasseTse.id),
+  /** Kennung des Vorgangs bei der TSE, vom Server */
+  tseKennung: uuid("tse_kennung").notNull().unique().defaultRandom(),
   nummer: integer("nummer").notNull(),
   art: text("art").$type<KassenVorgangArt>().notNull(),
   begonnenAm: zeit("begonnen_am").notNull(),
@@ -133,6 +157,8 @@ export const ladenkasseTseSchritte = pgTable("openbuch_ladenkasse_tse_schritte",
     .references(() => ladenkasseTse.id),
   schritt: text("schritt", { enum: ["start", "ende"] }).notNull(),
   gelungen: boolean("gelungen").notNull(),
+  /** Die TSE lief, nahm aber die Anfrage nicht an: kein Ausfall */
+  abgelehnt: boolean("abgelehnt").notNull().default(false),
   begonnenAm: zeit("begonnen_am").notNull(),
   beendetAm: zeit("beendet_am").notNull(),
   transaktion: zahl("transaktion"),
@@ -196,6 +222,8 @@ export const ladenkasseZahlversuche = pgTable("openbuch_ladenkasse_zahlversuche"
   summe: cents("summe").notNull(),
   gegeben: cents("gegeben"),
   zahlungen: jsonb("zahlungen").$type<KassenZahlung[]>().notNull(),
+  /** Warum eine Kartenzahlung nicht über das verbundene Gerät lief */
+  ohneGeraet: text("ohne_geraet").notNull().default(""),
   vorgangsdaten: text("vorgangsdaten").notNull(),
   beendetAm: zeit("beendet_am").notNull(),
   createdBy: text("created_by").notNull(),
@@ -240,7 +268,6 @@ export const ladenkasseBons = pgTable("openbuch_ladenkasse_bons", {
     .unique()
     .references(() => ladenkasseTseSchritte.id),
   ausfallId: uuid("ausfall_id").references(() => ladenkasseAusfaelle.id),
-  pruefung: text("pruefung", { enum: ["gueltig", "ungueltig", "nicht_pruefbar"] }),
   createdBy: text("created_by").notNull(),
   createdAt: angelegt(),
 });
@@ -279,6 +306,16 @@ export const ladenkasseBuchungen = pgTable("openbuch_ladenkasse_buchungen", {
   vorgangId: uuid("vorgang_id").references(() => ladenkasseBons.vorgangId),
   tageseinnahmeId: uuid("tageseinnahme_id").references(() => tageseinnahmen.id),
   cashEntryId: uuid("cash_entry_id").references(() => cashEntries.id),
+  createdBy: text("created_by").notNull(),
+  createdAt: angelegt(),
+});
+
+/** Bargeld aus der Zeit vor der Ladenkasse, das erst danach ins Kassenbuch kam, und warum */
+export const ladenkasseNachtraege = pgTable("openbuch_ladenkasse_nachtraege", {
+  cashEntryId: uuid("cash_entry_id")
+    .primaryKey()
+    .references(() => cashEntries.id),
+  grund: text("grund").notNull(),
   createdBy: text("created_by").notNull(),
   createdAt: angelegt(),
 });

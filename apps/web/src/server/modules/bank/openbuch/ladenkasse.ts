@@ -1,18 +1,21 @@
 import { type BareinnahmeAngabe, CASH_BOOKINGS, type CashBooking, type Cents, kaeuferAnzeige, type KassenSteuer } from "@haben/core";
 import { and, eq, sql } from "drizzle-orm";
+import type { z } from "zod";
 import type { Tx } from "../../../db/index.ts";
 import { tageseinnahmen, tageseinnahmeZeilen } from "../../../db/openbuch/kasse.ts";
 import { openBooks } from "../../buchhaltung/index.ts";
 import { invoiceTotalsById, paymentProcedure } from "../../rechnungen/index.ts";
 import { zahlungMitAusbuchung } from "../ausbuchung-anteile.ts";
 import { assertNeverNegative, cashBalance, CashError, type CashEntry, createCashEntryIn, reverseCashEntryIn } from "../cash.ts";
-import { bareinnahmeKostenstellen, bookCashIncome } from "../cash-income.ts";
+import { type bareinnahmeKostenSchema, bareinnahmeKostenstellen, bookCashIncome } from "../cash-income.ts";
 import { createCashInvoiceEntry, lockCashInvoice } from "../cash-invoice.ts";
 import { lockCash } from "../cash-lock.ts";
 import { bucheKassenArt } from "../kasse-arten.ts";
 import { tageseinnahmeGilt } from "../tageseinnahme-lesen.ts";
 
-export { ladenkasseInBetrieb } from "./ladenkasse-pflicht.ts";
+export { laufendeLadenkasse, ladenkasseInBetrieb } from "./ladenkasse-pflicht.ts";
+export { bareinnahmeKostenSchema, bareinnahmeSteuerSchema } from "../cash-income.ts";
+export { nebenDerKasseText, nebenDerLadenkasse } from "./neben-der-ladenkasse.ts";
 
 /*
  * Was die Ladenkasse ins Kassenbuch schreibt, als `ladenbuch` öffentlich: ihren Tagesabschluss als Tageseinnahme und bar bezahlte Rechnungen. Verkauft
@@ -48,7 +51,7 @@ export async function bucheLadenkassentag(tx: Tx, actor: string, tag: Ladenkasse
   const gemeinsam = { date: tag.datum, text: `Ladenkasse ${tag.kasse} · Abschluss ${tag.zNummer}` };
   const gebucht: { row: CashEntry; anbieter: string }[] = [];
   for (const { steuer, betrag } of tag.umsaetze.filter((u) => u.betrag !== 0))
-    gebucht.push({ row: await bookCashIncome(tx, books, { ...gemeinsam, amount: betrag, angabe: steuer, kostenstellen }), anbieter: "" });
+    gebucht.push({ row: await bookCashIncome(tx, books, { ...gemeinsam, amount: betrag, angabe: steuer, kostenstellen, lautBeleg: true }), anbieter: "" });
   for (const { anbieter, betrag } of tag.karten.filter((k) => k.betrag !== 0))
     gebucht.push({
       row: await bucheKassenArt(tx, books, { date: tag.datum, kind: "karte", amount: -betrag, text: `${anbieter} · ${gemeinsam.text}` }),
@@ -74,6 +77,23 @@ export async function bucheLadenkassentag(tx: Tx, actor: string, tag: Ladenkasse
   if (gebucht.length > 0)
     await tx.insert(tageseinnahmeZeilen).values(gebucht.map((g) => ({ cashEntryId: g.row.id, tageseinnahmeId: id, anbieter: g.anbieter })));
   return { id };
+}
+
+/** Überschuss beim Zählen, den die Ladenkasse schon signiert hat: Bareinnahme mit der Steuer, die der Inhaber wählt */
+export async function bucheKassenueberschuss(
+  tx: Tx,
+  {
+    datum,
+    betrag,
+    text,
+    steuer,
+    ...kosten
+  }: { datum: string; betrag: Cents; text: string; steuer: BareinnahmeAngabe } & z.infer<typeof bareinnahmeKostenSchema>,
+): Promise<CashEntry> {
+  await lockCash(tx);
+  const books = await openBooks(tx);
+  const kostenstellen = await bareinnahmeKostenstellen(tx, books, kosten, "Kassendifferenz");
+  return bookCashIncome(tx, books, { date: datum, amount: betrag, text, angabe: steuer, kostenstellen });
 }
 
 /** Gilt die Tageseinnahme noch, oder hat sie jemand im Kassenbuch storniert? */
@@ -102,7 +122,7 @@ const ABGELEHNT = "Lass sie überweisen.";
  */
 export async function rechnungAnDerKasse(tx: Tx, invoiceId: string, betrag: Cents, datum: string): Promise<RechnungAnDerKasse> {
   await lockCash(tx);
-  const { invoice } = await lockCashInvoice(tx, { invoiceId, date: datum, amount: betrag, text: "", skonto: false });
+  const { invoice } = await lockCashInvoice(tx, { invoiceId, date: datum, amount: betrag, text: "", nachtrag: "", skonto: false });
   const angaben = { nummer: invoice.number!, kunde: kaeuferAnzeige(invoice.buyer) };
   const leistung = invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate;
   if (invoice.variant === "abschlag" || leistung > datum)
@@ -127,7 +147,7 @@ export const bucheRechnungszahlung = (tx: Tx, input: { invoiceId: string; betrag
 /** Nimmt die Zahlung nach einem Storno an der Ladenkasse zurück */
 export async function storniereRechnungszahlung(tx: Tx, cashEntryId: string, datum: string, grund: string): Promise<CashEntry> {
   await lockCash(tx);
-  const row = await reverseCashEntryIn(tx, cashEntryId, datum, { grund });
+  const row = await reverseCashEntryIn(tx, cashEntryId, datum, { grund, ausLadenkasse: true });
   await assertNeverNegative(tx, row.date, 0);
   return row;
 }

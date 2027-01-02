@@ -1,13 +1,15 @@
 import { buildKassenbonPdf, qrSvg } from "@haben/dokumente";
 import { gleich, loadPortalSettings, portalBasis, portalHmac } from "../kundenlinks/index.ts";
+import { ladeBon } from "./ablauf/lesen.ts";
 import { ladeKassenbon } from "./beleg-lesen.ts";
-import { LadenkasseError } from "./fehler.ts";
 
 /*
  * Der Beleg als Datei: gedruckt oder digital über einen QR-Code auf dem Bildschirm (§ 146a Abs. 2 AO, AEAO Nr. 2.5). Der
  * Link trägt die Kennung des Belegs und einen Prüfwert, den nur dieser Server ausrechnen kann. Es gibt ihn nur mit
- * eingeschaltetem Kundenportal, denn sonst erreicht ihn kein fremdes Telefon.
+ * eingeschaltetem Kundenportal, denn sonst erreicht ihn kein fremdes Telefon. Nach einem Jahr gilt er nicht mehr.
  */
+
+const GILT = 366 * 24 * 60 * 60_000;
 
 export async function kassenbonDatei(vorgangId: string): Promise<{ bytes: Uint8Array; filename: string; mimeType: string }> {
   const bon = await ladeKassenbon(vorgangId);
@@ -25,14 +27,13 @@ export async function kassenbonLink(vorgangId: string): Promise<{ url: string; q
   return { url, qr: qrSvg(url) };
 }
 
-/** Beleg hinter dem Link eines Kunden; null, wenn der Link nicht stimmt oder das Kundenportal aus ist */
-export async function kassenbonZumLink(kennung: string): Promise<Awaited<ReturnType<typeof kassenbonDatei>> | null> {
+/** Beleg hinter dem Link eines Kunden; null, wenn der Link nicht stimmt, zu alt oder das Kundenportal aus ist */
+export async function kassenbonZumLink(kennung: string, jetzt = new Date()): Promise<Awaited<ReturnType<typeof kassenbonDatei>> | null> {
   const [, hex, wert] = KENNUNG.exec(kennung) ?? [];
   if (!hex || !wert || !(await loadPortalSettings()).active) return null;
   const vorgangId = hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
   if (!gleich(wert, pruefwert(vorgangId))) return null;
-  return kassenbonDatei(vorgangId).catch((error: unknown) => {
-    if (error instanceof LadenkasseError) return null;
-    throw error;
-  });
+  const bon = await ladeBon(vorgangId);
+  if (!bon || jetzt.getTime() - bon.beendetAm.getTime() > GILT) return null;
+  return kassenbonDatei(vorgangId);
 }

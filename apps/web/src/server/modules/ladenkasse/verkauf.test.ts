@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
-import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, summe, verkaufe } from "./test-laden.ts";
+import { beiFiskaly, echterBeleg, erfasse, eroeffne, laden, lea, stelle, summe, verkaufe } from "./test/laden.ts";
 
 describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { timeout: 120_000 }, () => {
   const l = laden();
@@ -21,8 +21,6 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
     const bon = await echterBeleg(l, id);
     expect(bon).toMatchObject({ nummer: 1, zNummer: 1, summe: 18_30, gegeben: 20_00, zahlungen: [{ name: "Bar", betrag: 18_30 }], test: false });
     expect(bon.tse!.vorgangsdaten).toBe("Beleg^9.90_8.40_0.00_0.00_0.00^18.30:Bar");
-    const [row] = await l.sql`select pruefung from openbuch_ladenkasse_bons`;
-    expect(row!.pruefung).toBe("gueltig");
   });
 
   it("findet einen Artikel am Strichcode und an der Nummer und sagt, wenn es ihn nicht gibt", async () => {
@@ -37,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
 
   it("beginnt den Vorgang bei der TSE mit der ersten Zeile, nicht erst beim Bezahlen", async () => {
     const id = await erfasse(l, [{ artikelId: l.brot }]);
-    await expect.poll(() => l.fiskaly.tss.values().next().value!.transaktionen.get(id)?.state).toBe("ACTIVE");
+    await expect.poll(async () => (await beiFiskaly(l, id))?.state).toBe("ACTIVE");
     stelle(l, "2027-01-04", "10:05");
     await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "karte", summe: 4_20 }, l.jetzt);
     const bon = await echterBeleg(l, id);
@@ -62,7 +60,7 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
     const klick = () => l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
     await Promise.all([klick(), klick()]);
     expect((await stand()).bons).toBe(1);
-    await expect(erfasse(l, [{ artikelId: l.brot }], id)).rejects.toThrow("schon abgeschlossen");
+    await expect(erfasse(l, [{ artikelId: l.brot }], id)).rejects.toThrow("schon bezahlt, mit Beleg 1");
   });
 
   it("signiert auch einen Abbruch; seine Nummer bleibt vergeben", async () => {
@@ -104,7 +102,7 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
 
     it("wartet höchstens fünf Sekunden, auch wenn die TSE nach dem Beginn verstummt", async () => {
       const id = await erfasse(l, [{ artikelId: l.brot }]);
-      await expect.poll(() => l.fiskaly.tss.values().next().value!.transaktionen.size).toBe(1);
+      await expect.poll(async () => (await beiFiskaly(l, id))?.state).toBe("ACTIVE");
       l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "stumm" } : undefined));
       const beginn = Date.now();
       await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);

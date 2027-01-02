@@ -4,7 +4,9 @@ import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { ladenkasseKartenzahlungen } from "../../../db/openbuch/ladenkasse-karte.ts";
 import { geltendePositionen, ladeVorgang, ladeZahlversuch, sperreKasse } from "../ablauf/lesen.ts";
-import { bezahle } from "../ablauf/verkauf.ts";
+import { verkaufBeendet } from "../ablauf/fortsetzen.ts";
+import { inReihe } from "../ablauf/reihe.ts";
+import { beginneVorDemKassieren, bezahle } from "../ablauf/verkauf.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { anbieterZu } from "./anbieter.ts";
 import { beendeKartenzahlung, type Kartenergebnis, klaere, ladeMitGeraet } from "./klaeren.ts";
@@ -28,7 +30,6 @@ const merkeBeginn = (actor: string, { id, vorgangId, summe }: z.output<typeof st
   withActor(actor, async (tx) => {
     await sperreKasse(tx, kasseId);
     if (await ladeKartenzahlung(id, tx)) return false;
-    if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
     await pruefeOhneKarte(tx, vorgangId);
     const positionen = await geltendePositionen(vorgangId, tx);
     if (positionen.reduce((s, p) => s + p.betrag, 0) !== summe)
@@ -52,9 +53,12 @@ export async function starteKartenzahlung(actor: string, input: z.input<typeof s
   const daten = starteKartenzahlungSchema.parse(input);
   const vorgang = await ladeVorgang(daten.vorgangId);
   if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
+  const versuch = await ladeZahlversuch(vorgang.id);
+  if (versuch) throw verkaufBeendet(vorgang, versuch);
   const geraet = await geraetDerKasse(vorgang.kasseId);
   if (!geraet) throw new LadenkasseError("Zu dieser Kasse gehört kein Kartengerät.");
   const anbieter = anbieterZu(geraet);
+  await inReihe(vorgang.kasseId, () => beginneVorDemKassieren(actor, vorgang, jetzt));
   if (await merkeBeginn(actor, daten, vorgang.kasseId, geraet.id, jetzt)) {
     try {
       await anbieter.starte({ id: daten.id, betrag: daten.summe, zweck: `Verkauf ${vorgang.nummer}` }, merkeKennung(actor, daten.id));

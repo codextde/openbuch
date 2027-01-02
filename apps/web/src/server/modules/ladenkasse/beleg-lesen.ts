@@ -115,6 +115,8 @@ export interface BelegFilter {
   suche?: string | undefined;
   /** Nur Belege vor dieser Nummer, für „Weitere anzeigen“ */
   seite: number;
+  /** Für den Kassierer: der laufende Kassentag, und ältere Belege nur mit ihrer genauen Nummer */
+  nurOffenerTag?: boolean;
 }
 
 /** Was nach dem Bezahlen auf dem Bildschirm steht */
@@ -127,15 +129,24 @@ const JE_SEITE = 50;
 const folge = alias(ladenkasseVorgaenge, "folge");
 
 /** Belege, die neuesten zuerst */
-export async function listeBelege({ kasseId, von, bis, suche, seite }: BelegFilter): Promise<{ belege: BelegZeile[]; weitere: boolean }> {
+export async function listeBelege({
+  kasseId,
+  von,
+  bis,
+  suche,
+  seite,
+  nurOffenerTag = false,
+}: BelegFilter): Promise<{ belege: BelegZeile[]; weitere: boolean }> {
   const muster = suche?.trim();
+  const mitNummer = muster && /^\d{1,9}$/.test(muster) ? eq(v.nummer, Number(muster)) : undefined;
   const bedingungen: (SQL | undefined)[] = [
+    nurOffenerTag ? or(mitNummer, sql`not exists (select 1 from openbuch_ladenkasse_abschluesse a where a.tag_id = ${v.tagId})`) : undefined,
     kasseId ? eq(v.kasseId, kasseId) : undefined,
     von ? gte(ladenkasseTage.tag, von) : undefined,
     bis ? lte(ladenkasseTage.tag, bis) : undefined,
     muster
       ? or(
-          /^\d+$/.test(muster) ? eq(v.nummer, Number(muster)) : undefined,
+          mitNummer,
           ilike(v.notiz, `%${muster}%`),
           sql`exists (select 1 from openbuch_ladenkasse_positionen p where p.vorgang_id = ${v.id} and p.text ilike ${`%${muster}%`})`,
         )

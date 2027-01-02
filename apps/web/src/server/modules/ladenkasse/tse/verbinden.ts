@@ -1,5 +1,7 @@
+import { max, eq } from "drizzle-orm";
 import { encrypt, gespeicherterZugang, ZUGANG_UNLESBAR } from "../../../crypto.ts";
-import type { ladenkasseTse } from "../../../db/openbuch/ladenkasse.ts";
+import { db } from "../../../db/index.ts";
+import { type ladenkasseTse, ladenkasseTseSchritte } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { epsonVerbindung, type EpsonZugang } from "./epson.ts";
 import { fiskalyVerbindung } from "./fiskaly.ts";
@@ -16,11 +18,33 @@ export function oeffne<T>(row: Pick<TseRow, "ciphertext">): T {
   return JSON.parse(text) as T;
 }
 
-/**
- * Verbindung zur TSE dieser Zeile. Ein unlesbarer Zugang ist kein Ausfall der TSE: Dann verkauft die Kasse nicht. Die
- * Admin-PIN einer TSE im Drucker kommt von dem, der gerade davor sitzt; OpenBuch speichert sie nicht.
- */
-export function verbindungZu(row: TseRow, adminPin?: string): TseVerbindung {
+/** Uhr, die bei `jetzt` beginnt und von da an weiterläuft */
+export function laufendeUhr(jetzt: Date): () => Date {
+  const versatz = jetzt.getTime() - Date.now();
+  return () => new Date(Date.now() + versatz);
+}
+
+async function letzteZeit(tseId: string): Promise<Date | null> {
+  const s = ladenkasseTseSchritte;
+  const [row] = await db
+    .select({ zeit: max(s.zeit) })
+    .from(s)
+    .where(eq(s.tseId, tseId));
+  return row?.zeit ?? null;
+}
+
+export interface Verbindungsoptionen {
+  /** Kommt von dem, der gerade vor der TSE im Drucker sitzt; OpenBuch speichert sie nicht */
+  adminPin?: string;
+  uhr?: () => Date;
+}
+
+/** Verbindung zur TSE dieser Zeile. Ein unlesbarer Zugang ist kein Ausfall der TSE: Dann verkauft die Kasse nicht */
+export function verbindungZu(row: TseRow, { adminPin, uhr = () => new Date() }: Verbindungsoptionen = {}): TseVerbindung {
   if ("tssId" in row.angaben) return fiskalyVerbindung(oeffne<FiskalyZugang>(row), row.angaben.tssId);
-  return epsonVerbindung(row.angaben, oeffne<EpsonZugang>(row), { erwartet: row.seriennummer, adminPin: adminPin || undefined });
+  return epsonVerbindung(row.angaben, oeffne<EpsonZugang>(row), {
+    erwartet: row.seriennummer,
+    adminPin: adminPin || undefined,
+    zeitgeber: { uhr, letzteZeit: () => letzteZeit(row.id) },
+  });
 }

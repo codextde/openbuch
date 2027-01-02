@@ -11,6 +11,7 @@ import { openbuchFirmenpfad } from "./openbuch/vite-firmenpfad.ts";
 import { openbuchHilfe } from "./openbuch/vite-hilfe.ts";
 import { openbuchMarke } from "./openbuch/vite-marke.ts";
 import { openbuchStartcode } from "./openbuch/vite-startcode.ts";
+import { ohneTestnachbau } from "./openbuch/vite-testnachbau.ts";
 
 // Version der ausgelieferten App, angezeigt unten in der Navigation
 const VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
@@ -169,6 +170,7 @@ export default defineConfig(({ command }) => ({
     openbuchFirmenpfad(),
     openbuchHilfe(),
     openbuchStartcode(),
+    ohneTestnachbau(),
     keepNativeExternal(),
     festeSkripte(),
     // Eingang vor dem Router: wählt mit mehreren Firmen die der Adresse (src/server/firmen/anfrage.ts)

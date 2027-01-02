@@ -1,7 +1,6 @@
 import {
   type Cents,
   isEinzelunternehmen,
-  kalenderjahr,
   type KassenBewegung,
   kassenbelegV1Problem,
   kassenBewegungen,
@@ -16,7 +15,8 @@ import { db, schema } from "../../db/index.ts";
 import { artikelspalten } from "../../db/openbuch/artikel.ts";
 import { ladenkasseBons, ladenkasseBonZahlungen, ladenkassen, ladenkasseTasten, ladenkasseTse, ladenkasseVorgaenge } from "../../db/openbuch/ladenkasse.ts";
 import { today } from "../../today.ts";
-import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
+import { loadCompany } from "../stammdaten/index.ts";
+import { kleinunternehmerAm, steuerProblem } from "./ablauf/kassentag.ts";
 import {
   allePositionen,
   bargeldJetzt,
@@ -29,12 +29,11 @@ import {
   type VorgangRow,
 } from "./ablauf/lesen.ts";
 import { artikelWare } from "./ablauf/verkauf.ts";
+import { testkasseProblem } from "./ablauf/vorgang.ts";
 import { einrichtungsProblem } from "./einrichten.ts";
 import { geltendeKartenzahlung, geraetDerKasse } from "./karte/lesen.ts";
 
 /* Was die Seiten der Ladenkasse zeigen: der laufende Verkauf, die Waren und der Stand der Kasse */
-
-const kleinunternehmerAm = (tag: string) => kleinunternehmerForMonth(kalenderjahr(tag), Number(tag.slice(5, 7)));
 
 export interface VerkaufZeile {
   id: string;
@@ -131,11 +130,11 @@ export async function kassenStand(kasse: KasseRow, umgebung: string | null, jetz
     name: kasse.name,
     test: umgebung !== "echt",
     kartengeraet: karte?.name ?? null,
-    problem: problem ?? kassenbelegV1Problem(heute),
+    problem: problem ?? kassenbelegV1Problem(heute) ?? (await testkasseProblem(umgebung)) ?? (tag && !offen ? await steuerProblem(tag, heute) : null),
     ausfall: ausfall ? { beginn: ausfall.beginn, grund: ausfall.grund } : null,
     tag: tag ? { tag: tag.tag, zNummer: tag.zNummer, vonHeute: tag.tag === heute } : null,
     bargeld,
-    // Eine Bewegung oder ein Storno ohne Beleg vollendet die Kasse selbst; auf den Bildschirm gehört nur ein Verkauf
+    // Eine Bewegung oder ein Storno ohne Beleg vollendet der nächste Vorgang oder der Zeitplan; auf den Bildschirm gehört nur ein Verkauf
     verkauf: offen?.art === "verkauf" ? await verkaufAus(offen) : null,
     letzter,
     steuern: verkaufsSteuern(klein),
