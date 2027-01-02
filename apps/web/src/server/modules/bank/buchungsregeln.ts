@@ -8,6 +8,7 @@ import {
   type DirektKategorie,
   direktKategorienFuerKonto,
   istBetragsOperator,
+  istOss,
   istTextOperator,
   kategorieAnzeige,
   kategorieFehler,
@@ -345,9 +346,9 @@ export async function buchungsregelnUebersicht(): Promise<BuchungsregelnUebersic
       zielText: kategorieAnzeige(ziel, company.kontenrahmen),
     };
   });
-  // Steuerfreie Erlöse brauchen Angaben, die eine Regel nicht kennt (#4497)
+  // Steuerfreie Erlöse und solche mit der Steuer des Ziellands brauchen Angaben, die eine Regel nicht kennt (#4497)
   const kategorien = kategorienMitKonto(direktKategorienFuerKonto(null, sphaerenAktiv(company)), company.kontenrahmen).filter(
-    (kategorie) => kategorie.value !== "steuerfrei",
+    (kategorie) => kategorie.value !== "steuerfrei" && !istOss(kategorie.value),
   );
   return {
     regeln: anzeige,

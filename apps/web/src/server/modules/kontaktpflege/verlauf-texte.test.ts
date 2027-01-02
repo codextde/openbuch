@@ -87,6 +87,8 @@ describe("Texte der Zeitleiste", () => {
       { kind: "mahnung", an: "a@example.org", betreff: "Erinnerung", ok: false, fehler: "abgelehnt" },
       { titel: "Mahnung per E-Mail", detail: "an a@example.org · Erinnerung", status: "Nicht gesendet" },
     ],
+    ["Auftragsbestätigung", "mail", { kind: "auftragsbestaetigung", an: "a@example.org", ok: true }, { titel: "Auftragsbestätigung per E-Mail" }],
+    ["Auftragsbestätigung von vor #4386", "mail", { kind: "bestaetigung", an: "a@example.org", ok: true }, { titel: "Auftragsbestätigung per E-Mail" }],
     ["mehrere Mahnungen in einer E-Mail", "mail", { kind: "mahnung", an: "a@example.org", ok: true, zusammen: 3 }, { titel: "3 Mahnungen in einer E-Mail" }],
     [
       "E-Mail zum Lieferschein ohne gespeicherte Dateien",

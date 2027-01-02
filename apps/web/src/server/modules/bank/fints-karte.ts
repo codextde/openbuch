@@ -1,5 +1,5 @@
 import { type FintsKonto, fintsKartenumsaetze, type FintsKartenumsaetze, kartenauszug, kartenkennung, letzteVier } from "@haben/import";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import type { BankConnectionAccount } from "../../db/schema.ts";
@@ -89,6 +89,17 @@ export function nichtUebernommen(name: string, anzahl: number, tag: string | und
   return [`${name}: ${anzahl === 1 ? "1 Umsatz" : `${anzahl} Umsätze`} vor dem ${formatDate(tag)} nicht übernommen.`];
 }
 
+/** Ob das Konto frühere Umsätze hat, etwa aus einer Datei, und sein erster Tag ihnen nur folgt */
+async function hatUmsatzVor(bankAccountId: string, tag: string): Promise<boolean> {
+  const t = schema.bankTransactions;
+  const [umsatz] = await db
+    .select({ id: t.id })
+    .from(t)
+    .where(and(eq(t.bankAccountId, bankAccountId), lt(t.bookingDate, tag)))
+    .limit(1);
+  return umsatz !== undefined;
+}
+
 export async function kartenAbruf(a: Abruf, konto: FintsKonto, from: string, weiter?: Parameters<typeof fintsKartenumsaetze>[4]) {
   const antwort = await fintsKartenumsaetze(a.client, konto, from, a.today, weiter);
   await assertVerbunden(a, db);
@@ -99,7 +110,8 @@ export async function kartenAbruf(a: Abruf, konto: FintsKonto, from: string, wei
 export async function karteSpeichern(a: Abruf, index: number, daten: FintsKartenumsaetze, von: string): Promise<void> {
   const account = a.accounts[index]!;
   const nichtVor = account.syncedTo ? ersterTag(account) : von;
-  const auszug = kartenauszug({ name: account.name, umsaetze: daten.umsaetze, dateFrom: von, dateTo: a.today, ...(nichtVor && { nichtVor }) });
+  const nachBuchung = nichtVor !== undefined && nichtVor !== account.fetchFrom && (await hatUmsatzVor(account.bankAccountId, nichtVor));
+  const auszug = kartenauszug({ name: account.name, umsaetze: daten.umsaetze, dateFrom: von, dateTo: a.today, ...(nichtVor && { nichtVor, nachBuchung }) });
   const quelle = { filename: `FinTS-Abruf ${a.bankName} ${a.today}`, sha256: sha256Of(Buffer.from(JSON.stringify(daten), "utf8")) };
   const stored = await withActor(a.actor, async (tx) => {
     await assertVerbunden(a, tx);

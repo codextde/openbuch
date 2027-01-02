@@ -449,5 +449,14 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     expect(vorschau.subject).toMatch(/^1\. Mahnung \d{4}-042$/);
     expect(vorschau.body.replaceAll("\u00a0", " ")).toBe("Liebe Frau Muster, Erika Muster: 1.190,00 €, Testfirma {unbekannt}");
     expect((await belege.mailVorschau({ ...eingabe, contactId: null }, "")).body).toMatch(/^Guten Tag, Muster GmbH/);
+    const bestaetigung = {
+      kind: "auftragsbestaetigung",
+      language: "de",
+      subject: "{art}",
+      body: "zu {angebotsnummer} vom {angebotsdatum}",
+      contactId,
+    } as const;
+    const { subject, body } = await belege.mailVorschau(bestaetigung, "Max");
+    expect([subject, body]).toEqual(["Auftragsbestätigung", expect.stringMatching(/^zu \d{4}-017 vom \d{2}\.\d{2}\.\d{4}$/)]);
   });
 });

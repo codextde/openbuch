@@ -88,6 +88,9 @@ describe.skipIf(!testDatabaseUrl)("Buchungsregeln (Postgres)", () => {
       zielText: expect.stringContaining("Nicht steuerbare Einnahme"),
     });
     expect(uebersicht.konten.map((konto) => konto.id)).toEqual([KONTO_A, KONTO_B]);
+    // Brauchen je Umsatz Angaben, die eine Regel nicht speichert
+    const nichtAlsRegel = ["steuerfrei", "oss_ware", "oss_digital", "oss_dienst"];
+    expect(uebersicht.kategorien.filter((kategorie) => nichtAlsRegel.includes(kategorie.value))).toEqual([]);
   });
 
   it("schlägt bei passendem Umsatz die Kategorie vor, mit der Regel als Herkunft", async () => {

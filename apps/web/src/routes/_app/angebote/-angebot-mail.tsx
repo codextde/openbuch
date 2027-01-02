@@ -48,7 +48,7 @@ function Formularkopf({ art, quoteId }: { art: Art; quoteId: string }) {
     <>
       <h3>Auftragsbestätigung</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Das PDF entsteht beim Senden und wird nicht aufgehoben. Mit eigener Nummer und gespeichertem PDF:{" "}
+        Das PDF entsteht beim Senden und bleibt an der gesendeten E-Mail gespeichert. Mit eigener Nummer:{" "}
         <Link to="/auftragsbestaetigungen/neu" search={{ angebot: quoteId }}>
           Bestätigung festschreiben
         </Link>
