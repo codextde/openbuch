@@ -100,8 +100,8 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
       // Ein echter Ausfall eines anderen Vorgangs gilt für diesen nicht: Die TSE war hier nie gefragt
       const [schritt] = await l.sql<
         { id: string }[]
-      >`insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, schritt, gelungen, begonnen_am, beendet_am, fehler)
-        select vorgang_id, tse_id, 'ende', false, now(), now(), 'weg' from openbuch_ladenkasse_tse_schritte where id = ${gelungen!.id} returning id`;
+      >`insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, kennung, schritt, gelungen, begonnen_am, beendet_am, fehler)
+        select vorgang_id, tse_id, kennung, 'ende', false, now(), now(), 'weg' from openbuch_ladenkasse_tse_schritte where id = ${gelungen!.id} returning id`;
       const [ausfall] = await l.sql<{ id: string }[]>`insert into openbuch_ladenkasse_ausfaelle (tse_id, schritt_id, beginn, grund)
         values (${gelungen!.tse_id}, ${schritt!.id}, now(), 'weg') returning id`;
       await expect(bon(id, null, ausfall!.id)).rejects.toThrow("weder eine Signatur noch einen belegten Ausfall");
@@ -111,8 +111,8 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
   it("nimmt eine abgelehnte Anfrage nie als Ausfall", async () => {
     await verkaufe(l, [{ artikelId: l.brot }]);
     const [schritt] = await l.sql<{ id: string; tse_id: string }[]>`
-      insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, schritt, gelungen, abgelehnt, begonnen_am, beendet_am, fehler)
-        select vorgang_id, tse_id, 'ende', false, true, now(), now(), 'falsche PIN' from openbuch_ladenkasse_tse_schritte limit 1 returning id, tse_id`;
+      insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, kennung, schritt, gelungen, abgelehnt, begonnen_am, beendet_am, fehler)
+        select vorgang_id, tse_id, kennung, 'ende', false, true, now(), now(), 'falsche PIN' from openbuch_ladenkasse_tse_schritte limit 1 returning id, tse_id`;
     await expect(
       l.sql`insert into openbuch_ladenkasse_ausfaelle (tse_id, schritt_id, beginn, grund) values (${schritt!.tse_id}, ${schritt!.id}, now(), 'falsche PIN')`,
     ).rejects.toThrow("ausgefallen ist sie nicht");

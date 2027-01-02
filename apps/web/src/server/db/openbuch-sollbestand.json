@@ -4618,8 +4618,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "ed879f4a2a54967686ba2c6d3b34b1141a0fc132520fbdf029b7938a74e2f0e2",
-        "definitionHash": "88c2c1b114636139961f6b90871d661399943469d86902e266cbef5d4a914620"
+        "sourceHash": "9d28886c721bf2f6a2dea8a8861fd54be9d6c6a146383594c33f3b3152c6c4d9",
+        "definitionHash": "6a20e784cc409672b1c22beb1275ef9ee624d7cd274daeb85118ce4d3aca12cc"
       },
       {
         "name": "public.haben_openbuch_ladenkasse_pflichtig(am date)",

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../../db/index.ts";
 import {
@@ -23,6 +23,9 @@ const erster = alias(ladenkasseVorgaenge, "erster");
 const ersterTag = alias(ladenkasseTage, "erster_tag");
 const ersterAbschluss = alias(ladenkasseAbschluesse, "erster_abschluss");
 const beginn = alias(ladenkasseTseSchritte, "beginn");
+/** Ein Vorgang kann bei der TSE ein zweites Mal beginnen; für einen Beleg ohne Signatur zählt der letzte Beginn */
+const letzterBeginn = sql`(select s.id from ${ladenkasseTseSchritte} s where s.vorgang_id = ${ladenkasseVorgaenge.id} and s.schritt = 'start' and s.gelungen
+  order by s.created_at desc limit 1)`;
 
 const bons = (tagIds: readonly string[]) =>
   db
@@ -37,7 +40,7 @@ const bons = (tagIds: readonly string[]) =>
     .from(v)
     .innerJoin(b, eq(b.vorgangId, v.id))
     .leftJoin(ladenkasseTseSchritte, eq(ladenkasseTseSchritte.id, b.schrittId))
-    .leftJoin(beginn, and(eq(beginn.vorgangId, v.id), eq(beginn.schritt, "start"), eq(beginn.gelungen, true)))
+    .leftJoin(beginn, eq(beginn.id, letzterBeginn))
     .leftJoin(erster, eq(erster.id, v.storniertId))
     .leftJoin(ersterTag, eq(ersterTag.id, erster.tagId))
     .leftJoin(ersterAbschluss, eq(ersterAbschluss.tagId, erster.tagId))

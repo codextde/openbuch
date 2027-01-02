@@ -14,6 +14,7 @@ const sekunden = z.number().int().positive();
 const transaktionSchema = z.object({
   number: z.number().int().positive(),
   state: z.enum(["ACTIVE", "CANCELLED", "FINISHED"]),
+  latest_revision: z.number().int().catch(1),
   time_start: sekunden,
   time_end: sekunden.optional(),
   client_serial_number: z.string(),
@@ -31,7 +32,17 @@ function gelesen(antwort: unknown, { seriennummer }: TseVorgang) {
   return ergebnis.data;
 }
 
-const VERLOREN = new Set(["E_TX_NOT_FOUND", "E_TX_UPSERT"]);
+type Transaktion = z.output<typeof transaktionSchema>;
+type Auftrag = { state: "ACTIVE" } | { state: "FINISHED"; schema: { raw: { process_type: string; process_data: string } } };
+
+const ENDE_UNMOEGLICH = new Set(["E_TX_NOT_FOUND", "E_TX_UPSERT"]);
+const VON_ANDEREN = { ACTIVE: "geändert", CANCELLED: "abgebrochen", FINISHED: "beendet" } as const;
+
+/** Ob fiskaly genau das gespeichert hat, was die Kasse schickt. Nennt es die Daten nicht, entscheidet danach die Signatur */
+function wieGeschickt({ state, schema }: Transaktion, auftrag: Auftrag): boolean {
+  if (state !== auftrag.state || auftrag.state === "ACTIVE" || !schema) return state === auftrag.state;
+  return schema.raw?.process_type === auftrag.schema.raw.process_type && schema.raw.process_data === auftrag.schema.raw.process_data;
+}
 
 const alsBase64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
@@ -60,12 +71,13 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
   const transaktion = (vorgang: TseVorgang) => `/tss/${tssId}/tx/${vorgang.id}`;
 
   /** Lehnt fiskaly ab, kam vielleicht schon der vorige Versuch an, nur seine Antwort nicht: Dann zählt, was gespeichert ist */
-  const schreibe = async (vorgang: TseVorgang, revision: 1 | 2, body: { state: "ACTIVE" | "FINISHED"; schema?: object }, signal: AbortSignal) =>
+  const schreibe = async (vorgang: TseVorgang, revision: 1 | 2, auftrag: Auftrag, signal: AbortSignal) =>
     mitAnmeldung(zugang, signal, async (token) => {
       const pfad = transaktion(vorgang);
       try {
-        const neu = { ...body, client_id: vorgang.kasseId };
-        return gelesen(await fiskalyAnfrage({ method: "PUT", pfad: `${pfad}?tx_revision=${revision}`, body: neu, token, signal }), vorgang);
+        const neu = { ...auftrag, client_id: vorgang.kasseId };
+        const antwort = await fiskalyAnfrage({ method: "PUT", pfad: `${pfad}?tx_revision=${revision}`, body: neu, token, signal });
+        return { antwort: gelesen(antwort, vorgang), nachgeholt: false };
       } catch (error) {
         if (!(error instanceof FiskalyAbgelehntError) || error.status === 401) throw error;
         const gespeichert = await fiskalyAnfrage({ pfad, token, signal }).then(
@@ -76,7 +88,12 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
             throw nachfrage;
           },
         );
-        if (gespeichert?.state === body.state) return gespeichert;
+        if (gespeichert && wieGeschickt(gespeichert, auftrag)) return { antwort: gespeichert, nachgeholt: true };
+        if (gespeichert && (gespeichert.state !== "ACTIVE" || gespeichert.latest_revision >= revision))
+          throw new TseError(`Diesen Vorgang hat jemand bei fiskaly ${VON_ANDEREN[gespeichert.state]}, nicht OpenBuch.`, { abgelehnt: true, verbraucht: true });
+        // Begonnen hat fiskaly ihn, das steht fest: Kennt es ihn jetzt nicht mehr, hat die TSE ihn verloren
+        if (revision === 2 && ENDE_UNMOEGLICH.has(error.code))
+          throw new TseError(gespeichert ? error.message : "fiskaly kennt den begonnenen Vorgang nicht mehr.", { verbraucht: true });
         throw error;
       }
     });
@@ -90,21 +107,14 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
   return {
     async starte(vorgang, signal): Promise<TseStart> {
       // Zu Beginn sind Art und Daten des Vorgangs leer (DSFinV-K, Anhang I)
-      const antwort = await schreibe(vorgang, 1, { state: "ACTIVE" }, signal);
+      const { antwort } = await schreibe(vorgang, 1, { state: "ACTIVE" }, signal);
       return { transaktion: antwort.number, zeit: zeit(antwort.time_start), antwort };
     },
 
     async beende(vorgang, _start, { art, daten }: TseInhalt, signal): Promise<TseEnde> {
       const raw = { process_type: art, process_data: alsBase64(daten) };
-      const antwort = await schreibe(vorgang, 2, { state: "FINISHED", schema: { raw } }, signal).catch((error: unknown) => {
-        // Begonnen hat fiskaly ihn, das steht fest: Kennt es ihn jetzt nicht mehr, hat die TSE ihn verloren
-        if (error instanceof FiskalyAbgelehntError && VERLOREN.has(error.code)) throw new TseError("fiskaly kennt den begonnenen Vorgang nicht mehr.");
-        throw error;
-      });
+      const { antwort, nachgeholt } = await schreibe(vorgang, 2, { state: "FINISHED", schema: { raw } }, signal);
       if (antwort.state !== "FINISHED" || antwort.time_end === undefined) throw new TseError("fiskaly hat den Vorgang nicht beendet.");
-      const signiert = antwort.schema?.raw;
-      if (signiert && (signiert.process_type !== raw.process_type || signiert.process_data !== raw.process_data))
-        throw new TseError("fiskaly hat diesen Vorgang schon mit anderen Angaben signiert.");
       return {
         transaktion: antwort.number,
         zeit: zeit(antwort.time_end),
@@ -112,6 +122,7 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
         zaehler: antwort.signature.counter,
         signatur: antwort.signature.value,
         vorgangsdaten: daten,
+        nachgeholt,
         antwort,
       };
     },

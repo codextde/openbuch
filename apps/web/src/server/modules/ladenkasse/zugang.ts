@@ -56,6 +56,7 @@ export async function aendereTseZugang(actor: string, input: z.input<typeof tseZ
     .from(ladenkassen)
     .where(and(eq(ladenkassen.tseId, id), isNull(ladenkassen.ausserBetriebAm)));
   for (const kasse of kassen) {
+    await verbindung.pruefeZugang?.(kasse.seriennummer);
     // Bei fiskaly kann jemand die Kasse abgemeldet haben; im Drucker braucht das Anmelden die Admin-PIN
     if (tse.art === "fiskaly") await verbindung.meldeKasseAn({ id: kasse.tseKennung, seriennummer: kasse.seriennummer });
     await signiereZurPruefung({ actor, tse, verbindung, kasse, anlass: "zugang", uhr });

@@ -1,7 +1,8 @@
 import { networkErrorText } from "@haben/core";
 import { z } from "zod";
+import { ueberProxy } from "../../../ausgehender-proxy.ts";
 import { jeFirma } from "../../../firmen/kontext.ts";
-import { TseError } from "./schnittstelle.ts";
+import { NEUE_TSE, TseError } from "./schnittstelle.ts";
 
 /*
  * Anfragen an fiskaly SIGN DE (V2). Die Adresse steht fest und ist keine Einstellung: Eine andere würde eine andere TSE
@@ -20,18 +21,21 @@ export interface FiskalyZugang {
 
 /** Meldungen von fiskaly, die der Kassierer versteht; alle anderen zeigt die Kasse mit ihrem Kürzel */
 const MELDUNGEN: Record<string, string> = {
-  E_TSS_DISABLED: "Die TSE ist bei fiskaly abgeschaltet.",
+  E_TSS_DISABLED: `Die TSE ist bei fiskaly abgeschaltet, und das lässt sich nicht zurücknehmen. ${NEUE_TSE}`,
   E_TSS_DEFECTIVE: "Die TSE ist bei fiskaly als defekt gemeldet.",
   E_TSS_NOT_INITIALIZED: "Die TSE ist bei fiskaly noch nicht fertig eingerichtet.",
-  E_CERTIFICATE_EXPIRED: "Das Zertifikat der TSE ist abgelaufen.",
+  E_CERTIFICATE_EXPIRED: `Das Zertifikat der TSE ist abgelaufen. ${NEUE_TSE}`,
   E_TX_LIMIT_REACHED: "Bei fiskaly sind zu viele Vorgänge offen.",
   E_UNAUTHORIZED: "fiskaly nimmt API-Key und API-Secret nicht an.",
   E_CLIENT_NOT_FOUND: "fiskaly kennt diese Kasse nicht.",
   E_TSS_NOT_FOUND: "fiskaly kennt diese TSE nicht.",
 };
 
-/** Hier ist die TSE selbst nicht betriebsfähig. Alles andere, was fiskaly ablehnt, liegt an unserer Anfrage oder am Zugang */
-const AUSFALL = new Set(["E_TSS_DISABLED", "E_TSS_DEFECTIVE", "E_CERTIFICATE_EXPIRED", "E_TX_LIMIT_REACHED"]);
+/**
+ * Hier ist die TSE selbst nicht betriebsfähig. Alles andere, was fiskaly ablehnt, liegt an unserer Anfrage oder am Zugang, oder
+ * es ist kein Ausfall: Ein Zertifikat läuft an einem Tag ab, der seit Jahren feststeht, und abgeschaltet hat die TSE jemand
+ */
+const AUSFALL = new Set(["E_TSS_DEFECTIVE", "E_TX_LIMIT_REACHED"]);
 
 const fehlerSchema = z.object({ code: z.string().catch(""), message: z.string().catch("") });
 
@@ -77,8 +81,9 @@ export async function rohAnfrage({ method = "GET", pfad, body, token, signal }: 
     tls: { rejectUnauthorized: true },
     signal,
   } as RequestInit).catch((cause: unknown) => {
-    if (signal.aborted) throw new TseError("fiskaly antwortet nicht.");
-    throw new TseError(`fiskaly ist nicht erreichbar: ${networkErrorText(cause)}`, { wiederholen: true, warten: 200 });
+    const proxy = ueberProxy(new URL(FISKALY_URL)) ? " Der Weg dorthin führt über den Proxy, der auf deinem Server eingestellt ist (HTTPS_PROXY)." : "";
+    if (signal.aborted) throw new TseError(`fiskaly antwortet nicht.${proxy}`);
+    throw new TseError(`fiskaly ist nicht erreichbar: ${networkErrorText(cause)}${proxy}`, { wiederholen: true, warten: 200 });
   });
   if (response.ok) return response;
   const { code, message } = fehlerSchema.catch({ code: "", message: "" }).parse(await response.json().catch(() => ({})));

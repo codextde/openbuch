@@ -152,10 +152,14 @@ CREATE TABLE openbuch_ladenkasse_tse_schritte (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   vorgang_id uuid NOT NULL REFERENCES openbuch_ladenkasse_vorgaenge (id),
   tse_id uuid NOT NULL REFERENCES openbuch_ladenkasse_tse (id),
+  -- Kennung der Transaktion bei der TSE. Die erste ist die des Vorgangs; ist sie dort verbraucht, bekommt er eine neue
+  kennung uuid NOT NULL,
   schritt text NOT NULL CHECK (schritt IN ('start', 'ende')),
   gelungen boolean NOT NULL,
   -- Die TSE lief, nahm aber die Anfrage nicht an (Zugang, PIN, Kennung): kein Ausfall, die Kasse verkauft so nicht
   abgelehnt boolean NOT NULL DEFAULT false CHECK (NOT (gelungen AND abgelehnt)),
+  -- Diese Transaktion endet nicht mehr mit unserer Signatur, etwa weil jemand sie bei fiskaly abgebrochen hat
+  verbraucht boolean NOT NULL DEFAULT false CHECK (NOT (gelungen AND verbraucht)),
   begonnen_am timestamptz NOT NULL,
   beendet_am timestamptz NOT NULL,
   transaktion bigint,
@@ -172,7 +176,8 @@ CREATE TABLE openbuch_ladenkasse_tse_schritte (
     WHEN schritt = 'start' THEN num_nulls(transaktion, zeit) = 0
     ELSE num_nulls(transaktion, zeit, startzeit, zaehler, signatur, vorgangsdaten) = 0 AND signatur <> '' END)
 );
-CREATE UNIQUE INDEX openbuch_ladenkasse_tse_schritte_einmal ON openbuch_ladenkasse_tse_schritte (vorgang_id, schritt) WHERE gelungen;
+CREATE UNIQUE INDEX openbuch_ladenkasse_tse_schritte_einmal ON openbuch_ladenkasse_tse_schritte (kennung, schritt) WHERE gelungen;
+CREATE UNIQUE INDEX openbuch_ladenkasse_tse_schritte_ende ON openbuch_ladenkasse_tse_schritte (vorgang_id) WHERE gelungen AND schritt = 'ende';
 CREATE INDEX openbuch_ladenkasse_tse_schritte_vorgang ON openbuch_ladenkasse_tse_schritte (vorgang_id);
 CREATE INDEX openbuch_ladenkasse_tse_schritte_tse ON openbuch_ladenkasse_tse_schritte (tse_id, zeit);
 -- Lücken in den Nummern der TSE und Zeiten, die zu weit auseinanderliegen (pruefung/tse-abgleich.ts)
@@ -183,7 +188,7 @@ CREATE TABLE openbuch_ladenkasse_positionen (
   id uuid PRIMARY KEY,
   vorgang_id uuid NOT NULL REFERENCES openbuch_ladenkasse_vorgaenge (id),
   zeile integer NOT NULL CHECK (zeile > 0),
-  gv_typ text NOT NULL CHECK (gv_typ IN ('Umsatz', 'Privateinlage', 'Privatentnahme', 'Geldtransit', 'DifferenzSollIst', 'Forderungsaufloesung')),
+  gv_typ text NOT NULL CHECK (gv_typ IN ('Umsatz', 'Privateinlage', 'Privatentnahme', 'Geldtransit', 'DifferenzSollIst', 'Forderungsaufloesung', 'Auszahlung')),
   gv_name text NOT NULL DEFAULT '',
   artikel_id uuid,
   artikelnummer text NOT NULL DEFAULT '',

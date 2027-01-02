@@ -47,6 +47,17 @@ export async function unbekannteVorgaenge(tseId: string): Promise<Nummernluecke[
     .filter(({ anzahl }) => anzahl > 0);
 }
 
+/** Transaktionen, die jemand mit dem Zugang zur TSE beendet hat, ehe OpenBuch es tat; signiert hat den Beleg eine neue */
+export const vonAussenBeendet = (kasseId: string, { von, bis }: { von: string; bis: string }) =>
+  db.execute<{ nummer: number; tag: string; transaktion: string | null; grund: string }>(sql`
+    select v.nummer, t.tag::text as tag, s.fehler as grund,
+      (select b.transaktion from openbuch_ladenkasse_tse_schritte b where b.kennung = s.kennung and b.schritt = 'start' and b.gelungen) as transaktion
+    from openbuch_ladenkasse_tse_schritte s
+      join openbuch_ladenkasse_vorgaenge v on v.id = s.vorgang_id
+      join openbuch_ladenkasse_tage t on t.id = v.tag_id
+    where s.verbraucht and s.abgelehnt and v.kasse_id = ${kasseId} and t.tag between ${von} and ${bis}
+    order by s.created_at`);
+
 /** Belege, bei denen die Uhr der TSE mehr als fünf Minuten neben der des Servers lag */
 export interface Uhrenabweichung {
   belege: number;

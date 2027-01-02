@@ -35,6 +35,8 @@ export interface TestEpson {
   selbsttestFaellig: () => void;
   /** Stört Aufrufe: `verschluckt` führt aus und antwortet nicht, `abgerissen` verliert dabei die Verbindung, sonst ein Fehlercode von Epson */
   stoere: (wahl: ((funktion: string) => string | undefined) | null) => void;
+  /** Die Antwort auf den letzten Vorgang gehört zu einem anderen */
+  vergissLetzte: () => void;
   schliesse: () => Promise<void>;
 }
 
@@ -299,6 +301,9 @@ export async function testEpson({
     },
     selbsttestFaellig: () => {
       lauf.geprueft = false;
+    },
+    vergissLetzte: () => {
+      for (const antwort of letzte.values()) Object.assign(antwort, { transactionNumber: 0 });
     },
     stoere: (wahl) => {
       stoerung.wahl = wahl;

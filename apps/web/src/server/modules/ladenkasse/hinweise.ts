@@ -7,13 +7,14 @@ import { offeneBuchungen } from "./ablauf/buchen.ts";
 import { offeneDifferenzen } from "./ablauf/differenz.ts";
 import { offenerAusfall } from "./ablauf/lesen.ts";
 import { meldepflichten } from "./mitteilung.ts";
+import { ohneBeleg, ohneBelegText } from "./pruefung/ohne-beleg.ts";
 import { ungesichert } from "./pruefung/sichern.ts";
 import { uhrenabweichung, unbekannteVorgaenge } from "./pruefung/tse-abgleich.ts";
 
 /* Worum sich der Inhaber kümmern muss. Ohne eingerichtete Kasse gibt es nichts davon */
 
 export interface Kassenhinweis {
-  art: "ausfall" | "zertifikat" | "offen" | "luecke" | "uhr" | "sicherung" | "buchung" | "differenz" | "mitteilung";
+  art: "ausfall" | "unsigniert" | "zertifikat" | "offen" | "luecke" | "uhr" | "sicherung" | "buchung" | "differenz" | "mitteilung";
   text: string;
   /** Tag, bis zu dem es erledigt sein soll */
   frist: string | null;
@@ -45,8 +46,9 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
     .from(ladenkasseTse)
     .innerJoin(ladenkassen, eq(ladenkassen.tseId, ladenkasseTse.id));
   if (tsen.length === 0) return [];
-  const [tage, offen, differenzen, pflichten, alt] = await Promise.all([
+  const [tage, unsigniert, offen, differenzen, pflichten, alt] = await Promise.all([
     langeOffen(jetzt),
+    ohneBeleg(jetzt),
     offeneBuchungen(),
     offeneDifferenzen(),
     meldepflichten(today(jetzt)),
@@ -70,6 +72,7 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
           ]
         : [],
     ),
+    ...unsigniert.map((v) => hinweis("unsigniert", `Kasse „${v.kasse}“, ${ohneBelegText(v)} Bis das gelingt, verkauft sie nichts.`)),
     ...tsen.flatMap(({ name, bis, umgebung }) =>
       umgebung === "echt" && bis && bis <= plusTage(jetzt, VORLAUF_ZERTIFIKAT)
         ? [

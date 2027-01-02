@@ -61,6 +61,7 @@ const ZIEL = {
   uhr: "/ladenkasse/finanzamt",
   zertifikat: "/ladenkasse/einrichten",
   ausfall: "/ladenkasse/einrichten",
+  unsigniert: "/ladenkasse/einrichten",
   differenz: "/kasse",
 } as const;
 const ZIEL_TEXT = { "/ladenkasse/finanzamt": "Angaben ansehen", "/ladenkasse/einrichten": "TSE ansehen", "/kasse": "Zum Kassenbuch" } as const;

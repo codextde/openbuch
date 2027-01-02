@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pruefeSignatur, tseSeriennummer } from "../signatur/pruefen.ts";
 import { testaussteller, testschluessel, testzertifikat } from "../test/signieren.ts";
 import { richteFiskalyEin, zufallszeichen } from "./fiskaly-einrichten.ts";
@@ -22,7 +22,10 @@ describe("fiskaly SIGN DE", () => {
     lauf.gemerkt = [];
     lauf.zurueck = fangeFiskalyAb(lauf.fiskaly);
   });
-  afterEach(() => lauf.zurueck());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    lauf.zurueck();
+  });
 
   const merke = (z: FiskalyZugang) => Promise.resolve(void lauf.gemerkt.push(z));
   async function bereit() {
@@ -98,18 +101,32 @@ describe("fiskaly SIGN DE", () => {
     expect(ende).toMatchObject({ transaktion: start.transaktion, zaehler: 2 });
     expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.size).toBe(1);
     // Andere Beträge zum selben Vorgang nimmt weder fiskaly noch die Kasse
-    await expect(tse.beende(v, start, { ...DATEN, daten: DATEN.daten.replace("7.05", "7.06") }, grenze())).rejects.toThrow("anderen Angaben");
+    await expect(tse.beende(v, start, { ...DATEN, daten: DATEN.daten.replace("7.05", "7.06") }, grenze())).rejects.toMatchObject({
+      message: "Diesen Vorgang hat jemand bei fiskaly beendet, nicht OpenBuch.",
+      verbraucht: true,
+    });
   });
 
   it.each([
     [{ art: "status", status: 429, warten: 3 } as const, { wiederholen: true, warten: 3000 }],
     [{ art: "status", status: 503 } as const, { wiederholen: true, warten: 500 }],
-    [{ art: "status", status: 423, code: "E_TSS_DISABLED" } as const, { wiederholen: false, message: "Die TSE ist bei fiskaly abgeschaltet." }],
-    [{ art: "status", status: 423, code: "E_CERTIFICATE_EXPIRED" } as const, { wiederholen: false, message: "Das Zertifikat der TSE ist abgelaufen." }],
+    [{ art: "status", status: 423, code: "E_TSS_DISABLED" } as const, { abgelehnt: true, message: expect.stringContaining("bei fiskaly abgeschaltet") }],
+    [
+      { art: "status", status: 423, code: "E_CERTIFICATE_EXPIRED" } as const,
+      { abgelehnt: true, message: expect.stringContaining("abgelaufen. Richte eine neue TSE ein") },
+    ],
+    [{ art: "status", status: 423, code: "E_TSS_DEFECTIVE" } as const, { abgelehnt: false, message: "Die TSE ist bei fiskaly als defekt gemeldet." }],
   ])("sagt, ob ein neuer Versuch lohnt: %o", async (stoerung, erwartet) => {
     const { tse } = await bereit();
     lauf.fiskaly.stoere((a) => (a.method === "PUT" ? stoerung : undefined));
     await expect(tse.starte(vorgang(), grenze())).rejects.toMatchObject(erwartet);
+  });
+
+  it("nennt einen Proxy auf dem Server, über den die Verbindung scheitert", async () => {
+    const { tse } = await bereit();
+    vi.stubEnv("HTTPS_PROXY", "http://127.0.0.1:9");
+    lauf.zurueck();
+    await expect(tse.starte(vorgang(), grenze())).rejects.toThrow("über den Proxy, der auf deinem Server eingestellt ist (HTTPS_PROXY)");
   });
 
   it("holt ein neues Token, wenn fiskaly das alte nicht mehr annimmt", async () => {

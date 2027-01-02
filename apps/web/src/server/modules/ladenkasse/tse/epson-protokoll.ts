@@ -4,7 +4,7 @@ import { BlockList, connect, isIPv6, type Socket } from "node:net";
 import { z } from "zod";
 import { jeFirma } from "../../../firmen/kontext.ts";
 import { inReihe } from "../ablauf/reihe.ts";
-import { TseError } from "./schnittstelle.ts";
+import { NEUE_TSE, TseError } from "./schnittstelle.ts";
 
 /*
  * Mit der TSE in einem Epson-Drucker oder EPS TSE Server sprechen: ePOS-Device XML über TCP, darin JSON (Epson, „TSE
@@ -52,16 +52,16 @@ async function adresse(host: string): Promise<string> {
 export class EpsonAbgelehntError extends TseError {
   readonly code: string;
   constructor(code: string) {
-    super(MELDUNG.find(([muster]) => muster.test(code))?.[1] ?? `Die TSE im Drucker lehnt ab (${code}).`, { abgelehnt: UNSERE_ANFRAGE.test(code) });
+    super(MELDUNG.find(([muster]) => muster.test(code))?.[1] ?? `Die TSE im Drucker lehnt ab (${code}).`, { abgelehnt: KEIN_AUSFALL.test(code) });
     this.code = code;
   }
 }
 
-/** PIN, Kennung oder Aufbau der Anfrage: Die TSE läuft, nur so nimmt sie nichts an */
-const UNSERE_ANFRAGE = /AUTHENTICATION_FAILED|PIN_BLOCKED|CLIENT_NOT_REGISTERED|UNAUTHENTICATED|NOT_AUTHORIZED|^JSON_ERROR/;
+/** PIN, Kennung oder Aufbau der Anfrage: Die TSE läuft, nur so nimmt sie nichts an. Abgelaufen und stillgelegt ist sie für immer */
+const KEIN_AUSFALL = /AUTHENTICATION_FAILED|PIN_BLOCKED|CLIENT_NOT_REGISTERED|UNAUTHENTICATED|NOT_AUTHORIZED|^JSON_ERROR|CERTIFICATE_EXPIRED|DECOMMISSIONED/;
 
 const MELDUNG: readonly (readonly [RegExp, string])[] = [
-  [/CERTIFICATE_EXPIRED/, "Das Zertifikat der TSE ist abgelaufen."],
+  [/CERTIFICATE_EXPIRED/, `Das Zertifikat der TSE ist abgelaufen. ${NEUE_TSE}`],
   [/PIN_BLOCKED/, "Die PIN der TSE ist nach falschen Eingaben gesperrt. Mit der PUK gibst du sie frei, mit dem Programm des Druckerherstellers."],
   [/AUTHENTICATION_FAILED/, "Die PIN der TSE stimmt nicht."],
   [/STORE_FULL|SIGNATURES_EXCEEDED/, "Der Speicher der TSE ist voll."],
@@ -69,7 +69,7 @@ const MELDUNG: readonly (readonly [RegExp, string])[] = [
   [/CLIENT_NOT_REGISTERED/, "Die TSE kennt diese Kasse nicht."],
   [/NO_STORAGE|NO_TSE|ERROR_IO$/, "Im Drucker steckt keine TSE."],
   [/CURRENTLY_EXPORTING|EXPORT_IN_PROGRESS/, "Die TSE gibt gerade ihre Aufzeichnungen aus."],
-  [/DECOMMISSIONED/, "Diese TSE ist stillgelegt."],
+  [/DECOMMISSIONED/, `Diese TSE ist stillgelegt. ${NEUE_TSE}`],
 ];
 
 const xml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

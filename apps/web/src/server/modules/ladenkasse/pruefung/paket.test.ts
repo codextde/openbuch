@@ -133,14 +133,14 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
   });
 
   it("nennt den Ausfall der TSE mit seinem Grund und lässt die Signatur leer", async () => {
-    l.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status: 423, code: "E_TSS_DISABLED" } : undefined));
+    l.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status: 423, code: "E_TSS_DEFECTIVE" } : undefined));
     const id = await erfasse(l, [{ artikelId: l.brot }]);
     await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
     l.fiskaly.stoere(null);
     await abschluss();
     const { tabelle } = await paket();
     expect(tabelle("transactions_tse")).toMatchObject([{ BON_ID: "1", TSE_TA_SIG: "", TSE_VORGANGSDATEN: "Beleg^0.00_4.20_0.00_0.00_0.00^4.20:Bar" }]);
-    expect(tabelle("transactions_tse")[0]!.TSE_TA_FEHLER).toBe("TSE ausgefallen: Die TSE ist bei fiskaly abgeschaltet.");
+    expect(tabelle("transactions_tse")[0]!.TSE_TA_FEHLER).toBe("TSE ausgefallen: Die TSE ist bei fiskaly als defekt gemeldet.");
   });
 
   it("sagt, dass der offene Tag fehlt, und verweigert einen leeren Zeitraum und mehr als ein Jahr", async () => {

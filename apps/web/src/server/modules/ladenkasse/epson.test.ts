@@ -123,6 +123,38 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     expect((await l.kasse.listeAusfaelle()).map((a) => a.ende !== null)).toEqual([true]);
   });
 
+  it("signiert neu, wenn jemand den begonnenen Vorgang am Drucker beendet hat", async () => {
+    await richteEin();
+    for (const nochEiner of [false, true]) {
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await expect.poll(() => e.epson.tse.offen.size).toBe(1);
+      e.epson.tse.offen.clear();
+      // Auch wenn die letzte Antwort der TSE inzwischen zu einem anderen Vorgang gehört
+      if (nochEiner) e.epson.vergissLetzte();
+      await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
+      await echterBeleg(l, id);
+    }
+    expect(await l.kasse.listeAusfaelle()).toEqual([]);
+    const { besonderheiten } = await l.kasse.bereiteExportVor(lea.id, { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" }, l.jetzt);
+    expect(besonderheiten.find(({ titel }) => titel.includes("außerhalb von OpenBuch beendet"))!.zeilen).toEqual([
+      expect.stringContaining("Beleg 1 vom 04.01.2027"),
+      expect.stringContaining("Diesen Vorgang hat jemand an der TSE beendet, nicht OpenBuch."),
+    ]);
+  });
+
+  it("nimmt eine neue PIN erst, wenn sie stimmt, obwohl die Kasse noch angemeldet ist", async () => {
+    await richteEin();
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    const neu = (timeAdminPin: string) => l.kasse.aendereTseZugang(lea.id, { id: e.tseId, neu: { ...geraet(), timeAdminPin } }, l.jetzt);
+    const { zeit } = e.epson.tse.pins!;
+    await expect(neu(zeit === "99999" ? "99998" : "99999")).rejects.toThrow("PIN der TSE stimmt nicht");
+    // Nach dem Einschalten meldet sich die Kasse mit der gespeicherten PIN an: Es ist noch die richtige
+    e.epson.neustart();
+    await verkaufe(l, [{ artikelId: l.kerze }]);
+    await neu(zeit);
+    await verkaufe(l, [{ artikelId: l.brot }]);
+  });
+
   it("prüft sich außerhalb eines Verkaufs selbst; fällt der Test doch hinein, geht der Verkauf als Ausfall weiter", async () => {
     await richteEin();
     await verkaufe(l, [{ artikelId: l.brot }]);

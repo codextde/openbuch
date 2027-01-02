@@ -13,7 +13,8 @@ import { ladenbuch } from "../../bank/index.ts";
 import type { KasseRow } from "../ablauf/lesen.ts";
 import { listeAusfaelle } from "../ausfaelle.ts";
 import { kartenOhneGeraet } from "./karte-ohne-geraet.ts";
-import { uhrenabweichung, unbekannteVorgaenge } from "./tse-abgleich.ts";
+import { ohneBeleg, ohneBelegText } from "./ohne-beleg.ts";
+import { uhrenabweichung, unbekannteVorgaenge, vonAussenBeendet } from "./tse-abgleich.ts";
 
 /*
  * Was ein Prüfer wissen muss und was die CSV-Dateien nicht sagen: offene Tage, Ausfälle, Lücken, Geld neben der Kasse.
@@ -100,11 +101,13 @@ async function testkassen(): Promise<string[]> {
 export async function besonderheiten(kasse: KasseRow, zeitraum: Zeitraum): Promise<Besonderheit[]> {
   const tsen = await tseDerTage(kasse, zeitraum);
   const tage = { kasseId: kasse.id, ...zeitraum };
-  const [offen, ausfaelle, uhren, luecken, pruefungen, karten, daneben, test] = await Promise.all([
+  const [offen, unsigniert, ausfaelle, uhren, luecken, beendet, pruefungen, karten, daneben, test] = await Promise.all([
     offeneTage(kasse.id, zeitraum),
+    ohneBeleg(new Date(), kasse.id),
     listeAusfaelle({ tseIds: tsen.map((tse) => tse.id), ...zeitraum }),
     Promise.all(tsen.map(async (tse) => ({ tse, abweichung: await uhrenabweichung(tse.id, tage) }))),
     Promise.all(tsen.map(async (tse) => ({ tse, luecken: await unbekannteVorgaenge(tse.id) }))),
+    vonAussenBeendet(kasse.id, zeitraum),
     pruefsignaturen(kasse.seriennummer),
     kartenOhneGeraet(and(eq(t.kasseId, kasse.id), between(t.tag, zeitraum.von, zeitraum.bis))),
     ladenbuch.nebenDerLadenkasse(zeitraum),
@@ -114,6 +117,10 @@ export async function besonderheiten(kasse: KasseRow, zeitraum: Zeitraum): Promi
   return [
     { titel: "Kasse außer Betrieb", zeilen: ende },
     { titel: "Offene Kassentage", zeilen: offen },
+    {
+      titel: "Vorgänge ohne Beleg",
+      zeilen: unsigniert.filter(({ tag }) => tag <= zeitraum.bis).map((v) => `${datumDeutsch(v.tag)}: ${ohneBelegText(v)}`),
+    },
     { titel: "Ausfälle der TSE", zeilen: ausfaelle.map(ausfallzeile) },
     {
       titel: "Vorgänge der TSE, die OpenBuch nicht kennt",
@@ -122,6 +129,13 @@ export async function besonderheiten(kasse: KasseRow, zeitraum: Zeitraum): Promi
           (l) =>
             `TSE „${tse.name}“: ${mal(l.anzahl, "Vorgang", "Vorgänge")} zwischen Nummer ${l.von} und ${l.bis}, ${zeit.format(l.davor)} bis ${zeit.format(l.danach)}. Was es war, steht in den Aufzeichnungen der TSE.`,
         ),
+      ),
+    },
+    {
+      titel: "Vorgänge der TSE, die jemand außerhalb von OpenBuch beendet hat",
+      zeilen: beendet.map(
+        ({ nummer, tag, transaktion, grund }) =>
+          `Beleg ${nummer} vom ${datumDeutsch(tag)}${transaktion === null ? "" : `, Vorgang ${transaktion} der TSE`}: ${grund} Danach hat OpenBuch einen neuen Vorgang begonnen.`,
       ),
     },
     {

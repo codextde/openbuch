@@ -27,6 +27,8 @@ export interface TseEnde extends TseStart {
   signatur: string;
   /** Der Datensatz, den die TSE signiert hat */
   vorgangsdaten: string;
+  /** Die TSE hielt den Vorgang schon für beendet, und das ist ihre gespeicherte Antwort: Ob sie zu uns gehört, zeigt erst die Signatur */
+  nachgeholt?: boolean;
 }
 
 /** Was die TSE signiert: die Art des Vorgangs und seine Daten (processType und processData, DSFinV-K 2.4, Anhang I) */
@@ -65,19 +67,27 @@ export interface TseVerbindung {
   stand(): Promise<TseStand>;
   /** Meldet eine weitere Kasse an */
   meldeKasseAn(kasse: { id: string; seriennummer: string }): Promise<void>;
+  /** Meldet die Kasse mit dem gespeicherten Zugang neu an. Eine TSE, die sie noch als angemeldet führt, fragt ihn sonst nicht */
+  pruefeZugang?(seriennummer: string): Promise<void>;
   /** Was die TSE zwischendurch braucht, damit es keinen Verkauf aufhält, etwa ihr täglicher Selbsttest */
   pflege?(seriennummer: string): Promise<void>;
 }
+
+/** Was bei einer TSE hilft, die nie wieder signiert */
+export const NEUE_TSE = "Richte eine neue TSE ein und wechsle die Kasse dorthin.";
 
 export interface TseFehlerart {
   /** Dieselbe Anfrage hat gleich noch einmal eine Chance, frühestens nach `warten` */
   wiederholen?: boolean;
   warten?: number;
   /**
-   * Die TSE läuft, sie lehnt nur unsere Anfrage ab: falscher Zugang, falsche PIN, falsche Kennung. Das ist kein Ausfall
-   * (AEAO zu § 146a, Nr. 1.14), die Kasse verkauft damit nicht.
+   * Die TSE läuft, sie lehnt nur unsere Anfrage ab: falscher Zugang, falsche PIN, falsche Kennung. Oder sie ist am Ende, und
+   * das war abzusehen: Zertifikat abgelaufen, abgeschaltet. Beides ist kein Ausfall (AEAO zu § 146a, Nr. 1.14), die Kasse
+   * verkauft damit nicht.
    */
   abgelehnt?: boolean;
+  /** Diese Transaktion endet nicht mehr mit unserer Signatur; eine neue mit einer neuen Kennung kann es */
+  verbraucht?: boolean;
 }
 
 /** Fehler im Umgang mit der TSE */
@@ -85,12 +95,17 @@ export class TseError extends UserError {
   readonly wiederholen: boolean;
   readonly warten: number;
   readonly abgelehnt: boolean;
-  constructor(message: string, { wiederholen = false, warten = 0, abgelehnt = false }: TseFehlerart = {}) {
+  readonly verbraucht: boolean;
+  constructor(message: string, { wiederholen = false, warten = 0, abgelehnt = false, verbraucht = false }: TseFehlerart = {}) {
     super(message);
     this.wiederholen = wiederholen;
     this.warten = warten;
     this.abgelehnt = abgelehnt;
+    this.verbraucht = verbraucht;
   }
 }
+
+/** Die TSE hat den Vorgang beendet, aber nicht mit dem, was OpenBuch geschickt hat */
+export const fremdesEnde = () => new TseError("Diesen Vorgang hat jemand an der TSE beendet, nicht OpenBuch.", { abgelehnt: true, verbraucht: true });
 
 export type Steuersummen = readonly Pick<KassenSteuerSumme, "steuer" | "brutto">[];

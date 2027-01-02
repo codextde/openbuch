@@ -77,6 +77,46 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
       await echterBeleg(l, id);
     });
 
+    it.each([
+      ["E_CERTIFICATE_EXPIRED", "Das Zertifikat der TSE ist abgelaufen"],
+      ["E_TSS_DISABLED", "bei fiskaly abgeschaltet"],
+    ])("auch nicht, wenn ihr Ende abzusehen war: %s", async (code, grund) => {
+      await verkaufe(l, [{ artikelId: l.brot }]);
+      const [alteTss] = [...l.fiskaly.tss.keys()];
+      l.fiskaly.stoere((a) => (nurTx(a.pfad) && a.pfad.includes(alteTss!) ? { art: "status", status: 423, code } : undefined));
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await expect(bar(id)).rejects.toThrow(grund);
+      await expect(bar(id)).rejects.toThrow("Nimm noch kein Geld an");
+      expect([await zahl("bons"), await zahl("ausfaelle")]).toEqual([1, 0]);
+      expect((await l.kasse.kassenHinweise(l.jetzt)).filter((h) => h.art === "unsigniert")).toMatchObject([
+        {
+          dringend: true,
+          text: expect.stringMatching(new RegExp(`Kasse „Tresen“, Beleg 2 lässt sich nicht signieren, kassiert ist er noch nicht: .*${grund}`)),
+        },
+      ]);
+      // Mit einer neuen TSE geht es weiter
+      const { id: tseId } = await neueTse();
+      await l.kasse.wechsleTse(lea.id, { id: l.kasseId, tseId }, l.jetzt);
+      await verkaufe(l, [{ artikelId: l.brot }]);
+    });
+
+    it("steht sofort in der Übersicht und im Paket, wenn sie erst das Ende ablehnt und das Geld schon da ist", async () => {
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await expect.poll(async () => (await beiFiskaly(l, id))?.state).toBe("ACTIVE");
+      l.fiskaly.stoere((a) => (a.state === "FINISHED" ? { art: "status", status: 403 } : undefined));
+      await expect(bar(id)).rejects.toThrow("Erfasst ist er, sein Beleg entsteht, sobald sie wieder annimmt");
+      const hinweise = async () => (await l.kasse.kassenHinweise(l.jetzt)).filter((h) => h.art === "unsigniert").map((h) => h.text);
+      const text = /Beleg 1 ist bezahlt \(4,20.€\) und noch nicht signiert: fiskaly lehnt ab \(403\)/;
+      expect(await hinweise()).toEqual([expect.stringMatching(text)]);
+      const zeitraum = { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" };
+      const abschnitt = async () =>
+        (await l.kasse.bereiteExportVor(lea.id, zeitraum, l.jetzt)).besonderheiten.find((b) => b.titel === "Vorgänge ohne Beleg")?.zeilen;
+      expect(await abschnitt()).toEqual([expect.stringMatching(text)]);
+      l.fiskaly.stoere(null);
+      await l.kasse.setzeFort(lea, l.kasseId, l.jetzt);
+      expect([await hinweise(), await abschnitt()]).toEqual([[], undefined]);
+    });
+
     it("hält beim Anlegen einer Kasse und beim Wechsel der TSE auf: Die alte bleibt dran", async () => {
       const davor = await verkaufe(l, [{ artikelId: l.brot }]);
       const epson = await testEpson({ beschreibung: "BSI-K-TR-0999-2026", aussteller: bekannteCa, zustand: "INITIALIZED" });
@@ -104,6 +144,78 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
       expect(await l.kasse.letzteAbschluesse(l.kasseId)).toMatchObject([{ zNummer: 1 }]);
       await verkaufe(l, [{ artikelId: l.brot }]);
       await epson.schliesse();
+    });
+  });
+
+  describe("eine Transaktion, die jemand bei fiskaly beendet, ehe die Kasse es tut", () => {
+    /** Ein eigener Aufruf mit dem Zugang des Inhabers, an OpenBuch vorbei */
+    const fremd = async (body: { state: string; schema?: object }, nur?: string) => {
+      for (const [tssId, tss] of l.fiskaly.tss)
+        for (const [id, tx] of tss.transaktionen)
+          if (tx.state === "ACTIVE" && (nur === undefined || id === nur)) {
+            const url = new URL(`https://kassensichv-middleware.fiskaly.com/api/v2/tss/${tssId}/tx/${id}?tx_revision=${tx.revision + 1}`);
+            const init = { method: "PUT", headers: { authorization: "Bearer token" }, body: JSON.stringify({ ...body, client_id: tx.kasse }) };
+            expect((await l.fiskaly.fetch(url, init)).status).toBe(200);
+          }
+    };
+    const raw = (daten: string) => ({ raw: { process_type: "Kassenbeleg-V1", process_data: Buffer.from(daten).toString("base64") } });
+    const laeuft = (n: number) => expect.poll(async () => (await l.sql`select 1 from openbuch_ladenkasse_tse_schritte where gelungen`).length).toBe(n);
+
+    it.each([
+      ["abgebrochen", { state: "CANCELLED" }],
+      ["beendet", { state: "FINISHED", schema: raw("Beleg^0.01_0.00_0.00_0.00_0.00^0.01:Bar") }],
+      ["geändert", { state: "ACTIVE" }],
+    ])("bekommt eine neue: %s, und der Verkauf ist trotzdem signiert", async (wort, body) => {
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await laeuft(1);
+      await fremd(body);
+      await bar(id);
+      await echterBeleg(l, id);
+      expect(await zahl("ausfaelle")).toBe(0);
+      await l.kasse.schliesseAb(lea, { kasseId: l.kasseId }, l.jetzt);
+      const { besonderheiten } = await l.kasse.bereiteExportVor(lea.id, { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" }, l.jetzt);
+      const zeilen = besonderheiten.find(({ titel }) => titel.includes("außerhalb von OpenBuch beendet"))!.zeilen;
+      expect(zeilen).toEqual([
+        expect.stringMatching(new RegExp(`^Beleg 1 vom 04\\.01\\.2027, Vorgang 2 der TSE: Diesen Vorgang hat jemand bei fiskaly ${wort}, nicht OpenBuch\\.`)),
+      ]);
+    });
+
+    it("fällt auch auf, wenn fiskaly nicht sagt, was es signiert hat", async () => {
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await laeuft(1);
+      await fremd({ state: "FINISHED", schema: raw("Beleg^0.01_0.00_0.00_0.00_0.00^0.01:Bar") });
+      const original = l.fiskaly.fetch;
+      l.fiskaly.fetch = async (url, init) => {
+        const antwort = await original(url, init);
+        if (init.method !== "GET" || !String(url).includes("/tx/")) return antwort;
+        const { schema: _, ...rest } = (await antwort.json()) as Record<string, unknown>;
+        return Response.json(rest);
+      };
+      await bar(id);
+      l.fiskaly.fetch = original;
+      await echterBeleg(l, id);
+      expect(await zahl("ausfaelle")).toBe(0);
+    });
+
+    it("bringt auch dem nichts, der jede neue gleich wieder abbricht: kein Beleg, kein Ausfall, und danach ist er signiert", async () => {
+      const id = await erfasse(l, [{ artikelId: l.brot }]);
+      await laeuft(1);
+      const original = l.fiskaly.fetch;
+      l.fiskaly.fetch = async (url, init) => {
+        if (init.method === "PUT" && String(init.body).includes("FINISHED")) {
+          l.fiskaly.fetch = original;
+          await fremd({ state: "CANCELLED" });
+          l.fiskaly.fetch = stoerer;
+        }
+        return original(url, init);
+      };
+      const stoerer = l.fiskaly.fetch;
+      await expect(bar(id)).rejects.toThrow("Diesen Vorgang hat jemand bei fiskaly abgebrochen, nicht OpenBuch. Erfasst ist er");
+      expect([await zahl("bons"), await zahl("ausfaelle")]).toEqual([0, 0]);
+      l.fiskaly.fetch = original;
+      await l.kasse.setzeFort(lea, l.kasseId, l.jetzt);
+      await echterBeleg(l, id);
+      expect(await zahl("ausfaelle")).toBe(0);
     });
   });
 
@@ -135,15 +247,15 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
     l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 503 } : undefined));
     await bar(await erfasse(l, [{ artikelId: l.brot }]));
     stelle(l, "2027-01-04", "11:00");
-    l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 423, code: "E_TSS_DISABLED" } : undefined));
+    l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 423, code: "E_TSS_DEFECTIVE" } : undefined));
     await bar(await erfasse(l, [{ artikelId: l.brot }]));
     const [ausfall] = await l.kasse.listeAusfaelle();
-    expect(ausfall!.gruende.map((g) => g.text)).toEqual([expect.stringContaining("überlastet"), "Die TSE ist bei fiskaly abgeschaltet."]);
+    expect(ausfall!.gruende.map((g) => g.text)).toEqual([expect.stringContaining("überlastet"), "Die TSE ist bei fiskaly als defekt gemeldet."]);
     expect(ausfall!.gruende[1]!.seit.getTime()).toBeGreaterThanOrEqual(l.jetzt.getTime());
     const { belege } = await l.kasse.listeBelege({ seite: 0 });
-    expect(belege.map((b) => b.ausfall)).toEqual(["Die TSE ist bei fiskaly abgeschaltet.", expect.stringContaining("überlastet")]);
+    expect(belege.map((b) => b.ausfall)).toEqual(["Die TSE ist bei fiskaly als defekt gemeldet.", expect.stringContaining("überlastet")]);
     const [{ kasse, tse }] = (await l.kasse.alleKassen()) as [Awaited<ReturnType<typeof l.kasse.alleKassen>>[number]];
-    expect((await l.kasse.kassenStand(kasse, tse.umgebung, l.jetzt)).ausfall?.grund).toBe("Die TSE ist bei fiskaly abgeschaltet.");
+    expect((await l.kasse.kassenStand(kasse, tse.umgebung, l.jetzt)).ausfall?.grund).toBe("Die TSE ist bei fiskaly als defekt gemeldet.");
   });
 
   describe("neuer Zugang zur TSE", () => {

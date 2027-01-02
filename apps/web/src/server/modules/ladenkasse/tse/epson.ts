@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EpsonAbgelehntError, type EpsonAufruf, type EpsonGeraet, epsonHash, mitEpson } from "./epson-protokoll.ts";
-import { type TseEnde, TseError, type TseExport, type TseStand, type TseStart, type TseVerbindung } from "./schnittstelle.ts";
+import { fremdesEnde, type TseEnde, TseError, type TseExport, type TseStand, type TseStart, type TseVerbindung } from "./schnittstelle.ts";
 import { zertifikatBis } from "./zertifikat.ts";
 
 /*
@@ -199,18 +199,22 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
           processType: art,
           additionalData: "",
         };
+        // let: Die gespeicherte Antwort ersetzt die, die beim vorigen Versuch verloren ging
+        let nachgeholt = false;
         const antwort = await alsKasse(rufe, seriennummer, "FinishTransaction", input).catch(async (error: unknown) => {
           if (!BEENDET.test(code(error))) throw error;
-          // Der vorige Versuch kam an, nur seine Antwort nicht
+          nachgeholt = true;
           const letzte = await rufe("GetLastTransactionResponse", { clientId: seriennummer });
-          if (lese(startSchema, letzte).transactionNumber !== transaktion) throw error;
+          if (lese(startSchema, letzte).transactionNumber !== transaktion) throw fremdesEnde();
           return letzte;
         });
         const { logTime, signatureCounter, signature } = lese(logSchema, antwort);
-        return { transaktion, zeit: logTime, startzeit, zaehler: signatureCounter, signatur: signature, vorgangsdaten: daten, antwort };
+        return { transaktion, zeit: logTime, startzeit, zaehler: signatureCounter, signatur: signature, vorgangsdaten: daten, nachgeholt, antwort };
       }),
 
     pflege: pruefe,
+
+    pruefeZugang: (seriennummer) => mitEpson(geraet, AbortSignal.timeout(20_000), (rufe) => meldeAn(rufe, seriennummer, zugang.timeAdminPin, zeitgeber)),
 
     async exportiere(ab): Promise<TseExport | null> {
       const gibtAus = (rufe: EpsonAufruf) =>

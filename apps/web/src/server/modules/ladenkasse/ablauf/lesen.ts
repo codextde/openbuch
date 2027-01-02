@@ -97,15 +97,6 @@ export async function allePositionen(vorgangId: string, q: Db | Tx = db): Promis
 
 export const geltendePositionen = async (vorgangId: string, q: Db | Tx = db) => (await allePositionen(vorgangId, q)).filter((p) => p.gestrichenAm === null);
 
-export async function gelungenerSchritt(vorgangId: string, schritt: SchrittRow["schritt"], q: Db | Tx = db): Promise<SchrittRow | undefined> {
-  const s = ladenkasseTseSchritte;
-  const [row] = await q
-    .select()
-    .from(s)
-    .where(and(eq(s.vorgangId, vorgangId), eq(s.schritt, schritt), eq(s.gelungen, true)));
-  return row;
-}
-
 /** Der Ausfall, der gerade andauert, mit dem Grund, den die TSE zuletzt genannt hat */
 export async function offenerAusfall(tseId: string, q: Db | Tx = db): Promise<typeof ladenkasseAusfaelle.$inferSelect | undefined> {
   const s = ladenkasseTseSchritte;

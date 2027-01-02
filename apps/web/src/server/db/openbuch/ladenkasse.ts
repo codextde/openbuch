@@ -155,10 +155,14 @@ export const ladenkasseTseSchritte = pgTable("openbuch_ladenkasse_tse_schritte",
   tseId: uuid("tse_id")
     .notNull()
     .references(() => ladenkasseTse.id),
+  /** Kennung der Transaktion bei der TSE; ist eine dort verbraucht, bekommt der Vorgang eine neue */
+  kennung: uuid("kennung").notNull(),
   schritt: text("schritt", { enum: ["start", "ende"] }).notNull(),
   gelungen: boolean("gelungen").notNull(),
   /** Die TSE lief, nahm aber die Anfrage nicht an: kein Ausfall */
   abgelehnt: boolean("abgelehnt").notNull().default(false),
+  /** Diese Transaktion endet nicht mehr mit unserer Signatur */
+  verbraucht: boolean("verbraucht").notNull().default(false),
   begonnenAm: zeit("begonnen_am").notNull(),
   beendetAm: zeit("beendet_am").notNull(),
   transaktion: zahl("transaktion"),
@@ -173,7 +177,7 @@ export const ladenkasseTseSchritte = pgTable("openbuch_ladenkasse_tse_schritte",
   createdAt: angelegt(),
 });
 
-export const GV_TYPEN = ["Umsatz", "Privateinlage", "Privatentnahme", "Geldtransit", "DifferenzSollIst", "Forderungsaufloesung"] as const;
+export const GV_TYPEN = ["Umsatz", "Privateinlage", "Privatentnahme", "Geldtransit", "DifferenzSollIst", "Forderungsaufloesung", "Auszahlung"] as const;
 export type GvTyp = (typeof GV_TYPEN)[number];
 
 export const ladenkassePositionen = pgTable("openbuch_ladenkasse_positionen", {
