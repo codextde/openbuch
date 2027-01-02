@@ -95,7 +95,7 @@ test("Pleo: Frage zur Richtung beantworten, die falsche Antwort mit einem Klick 
   expect(await axeVerstoesse(page)).toEqual([]);
   await antwort.getByRole("button", { name: "Alles umdrehen" }).click();
   await expect(page.getByText(/2 Umsätze umgedreht/)).toBeVisible();
-  await expect(page.getByText(/-23,80\s€/).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Schreibwaren Lindner.*[-−]23,80\s€/ })).toBeVisible();
 
   await gehe(page, "/belege");
   await page

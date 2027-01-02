@@ -1,14 +1,15 @@
 import { BelegdateiZuGross } from "@haben/import";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
-import { anbieterBelege, geltenderUmsatzSql } from "../../../db/openbuch/karten.ts";
+import { belegUmsatz } from "../../../db/openbuch/bankabgleich.ts";
+import { anbieterBelege, geltenderUmsatzSql, kartenGedreht } from "../../../db/openbuch/karten.ts";
 import { UserError } from "../../../errors.ts";
 import { fehlertext } from "../../../fehlertext.ts";
 import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
 import type { UploadOptions } from "../beleg-anlegen.ts";
 import { uploadDocument } from "../documents.ts";
-import { ladeBelegZumUmsatz } from "../umsatz-beleg.ts";
+import { fuelleAusUmsatz, ladeBelegZumUmsatz } from "../umsatz-beleg.ts";
 import { merkeEigenbeleg } from "./eigenbeleg-steuer.ts";
 import { VoruebergehenderFehler } from "./voruebergehend.ts";
 
@@ -85,6 +86,25 @@ export const vergissAusgelassene = (actor: string, anbieter: string, hinweis: st
   withActor(actor, (tx) =>
     tx.delete(anbieterBelege).where(and(eq(anbieterBelege.anbieter, anbieter), isNull(anbieterBelege.documentId), eq(anbieterBelege.hinweis, hinweis))),
   );
+
+/** Ein Beleg zu einem Umsatz, der erst nach einer geänderten Antwort eine Ausgabe ist, bekommt dessen Angaben wie jeder andere beim Holen */
+export async function ergaenzeGedrehte(actor: string, anbieter: string): Promise<void> {
+  const [b, d, t] = [anbieterBelege, schema.documents, schema.bankTransactions];
+  const leere = await db
+    .selectDistinct({ documentId: d.id, umsatzId: t.id })
+    .from(b)
+    .innerJoin(d, eq(d.id, b.documentId))
+    .innerJoin(belegUmsatz, eq(belegUmsatz.documentId, d.id))
+    .innerJoin(kartenGedreht, eq(kartenGedreht.transactionId, belegUmsatz.transactionId))
+    .innerJoin(t, eq(t.id, belegUmsatz.transactionId))
+    .where(
+      and(
+        ...[eq(b.anbieter, anbieter), eq(d.status, "neu"), eq(d.extractionStatus, "keine"), isNull(d.extractedBy)],
+        ...[eq(d.supplierName, ""), isNull(d.documentDate), lt(t.amount, 0)],
+      ),
+    );
+  for (const { documentId, umsatzId } of leere) if (await nochOffen(umsatzId)) await fuelleAusUmsatz(actor, documentId, umsatzId);
+}
 
 /** Hält fest, warum eine Datei kein Beleg wird; der nächste Abruf fragt nicht mehr nach ihr */
 export const merkeOhneBeleg = (actor: string, anbieter: string, datei: Datei, hinweis: string) => merke(actor, anbieter, datei, null, hinweis);

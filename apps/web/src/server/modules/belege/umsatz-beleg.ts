@@ -100,6 +100,14 @@ async function felderAusUmsatz(umsatz: Umsatz): Promise<DocumentInput> {
   };
 }
 
+/** Füllt einen Beleg, den niemand ausliest, aus seinem Umsatz vor */
+export async function fuelleAusUmsatz(actor: string, documentId: string, transactionId: string): Promise<void> {
+  const umsatz = await ladeUmsatz(transactionId);
+  if (umsatz.currency !== "EUR") return;
+  const felder = await felderAusUmsatz(umsatz);
+  await withActor(actor, (tx) => updateDocumentIn(tx, documentId, felder));
+}
+
 export interface BelegZumUmsatz {
   id: string;
   /** Dieselbe Datei lag schon da; der Umsatz zeigt dann auf jenen Beleg */

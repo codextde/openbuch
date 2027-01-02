@@ -7,7 +7,15 @@ import { inBloecken } from "../../db/in-bloecken.ts";
 import { db } from "../../db/index.ts";
 import { kartenBuchungen } from "../../db/openbuch/karten.ts";
 import { fehlertext } from "../../fehlertext.ts";
-import { bekannteDateien, type BuchungsUmsatz, holeAnbieterBeleg, merkeOhneBeleg, umsatzZurBuchung, vergissAusgelassene } from "../belege/index.ts";
+import {
+  bekannteDateien,
+  ergaenzeGedrehte,
+  type BuchungsUmsatz,
+  holeAnbieterBeleg,
+  merkeOhneBeleg,
+  umsatzZurBuchung,
+  vergissAusgelassene,
+} from "../belege/index.ts";
 import { dieBuchungen, merkeKonto } from "./karten-stand.ts";
 
 /*
@@ -24,9 +32,12 @@ const WARTEN_TAGE = 90;
 const NACHLAUF_TAGE = 2;
 /** Ein Beleg liegt oft Wochen vor dem Tag, an dem Pleo die Zahlung abschließt. So weit vor dem ersten Tag beginnt die Suche */
 const VORLAUF_TAGE = 90;
-/** So antwortet die Schnittstelle selbst: Dann scheitert auch jede weitere Datei dieses Abrufs */
-const ALLE_BETROFFEN = [0, 401, 403, 429];
-const schnittstelleAus = (error: unknown) => error instanceof PspApiError && !(error instanceof BelegdateiFehler) && ALLE_BETROFFEN.includes(error.status);
+/** Zugang abgelehnt oder zu viele Anfragen: Dann scheitert auch jede weitere Datei dieses Abrufs */
+const ALLE_BETROFFEN = [401, 429];
+/** So oft darf die Schnittstelle bei einer Datei gar nicht antworten, bis der Abruf die übrigen dem nächsten lässt */
+const OHNE_ANTWORT = 3;
+/** So viele gescheiterte Dateien nennt der Abruf einzeln */
+const EINZELN = 3;
 
 const vorTagen = (now: Date, tage: number) => new Date(now.getTime() - tage * TAG_MS);
 
@@ -134,10 +145,12 @@ export async function holePleoBelege(
 ): Promise<string[]> {
   const quelle = { anbieter: "pleo", konto: firma };
   const meldungen: string[] = [];
-  const gezaehlt = { neu: 0 };
+  const gescheitert: string[] = [];
+  const gezaehlt = { neu: 0, ohneAntwort: 0 };
   /** Was wartet oder scheiterte: Dort fragt der nächste Abruf wieder nach */
   const offenAb: string[] = [];
   try {
+    await ergaenzeGedrehte(actor, "pleo");
     // Am Anfang und wenn der erste Tag zurückging, zählt auch, was bisher davor lag
     if (!bisher) await vergissAusgelassene(actor, "pleo", DAVOR);
     const seit = (bisher ? vorTagen(bisher, 1) : new Date(Date.parse(start) - VORLAUF_TAGE * TAG_MS)).toISOString();
@@ -166,18 +179,25 @@ export async function holePleoBelege(
         else if (ergebnis === "neu") gezaehlt.neu++;
         else if (typeof ergebnis === "object") meldungen.push(`${vom(beleg)} nicht übernommen: ${ergebnis.hinweis}`);
       } catch (error) {
-        if (schnittstelleAus(error)) throw error;
+        const status = error instanceof PspApiError && !(error instanceof BelegdateiFehler) ? error.status : null;
+        if (status === 0) gezaehlt.ohneAntwort++;
+        if (ALLE_BETROFFEN.includes(status ?? 0) || gezaehlt.ohneAntwort === OHNE_ANTWORT) throw error;
         offenAb.push(beleg.createdAt);
-        meldungen.push(`${vom(beleg)} noch nicht geholt, der nächste Abruf versucht es wieder: ${fehlertext(error)}`);
+        gescheitert.push(`${vom(beleg)} noch nicht geholt, der nächste Abruf versucht es wieder: ${fehlertext(error)}`);
       }
     }
     if (rest.length > 0) meldungen.push(`${rest.length} weitere Belege holt der nächste Abruf.`);
   } catch (error) {
-    return [...zaehltext(gezaehlt.neu), ...meldungen, `Belege noch nicht geholt: ${fehlertext(error)}`];
+    return [...zaehltext(gezaehlt.neu), ...meldungen, ...einzeln(gescheitert), `Belege noch nicht geholt: ${fehlertext(error)}`];
   }
   const belegeBis = new Date(Math.min(now.getTime(), ...offenAb.map((t) => Date.parse(t))));
   await withActor(actor, (tx) => merkeKonto(tx, quelle, { belegeBis }));
-  return [...zaehltext(gezaehlt.neu), ...meldungen];
+  return [...zaehltext(gezaehlt.neu), ...meldungen, ...einzeln(gescheitert)];
 }
+
+const einzeln = (gescheitert: readonly string[]) => [
+  ...gescheitert.slice(0, EINZELN),
+  ...(gescheitert.length > EINZELN ? [`${gescheitert.length - EINZELN} weitere Belege versucht der nächste Abruf ebenfalls wieder.`] : []),
+];
 
 const zaehltext = (neu: number) => (neu === 0 ? [] : [`${neu} ${neu === 1 ? "neuer Beleg" : "neue Belege"} unter „Zu prüfen“.`]);

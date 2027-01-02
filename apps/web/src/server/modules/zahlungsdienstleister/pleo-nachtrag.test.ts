@@ -119,6 +119,7 @@ describe.skipIf(!testDatabaseUrl)("Nachträge bei Pleo (Postgres)", () => {
 
   it.each([
     ["403", "Datei"],
+    ["Schnittstelle", "Missing scope"],
     ["http", "sichere Adresse"],
   ])(
     "holt die übrigen Belege, wenn eine Datei scheitert (%s), und versucht sie beim nächsten Mal wieder",
@@ -131,7 +132,9 @@ describe.skipIf(!testDatabaseUrl)("Nachträge bei Pleo (Postgres)", () => {
       let gesperrt = true;
       holen = (async (adresse: string, init?: RequestInit) => {
         if (gesperrt && art === "403" && adresse.includes("/dateien/r1")) return new Response("<Error><Code>AccessDenied</Code></Error>", { status: 403 });
-        const antwort = await pleoAntwort(pleo, new Request(adresse, init));
+        if (gesperrt && art === "Schnittstelle" && adresse.includes("/receipts/r1"))
+        return Response.json({ error: { type: "FORBIDDEN", message: "Missing scope" } }, { status: 403 });
+      const antwort = await pleoAntwort(pleo, new Request(adresse, init));
         if (gesperrt && art === "http" && adresse.includes("/receipts/r1"))
           return new Response((await antwort.text()).replace('"url":"https:', '"url":"http:'), antwort);
         return antwort;
@@ -157,6 +160,24 @@ describe.skipIf(!testDatabaseUrl)("Nachträge bei Pleo (Postgres)", () => {
     pleo.guthaben -= 1_000;
     expect(await k.abrufen()).toMatchObject({ error: null, added: 1 });
     expect([await k.karte(), await belege()]).toMatchObject([{ frage: null, antworten: { lesart: null } }, { r1: "b1" }]);
+  }, 120_000);
+
+  it("hängt den Beleg nach dem Umdrehen an die Ausgabe und füllt ihn aus ihr vor", async () => {
+    pleo = pleoAttrappe({ guthaben: 100_000, buchungen: [kauf("b1", -1_000, 4)], belege: [beleg(1, "b1", 4)] });
+    await verbinden(6);
+    await k.abrufen();
+    await psp.bestaetigeRichtung(ACTOR, "pleo", PLEO_FIRMA, "plus");
+    await k.abrufen();
+    // Als Eingang gelesen, gibt es keine Ausgabe zu belegen
+    expect(await belege()).toEqual({ r1: null });
+    await psp.bestaetigeRichtung(ACTOR, "pleo", PLEO_FIRMA, "minus");
+    await k.abrufen();
+    expect(await belege()).toEqual({ r1: "b1" });
+    const felder = async () => (await sql`select supplier_name as name, document_date::text as tag, gross::int as brutto, updated_at from documents`)[0]!;
+    const gefuellt = await felder();
+    expect(gefuellt).toMatchObject({ name: "Shop b1", tag: tagVor(4), brutto: 1_000 });
+    await k.abrufen();
+    expect(await felder()).toEqual(gefuellt);
   }, 120_000);
 
   it("lässt dieselbe Datei beim ersten Kauf und nennt es beim zweiten", async () => {

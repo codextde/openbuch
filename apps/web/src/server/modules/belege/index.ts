@@ -226,6 +226,7 @@ export { bucheKassenausgabe, kassenausgabeSchema } from "./kassenausgabe.ts";
 export {
   type AnbieterBeleg,
   bekannteDateien,
+  ergaenzeGedrehte,
   type BuchungsUmsatz,
   holeAnbieterBeleg,
   merkeOhneBeleg,
