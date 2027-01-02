@@ -28,7 +28,10 @@ export const inAppOeffnen = (adresse: string): string => `de.codext.openbuch://v
 export const GERAET_MAX = 60;
 
 /** Leer, solange es die App dort nicht gibt: Dann nennt keine Seite einen Store */
-export const STORE_LINKS: Readonly<Record<"ios" | "android", string>> = { ios: "", android: "" };
+export const STORE_LINKS: Readonly<Record<"ios" | "android", string>> = {
+  ios: "",
+  android: "https://play.google.com/store/apps/details?id=de.codext.openbuch",
+};
 export const appErhaeltlich = (links: Readonly<Record<"ios" | "android", string>> = STORE_LINKS): boolean => Object.values(links).some(Boolean);
 
 /** Ob die Seite in der Web-Ansicht der App läuft. Nur für die Oberfläche: Was eine Anfrage darf, entscheidet ihre Sitzung */

@@ -15,9 +15,10 @@ describe("OpenBuch-App: was Server und App gemeinsam festlegen", () => {
     for (const leer of ["", "  \n", undefined, 7]) expect(geraetAus(leer)).toBe("Handy");
   });
 
-  it("nennt keinen Store, solange es die App dort nicht gibt", () => {
-    expect(Object.values(STORE_LINKS)).toEqual(["", ""]);
-    expect([appErhaeltlich(), appErhaeltlich({ ios: "", android: "https://play.google.com/store/apps/details?id=x" })]).toEqual([false, true]);
+  it("nennt nur die Stores, in denen es die App gibt", () => {
+    expect(new URL(STORE_LINKS.android).searchParams.get("id")).toBe("de.codext.openbuch");
+    expect(STORE_LINKS.ios).toBe("");
+    expect([appErhaeltlich(), appErhaeltlich({ ios: "", android: "" })]).toEqual([true, false]);
   });
 
   it("die Adresse für die App kommt dort unverändert an", () => {
