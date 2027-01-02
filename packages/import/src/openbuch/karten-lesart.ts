@@ -118,7 +118,8 @@ export function entscheideKarten({ erste, offene, neue, unterschied }: KartenAbs
     if (buchungen.length === 0 || passend.length === 0 || buchungen.some((b) => betraege.has(b.id))) return [];
     const [lesart, ...weitere] = lesarten.filter((l) => passend.includes(l));
     lerne(buchungen, passend);
-    if (!lesart) return buchungen.some((b) => b.richtung !== 0) ? passend : [];
+    // Ohne jedes Minus sieht eine Erstattung aus wie ein Kauf und widerspricht der Art nicht
+    if (!lesart) return buchungen.some((b) => b.richtung !== 0) && (lage.vorzeichen || !lesarten.includes("art")) ? passend : [];
     if (weitere.every((l) => buchungen.every((b) => wirkung(b, l) === wirkung(b, lesart)))) for (const b of buchungen) betraege.set(b.id, wirkung(b, lesart)!);
     return [];
   };

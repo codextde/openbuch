@@ -63,6 +63,9 @@ describe("Lesart aus dem Guthaben", () => {
       lesarten: ["plus"],
       betraege: { a: 500, b: -300 },
     });
+    // Ohne Vorzeichen sind zwei Erstattungen nacheinander kein Widerspruch
+    const erstattungen = { offene: [kauf("a", 500)], neue: [kauf("b", 300)], unterschied: { offene: 500, alle: 800 } };
+    expect(entscheide(erstattungen, { lesarten: ["art"], vorzeichen: false })).toEqual({ lesarten: ["art"], betraege: {} });
     // Eine Art, die der Anbieter nicht beschreibt, sagt nichts über die übrigen
     expect(neu([unbekannt("x", -300)], 300, minus)).toEqual({ lesarten: ["minus"], betraege: {} });
     expect(neu([unbekannt("x", -300)], 300)).toEqual({ lesarten: LESARTEN, betraege: { x: 300 } });

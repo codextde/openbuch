@@ -9,18 +9,32 @@ import { attrappenEinhaengen, firmaAnlegen, GEHT_AUF, pleoWelt, vor } from "./te
  * Abruf muss gelten: Was OpenBuch vom Guthaben trennt, steht als Differenz da oder wartet sichtbar. Am Ende stehen beide gleich.
  */
 
-const VERLAEUFE = Number(process.env.KARTEN_VERLAEUFE ?? 24);
+const VERLAEUFE = Number(process.env.KARTEN_VERLAEUFE ?? 28);
 const AB = Number(process.env.KARTEN_AB ?? 0);
 
 /** Was ein Anbieter und ein Mensch in einem Verlauf tun dürfen */
-const SPIELARTEN = [
+interface Spielart {
+  arten?: true;
+  fremd?: true;
+  start?: true;
+  spaet?: true;
+  falsch?: true;
+  /** Guthaben und Buchung kommen nicht mit demselben Abruf */
+  versetzt?: true;
+  /** Das Guthaben ändert sich ohne Buchung */
+  verschwiegen?: true;
+  /** Entscheidet nicht nach jedem Abruf */
+  traege?: true;
+}
+const SPIELARTEN: readonly Spielart[] = [
   {},
   { arten: true },
   { arten: true, fremd: true, start: true },
   { arten: true, start: true, spaet: true },
   { arten: true, falsch: true, spaet: true },
   { arten: true, fremd: true, falsch: true, start: true, versetzt: true, verschwiegen: true },
-] as const satisfies readonly Partial<Record<"arten" | "fremd" | "start" | "spaet" | "falsch" | "versetzt" | "verschwiegen", true>>[];
+  { arten: true, falsch: true, traege: true, versetzt: true },
+];
 
 const ARTEN: Record<string, [family: string, subFamily: string | null, richtung: 1 | -1]> = {
   ...{ kauf: ["CARD_PURCHASE", "ONLINE", -1], erstattung: ["CARD_PURCHASE", "ONLINE", 1] },
@@ -64,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("Zufällige Verläufe mit Firmenkarten (Postgr
 
   async function verlauf(lauf: number): Promise<void> {
     const { zahl, wahl } = zufall(lauf);
-    const darf: Partial<Record<"arten" | "fremd" | "start" | "spaet" | "falsch" | "versetzt" | "verschwiegen", true>> = SPIELARTEN[lauf % SPIELARTEN.length]!;
+    const darf = SPIELARTEN[lauf % SPIELARTEN.length]!;
     const protokoll: string[] = [`Verlauf ${lauf}: ${Object.keys(darf).join(", ")}`];
     // let: laufende Nummer der Buchungen
     let nummer = 0;
@@ -174,7 +188,7 @@ describe.skipIf(!testDatabaseUrl)("Zufällige Verläufe mit Firmenkarten (Postgr
       const tat = wahl(["neu", "neu", ...Object.keys(TATEN).filter((t) => t === "neu" || darf[t as keyof typeof darf])]);
       await TATEN[tat]!();
       await abrufen();
-      await entscheide(false);
+      if (!darf.traege || zahl() < 0.4) await entscheide(false);
     }
     await berichtige();
     await entscheide(true);

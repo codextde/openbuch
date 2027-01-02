@@ -2,8 +2,7 @@ import { formatEuro } from "@haben/core";
 import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import type { KartenAngabe } from "../../server/modules/zahlungsdienstleister/index.ts";
-import { ANDERSHERUM, benannt, ersteWahl, gewaehlterBetrag, nebenzeile, type Richtung, type Stand, standDer, type Wahl } from "./texte.ts";
+import { ANDERSHERUM, benannt, ersteWahl, gewaehlterBetrag, type KartenAngabe, nebenzeile, type Richtung, type Stand, standDer, type Wahl } from "./texte.ts";
 
 const ZUERST = 6;
 const RICHTUNGEN: { value: Richtung; label: string; name: string }[] = [

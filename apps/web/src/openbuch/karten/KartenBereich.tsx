@@ -5,11 +5,11 @@ import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import type { PspVerbindung } from "../../components/ZahlungsdienstleisterFormular.tsx";
 import { formatDate } from "../../lib/format.ts";
-import type { AbrufErgebnis, KartenAngabe } from "../../server/modules/zahlungsdienstleister/index.ts";
+import type { AbrufErgebnis } from "../../server/modules/zahlungsdienstleister/index.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
 import { KartenDifferenz } from "./KartenDifferenz.tsx";
 import { KartenEntscheidung } from "./KartenEntscheidung.tsx";
-import { benannt, gruppenText, type Karte, summenText } from "./texte.ts";
+import { benannt, gruppenText, type Karte, type KartenAngabe, summenText } from "./texte.ts";
 import { type KartenAntworten, useKartenAntwort } from "./use-karten-antwort.ts";
 
 /* Firmenkarten: was wartet und warum, was anders im Konto steht und ob das Konto auf das Guthaben des Anbieters kommt */

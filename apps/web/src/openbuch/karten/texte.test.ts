@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { KartenAngabe, KartenGruppe } from "../../server/modules/zahlungsdienstleister/index.ts";
-import { ersteWahl, gewaehlterBetrag, gruppenText, guthabenText, standDer, summenText, type Wahl } from "./texte.ts";
+import { ersteWahl, gewaehlterBetrag, gruppenText, guthabenText, type KartenAngabe, type KartenGruppe, standDer, summenText, type Wahl } from "./texte.ts";
 
 const glatt = (text: string) => text.replaceAll("\u00a0", " ");
 const zeile = (id: string, genannt: number | null, vorschlag: number | null, teile: Partial<KartenAngabe> = {}): KartenAngabe => ({

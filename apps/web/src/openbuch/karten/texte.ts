@@ -1,9 +1,12 @@
 import { type Cents, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import type { PspVerbindung } from "../../components/ZahlungsdienstleisterFormular.tsx";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
-import type { KartenAngabe, KartenEntscheidung, KartenGruppe } from "../../server/modules/zahlungsdienstleister/index.ts";
+import type { KartenEntscheidung } from "../../server/modules/zahlungsdienstleister/index.ts";
 
 export type Karte = NonNullable<PspVerbindung["karte"]>;
+/** Buchungen, über die zusammen entschieden wird */
+export type KartenGruppe = Karte["wartend"][number];
+export type KartenAngabe = KartenGruppe["zeilen"][number];
 export type Richtung = "raus" | "rein" | "aus" | "offen";
 
 /** Was jemand zu einer Buchung gewählt hat, der Betrag als Text im Feld */
