@@ -7,16 +7,17 @@ import type { decideDatev } from "../../server/functions/datev-verbindung.ts";
 export type Entscheidung = Parameters<typeof decideDatev>[0]["data"]["was"];
 
 type Antwort = Exclude<Entscheidung, "nachsehen">;
-const ANTWORTEN = {
-  ungewiss: [
-    { value: "angekommen", label: "Ja, alle Buchungen sind da" },
-    { value: "nicht_angekommen", label: "Nein, dort steht keine davon" },
-  ],
-  doppelt: [
-    { value: "geloescht", label: "Dieser ist gelöscht, der andere ist noch da" },
-    { value: "anderer_geloescht", label: "Der andere ist gelöscht, dieser ist noch da" },
-  ],
-} satisfies Record<string, { value: Antwort; label: string }[]>;
+/** Zwei Stapel heißen gleich: Welcher gemeint ist, sagt nur die Zeit */
+const antworten = (doppelt: boolean, wann: string): { value: Antwort; label: string }[] =>
+  doppelt
+    ? [
+        { value: "geloescht", label: `Der vom ${wann} ist gelöscht, der andere ist noch da` },
+        { value: "anderer_geloescht", label: `Der vom ${wann} ist noch da, der andere ist gelöscht` },
+      ]
+    : [
+        { value: "angekommen", label: "Ja, alle Buchungen sind da" },
+        { value: "nicht_angekommen", label: "Nein, dort steht keine davon" },
+      ];
 
 /** Wo DATEV keine klare Antwort gab oder einen Stapel zweimal hat. `onFragen` fehlt, wenn OpenBuch DATEV dazu nicht mehr fragen kann */
 export function Entscheiden({
@@ -39,6 +40,7 @@ export function Entscheiden({
     setAntwort(null);
   };
   const doppelt = status === "doppelt";
+  const wann = formatDateTime(uebergebenAm ?? erstelltAm);
   return (
     <div className="actions" style={{ marginTop: 8 }}>
       {onFragen && (
@@ -59,9 +61,11 @@ export function Entscheiden({
         onConfirm={() => antwort && onEntscheiden(antwort)}
         onClose={schliessen}
       >
-        <p>
-          Gefragt ist nach dem Stapel vom {formatDateTime(uebergebenAm ?? erstelltAm)}, Reference-Id {id}. Ein anderer für denselben Monat kann gleich heißen.
-        </p>
+        {!doppelt && (
+          <p>
+            Gefragt ist nach dem Stapel vom {wann}, Reference-Id {id}. Ein anderer für denselben Monat kann gleich heißen.
+          </p>
+        )}
         {meldung && <p>{meldung}</p>}
         {doppelt ? (
           <p>
@@ -75,7 +79,7 @@ export function Entscheiden({
             <p className="small muted">Hat DATEV nur einen Teil, klär zuerst mit der Kanzlei, wie sie damit umgeht. Trag erst danach ein, was gilt.</p>
           </>
         )}
-        <Optionsfelder label="Antwort der Kanzlei" options={ANTWORTEN[doppelt ? "doppelt" : "ungewiss"]} value={antwort} onChange={setAntwort} />
+        <Optionsfelder label="Antwort der Kanzlei" options={antworten(doppelt, wann)} value={antwort} onChange={setAntwort} />
       </ConfirmDialog>
     </div>
   );
