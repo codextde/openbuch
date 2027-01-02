@@ -57,6 +57,7 @@ export const shopifyAdapter: PspAdapter<ShopZugang, Config> = {
       konto: accountId,
       von: dateFrom,
       bis: dateTo,
+      jetzt: now,
       abgerufen: berlinTimestamp(now),
       bewegungen,
       offen,

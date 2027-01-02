@@ -71,7 +71,17 @@ function lieferung(
   { bewegungen, unklar }: { bewegungen: PspBewegung[]; unklar: Parameters<typeof pspLieferung>[0]["unklar"] },
   offenSeit: string | null = null,
 ): Lieferung {
-  const { batch, statement, eventOf } = pspLieferung({ provider, name, accountId, dateFrom, dateTo, fetchedAt: berlinTimestamp(now), bewegungen, unklar });
+  const { batch, statement, eventOf } = pspLieferung({
+    provider,
+    name,
+    accountId,
+    dateFrom,
+    dateTo,
+    fetchedAt: berlinTimestamp(now),
+    fetchId: `${provider}-${dateFrom}-${now.toISOString()}`,
+    bewegungen,
+    unklar,
+  });
   const gruende = [...new Set(unklar.map((u) => u.reason))];
   return {
     input: { batch, statement, eventOf },

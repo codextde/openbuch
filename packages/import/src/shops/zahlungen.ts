@@ -33,7 +33,8 @@ export interface ShopLieferung {
   konto: string;
   von: string;
   bis: string;
-  /** Zeitpunkt des Abrufs mit deutschem Offset; sein Tag darf nicht vor `bis` liegen */
+  jetzt: Date;
+  /** `jetzt` mit deutschem Offset; sein Tag darf nicht vor `bis` liegen */
   abgerufen: string;
   bewegungen: ShopBewegung[];
   offen: ImportBatch["unsupported"];
@@ -76,10 +77,10 @@ export function shopLieferung(lieferung: ShopLieferung): {
   statement: ParsedStatement;
   eventOf: (t: { bankReference?: string }) => string | undefined;
 } {
-  const { provider, format, name, konto, von, bis, abgerufen, offen } = lieferung;
+  const { provider, format, name, konto, von, bis, jetzt, abgerufen, offen } = lieferung;
   const fremd = lieferung.bewegungen.filter((b) => b.waehrung !== "EUR");
   const bewegungen = lieferung.bewegungen.filter((b) => b.waehrung === "EUR").toSorted((a, b) => a.datum.localeCompare(b.datum));
-  const fetchId = `${provider}-${von}-${abgerufen}`;
+  const fetchId = `${provider}-${von}-${jetzt.toISOString()}`;
   const statement = finish({
     format,
     currency: "EUR",

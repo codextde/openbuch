@@ -219,6 +219,7 @@ const bestelladapter = ({ anbieter, adresse, ohne, ...texte }: Angaben): PspAdap
       konto: accountId,
       von: [dateFrom, ...bewegungen.map((u) => u.datum)].sort()[0]!,
       bis: dateTo,
+      jetzt: now,
       abgerufen: berlinTimestamp(now),
       bewegungen,
       // Hält den Zeitraum offen, bis alles gelesen ist

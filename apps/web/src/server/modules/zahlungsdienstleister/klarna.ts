@@ -76,7 +76,17 @@ export const klarnaAdapter: PspAdapter<Zugang, Config> = {
     const andere = [...new Set(alle.map((a) => a.haendler).filter((h) => h !== accountId))];
     const { bewegungen, unklar, hinweise } = klarnaBewegungen(alle.filter((a) => a.haendler === accountId));
     const { batch, statement, eventOf } = pspLieferung({
-      ...{ provider: "klarna", name: "Klarna", accountId, dateFrom, dateTo, fetchedAt: berlinTimestamp(now), bewegungen, unklar },
+      ...{
+        provider: "klarna",
+        name: "Klarna",
+        accountId,
+        dateFrom,
+        dateTo,
+        fetchedAt: berlinTimestamp(now),
+        fetchId: `klarna-${dateFrom}-${now.toISOString()}`,
+        bewegungen,
+        unklar,
+      },
     });
     return {
       input: { batch, statement: { ...statement, haendler: accountId }, eventOf },
