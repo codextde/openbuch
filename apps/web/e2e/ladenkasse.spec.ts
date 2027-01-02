@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
-import { gehe, mitServerAufrufen } from "./warten.ts";
+import { gehe, mitServerAufrufen, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Ladenkasse mit Testkasse (docs/ladenkasse-einrichten.md, docs/ladenkasse-verkaufen.md): TSE verbinden, Kasse anlegen, bar und am
@@ -192,6 +192,7 @@ test("stellt nach einem Absturz den Beleg fertig und zeigt den bezahlten Korb ni
     merkeZahlversuch(tx, actor, vorgang!, { ergebnis: "beleg", zahlungen: [{ art: "Bar", name: "Bar", betrag: 990 }], gegeben: null }, new Date()),
   );
   await page.reload();
+  await warteAufHydrierung(page);
   await expect(page.getByRole("heading", { name: "Der letzte Verkauf ist bezahlt, sein Beleg fehlt noch" })).toBeVisible();
   await page.getByRole("button", { name: "Beleg erstellen" }).click();
   await expect(nachher()).toContainText("Beleg 4: 9,90");
