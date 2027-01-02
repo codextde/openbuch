@@ -58,34 +58,30 @@ export * from "./papierkram-export/index.ts";
 export * from "./ebay-api/index.ts";
 export * from "./lohnbuero/index.ts";
 export * from "./openbuch/kassenabschluss.ts";
-export { BelegdateiZuGross } from "./openbuch/belegdatei.ts";
+export { BelegdateiFehler, BelegdateiZuGross } from "./openbuch/belegdatei.ts";
 export { gocardlessBewegungen, gocardlessClient, type GocardlessClient } from "./openbuch/gocardless.ts";
-export { type KartenBetrag, type KartenFrage, type KartenZeile, LESARTEN, type Lesart, lesartWiderlegt } from "./openbuch/karten-lesart.ts";
+export {
+  type Antwort,
+  type Entscheidung,
+  type Kartenbeleg,
+  type KartenBuchung,
+  type KartenFrage,
+  kartenFrage,
+  type KartenWissen,
+  type KartenZeile,
+  LESARTEN,
+  type Lesart,
+  type Wartegrund,
+} from "./openbuch/karten-lesart.ts";
+export type { OffeneProbe } from "./openbuch/karten-probe.ts";
 export { KLARNA_KENNUNG, type KlarnaAuszahlung, klarnaBewegungen, klarnaClient, type KlarnaClient, type KlarnaZeile } from "./openbuch/klarna.ts";
 export { mollieBewegungen, mollieClient, type MollieClient } from "./openbuch/mollie.ts";
-export {
-  type PleoBeleg,
-  pleoBetraege,
-  pleoBewegungen,
-  type PleoBuchung,
-  pleoClient,
-  type PleoClient,
-  pleoFrage,
-  pleoImGuthaben,
-  pleoTag,
-} from "./openbuch/pleo.ts";
-export {
-  pliantBetraege,
-  pliantBewegungen,
-  type PliantBuchung,
-  pliantClient,
-  type PliantClient,
-  pliantFrage,
-  pliantKette,
-  type PliantKonto,
-} from "./openbuch/pliant.ts";
+export { type PleoBeleg, type PleoBuchung, pleoClient, type PleoClient } from "./openbuch/pleo.ts";
+export { pleoBewegung, pleoEntscheide, pleoImGuthaben, type PleoKarte, pleoKarten, pleoTag } from "./openbuch/pleo-richtung.ts";
+export { type PliantBuchung, pliantClient, type PliantClient, pliantKette, type PliantKonto } from "./openbuch/pliant.ts";
+export { pliantBewegung, pliantEntscheide, type PliantKarte, pliantKarten } from "./openbuch/pliant-richtung.ts";
 export { PspApiError, type PspOptionen } from "./openbuch/psp-abfrage.ts";
-export { type PspBewegung, pspLieferung } from "./openbuch/psp-lieferung.ts";
+export { type PspBewegung, pspLieferung, umsatzArt } from "./openbuch/psp-lieferung.ts";
 export { qontoAbruf, qontoBetrag, qontoClient, type QontoClient, type QontoKonto, qontoTag, type QontoUmsatz } from "./openbuch/qonto.ts";
 export { sumupBewegungen, sumupClient, type SumupClient } from "./openbuch/sumup.ts";
 export * from "./shops/index.ts";

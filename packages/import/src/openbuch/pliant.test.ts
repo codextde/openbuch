@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PLIANT_KONTO, type PliantAttrappe, pliantAttrappe, pliantBuchungId, pliantFetch, type PliantTestbuchung } from "./pliant-attrappe.ts";
-import { pliantBewegungen, pliantClient, pliantFrage, pliantKette } from "./pliant.ts";
+import type { Entscheidung, KartenWissen } from "./karten-lesart.ts";
+import { pliantBewegung, pliantEntscheide, type PliantKarte, pliantKarten } from "./pliant-richtung.ts";
+import { pliantClient, pliantKette } from "./pliant.ts";
 
 const client = (a: PliantAttrappe, zugang = { clientId: a.clientId, clientSecret: a.clientSecret }) =>
   pliantClient({ zugang, fetch: pliantFetch(a), sleep: async () => {} });
@@ -10,36 +12,55 @@ const buchung = (nummer: number, art: string, wirkung: number, teile: Partial<Pl
   ...{ nummer, art, wirkung, tag: "2026-07-03" },
   ...teile,
 });
-const abrufen = async (a: PliantAttrappe, von = "2026-07-01", konto = a.konten[0]!.id) =>
-  client(a).buchungen(pliantKette(await client(a).kartenkonten(), konto), von);
-const gelesen = async (a: PliantAttrappe, von?: string) => {
-  const { buchungen, guthaben } = await abrufen(a, von);
-  const { bewegungen, unklar, summe } = pliantBewegungen(buchungen, "minus", "2026-07-31");
-  return { frage: pliantFrage(buchungen), betraege: bewegungen.map((b) => b.betrag), bewegungen, unklar, summe, guthaben };
+const abrufen = async (a: PliantAttrappe, von = "2026-07-01", konto = a.konten[0]!.id) => {
+  const { buchungen, guthaben } = await client(a).buchungen(pliantKette(await client(a).kartenkonten(), konto), von);
+  return { karten: pliantKarten(await client(a).mitUmsaetzen(buchungen)), guthaben };
+};
+const LEER: KartenWissen = { antworten: {}, einzeln: new Map(), uebernommen: new Map() };
+/** Betrag, Gebühr und Beleg einer gebuchten, sonst was der Buchung fehlt */
+const kurz = (e: Entscheidung) =>
+  e.ergebnis === "gebucht" ? [e.betrag, ...(e.gebuehr ? [e.gebuehr] : []), e.beleg].join(" ") : e.ergebnis === "wartet" ? `wartet ${e.braucht}` : e.ergebnis;
+const gebuchte = (karten: PliantKarte[], entscheidungen: ReadonlyMap<string, Entscheidung>) =>
+  karten.flatMap((b) => {
+    const e = entscheidungen.get(b.id)!;
+    return e.ergebnis === "gebucht" ? pliantBewegung(b, e, karten) : [];
+  });
+const gelesen = async (a: PliantAttrappe, { von, wissen = {} }: { von?: string; wissen?: Partial<KartenWissen> } = {}) => {
+  const { karten, guthaben } = await abrufen(a, von);
+  const entscheidungen = pliantEntscheide(karten, { ...LEER, ...wissen });
+  const gruende = [...entscheidungen.values()].flatMap((e) => (e.ergebnis === "gebucht" ? [] : glatt(e.grund)));
+  return { karten, guthaben, entscheidungen, kurz: [...entscheidungen.values()].map(kurz), gruende, bewegungen: gebuchte(karten, entscheidungen) };
 };
 const glatt = (text: string) => text.replaceAll("\u00a0", " ");
 
 describe("Richtung der Beträge bei Pliant", () => {
-  it("liest die Beispiele der Anleitung ohne Rückfrage: Aufladung hoch, Kauf runter, auch ins Minus", async () => {
+  it("belegt die Beispiele der Anleitung am Guthaben: Aufladung hoch, Kauf runter, auch ins Minus", async () => {
     const vorausbezahlt = [buchung(1, "BILL_PAYMENT/TOPUP", 100_000), buchung(2, "TRANSACTION/PURCHASE", -10_000)];
     expect(await gelesen(attrappe("anleitung-1", { buchungen: vorausbezahlt }))).toMatchObject({
-      ...{ frage: null, betraege: [100_000, -10_000], unklar: [], summe: 90_000, guthaben: 90_000 },
+      kurz: ["100000 guthaben", "-10000 guthaben"],
+      guthaben: 90_000,
     });
     const kredit = [buchung(1, "TRANSACTION/PURCHASE", -10_000), buchung(2, "BILL_PAYMENT/BILL", 10_000)];
-    expect(await gelesen(attrappe("anleitung-2", { buchungen: kredit }))).toMatchObject({ frage: null, betraege: [-10_000, 10_000], guthaben: 0 });
+    expect(await gelesen(attrappe("anleitung-2", { buchungen: kredit }))).toMatchObject({ kurz: ["-10000 guthaben", "10000 guthaben"], guthaben: 0 });
   });
 
-  it("nimmt bei Zahlungen die Richtung des Guthabens, welches Vorzeichen der Betrag auch trägt", async () => {
+  it("nimmt die Richtung des Guthabens, welches Vorzeichen und welche Art der Betrag auch trägt", async () => {
     const buchungen = [
       buchung(1, "BILL_PAYMENT/TOPUP", 50_000, { genannt: -50_000 }),
       buchung(2, "BILL_PAYMENT/PAYOUT", -20_000, { genannt: 20_000 }),
       buchung(3, "OTHER", -300, { genannt: 300 }),
-      buchung(4, "TRANSACTION/RECHARGE", -1_500),
-      buchung(5, "TRANSACTION/RECHARGE", 1_500),
-      buchung(6, "BILL_PAYMENT/INTERNAL_TRANSFER", -700),
+      buchung(4, "TRANSACTION/RECHARGE", 1_500),
+      buchung(5, "TRANSACTION/PURCHASE", 2_000, { haendler: "Hotel am See" }),
+      buchung(6, "TRANSACTION/REFUND", -400),
+      buchung(7, "TRANSACTION/NEUES", -100),
     ];
-    const { frage, betraege, guthaben, summe } = await gelesen(attrappe("zahlungen", { buchungen }));
-    expect([frage, betraege, guthaben === summe]).toEqual([null, [50_000, -20_000, -300, -1_500, 1_500, -700], true]);
+    const { kurz: k, bewegungen } = await gelesen(attrappe("zahlungen", { buchungen }));
+    expect(k).toEqual([50_000, -20_000, -300, 1_500, 2_000, -400, -100].map((b) => `${b} guthaben`));
+    expect(bewegungen.slice(4).map((b) => [b.kind, b.text])).toEqual([
+      ["refund", "Kartenzahlung, gutgeschrieben"],
+      ["adjustment", "Kartenzahlung, erstattet, andersherum"],
+      ["adjustment", "Buchung der Art „TRANSACTION/NEUES“"],
+    ]);
   });
 
   it("bucht eine Währungsgebühr getrennt, wenn das Guthaben um sie zusätzlich sinkt, und nennt sie sonst nur", async () => {
@@ -47,64 +68,85 @@ describe("Richtung der Beträge bei Pliant", () => {
       buchung(1, "TRANSACTION/PURCHASE", -1_021, { gebuehr: { wert: 21, extra: true }, original: { value: -1_090, currency: "USD" } }),
       buchung(2, "TRANSACTION/PURCHASE", -1_021, { gebuehr: { wert: 21, extra: false } }),
     ];
-    const { frage, bewegungen, summe, guthaben } = await gelesen(attrappe("gebuehr", { buchungen }));
-    expect(bewegungen.map((b) => [b.betrag, b.gebuehr, glatt(b.text)])).toEqual([
-      [-1_000, -21, "Kartenzahlung · 10,90 USD"],
-      [-1_021, 0, "Kartenzahlung · Währungsgebühr 0,21 €"],
+    const { bewegungen, guthaben } = await gelesen(attrappe("gebuehr", { buchungen }));
+    expect([guthaben, bewegungen.map((b) => [b.betrag, b.gebuehr, glatt(b.text)])]).toEqual([
+      -2_042,
+      [
+        [-1_000, -21, "Kartenzahlung · 10,90 USD"],
+        [-1_021, 0, "Kartenzahlung · Währungsgebühr 0,21 €"],
+      ],
     ]);
-    expect([frage, summe, guthaben]).toEqual([null, -2_042, -2_042]);
   });
 
-  it("fragt, wenn das Guthaben gegen die Art läuft, und schlägt die umgekehrte Richtung vor", async () => {
-    const buchungen = [buchung(1, "BILL_PAYMENT/TOPUP", 100_000), buchung(2, "TRANSACTION/PURCHASE", -10_000, { haendler: "Büro Lindner" })];
-    const { buchungen: liste } = await abrufen(attrappe("schuld", { buchungen, alsSchuld: true }));
-    const frage = pliantFrage(liste);
-    expect(frage).toMatchObject({ vorschlag: "plus", gegenteil: null, ohneRichtung: 0, anlass: expect.stringContaining("offen: 2 von 2") });
-    expect(frage!.zeilen.map((z) => [z.name, z.betrag])).toEqual([
-      ["", 100_000],
-      ["Büro Lindner", -10_000],
+  it("lässt eine Buchung warten, die das Guthaben nicht ergibt, auch nach einer Antwort zu ihrer Art; die übrigen gehen weiter", async () => {
+    const buchungen = [
+      buchung(1, "BILL_PAYMENT/TOPUP", 1_000_000),
+      buchung(3, "EXTERNAL_TRANSFER", -501_000, { genannt: 500_000 }),
+      buchung(4, "TRANSACTION/PURCHASE", -700),
+    ];
+    const a = attrappe("krumm", { buchungen });
+    const id = pliantBuchungId({ nummer: 3 });
+    const nachAntwort = await gelesen(a, { wissen: { antworten: { "EXTERNAL_TRANSFER/ ohne Minus": 1 } } });
+    expect([nachAntwort.kurz, nachAntwort.gruende]).toEqual([
+      ["1000000 guthaben", "wartet guthaben", "-700 guthaben"],
+      ["Pliant nennt für „Überweisung“ 5.000,00 €, dabei änderte sich das Guthaben um -5.010,00 €."],
     ]);
-    expect(pliantBewegungen(liste, "plus", "2026-07-31").bewegungen.map((b) => b.betrag)).toEqual([100_000, -10_000]);
+    // Angenommen wird nur, was das Guthaben zeigt, und nur solange es dasselbe zeigt
+    const einzeln = (unterschied: number) => ({ wissen: { einzeln: new Map([[id, { richtung: -1 as const, unterschied }]]) } });
+    expect((await gelesen(a, einzeln(-501_000))).kurz[1]).toBe("-501000 antwort");
+    expect((await gelesen(a, einzeln(-500_500))).kurz[1]).toBe("wartet guthaben");
+    expect((await gelesen(a, { wissen: { einzeln: new Map([[id, { richtung: 0, unterschied: -501_000 }]]) } })).kurz[1]).toBe("ausgelassen");
   });
 
-  it("fragt, wenn der Betrag nicht zum Guthaben passt oder nur die Art fehlt, und lässt Widersprüche draußen", async () => {
-    const krumm = attrappe("krumm", {
-      buchungen: [buchung(1, "TRANSACTION/PURCHASE", -10_000), buchung(2, "TRANSACTION/PURCHASE", -500, { genannt: 900 })],
+  it("nimmt ohne Guthaben die beschriebene Art, sonst die Antwort zu ihr und ihrem Vorzeichen", async () => {
+    const buchungen = [
+      buchung(1, "TRANSACTION/PURCHASE", -10_000),
+      buchung(2, "TRANSACTION/REFUND", 500),
+      buchung(3, "EXTERNAL_TRANSFER", -700, { genannt: 700 }),
+      buchung(4, "TRANSACTION/PURCHASE", 900),
+      buchung(5, "TRANSACTION/NEUES", -100),
+      buchung(6, "TRANSACTION/PURCHASE", -100, { waehrung: "USD" }),
+    ];
+    const a = attrappe("ohne", { buchungen, ohneGuthaben: true });
+    const offen = await gelesen(a);
+    expect(offen.kurz).toEqual(["-10000 art", "500 art", "wartet art", "wartet art", "wartet art", "wartet hand"]);
+    expect(offen.gruende).toEqual([
+      "Pliant beschreibt bei „Überweisung“ nicht, in welche Richtung das Geld geht, und nennt kein Guthaben.",
+      "„Kartenzahlung“ kommt hier ohne Minus. Das passt nicht zur Art, und ein Guthaben nennt Pliant nicht.",
+      "Pliant nennt die Art „TRANSACTION/NEUES“, die OpenBuch nicht kennt.",
+      "Pliant nennt für eine Buchung keinen Betrag in Euro (USD).",
+    ]);
+    const antworten = { "EXTERNAL_TRANSFER/ ohne Minus": -1, "TRANSACTION/NEUES mit Minus": 0, "TRANSACTION/PURCHASE mit Minus": 1 } as const;
+    expect((await gelesen(a, { wissen: { antworten } })).kurz).toEqual(["-10000 art", "500 art", "-700 antwort", "wartet art", "ausgelassen", "wartet hand"]);
+  });
+
+  it("lässt stehen, was schon im Konto steht, samt Gebühr", async () => {
+    const a = attrappe("bekannt", {
+      buchungen: [buchung(1, "TRANSACTION/PURCHASE", -1_021, { gebuehr: { wert: 21, extra: true } }), buchung(2, "OTHER", 50, { genannt: -60 })],
     });
-    expect(await gelesen(krumm)).toMatchObject({
-      frage: { vorschlag: "minus", ohneRichtung: 1 },
-      betraege: [-10_000],
-      unklar: [{ sourceEventId: pliantBuchungId({ nummer: 2 }), reason: "Bei „Kartenzahlung“ passt die Richtung nicht zu Betrag und Guthaben." }],
-    });
-    // Ohne Guthaben belegt die Art den Betrag; nennt sie keine Richtung, muss ein Mensch antworten
-    const ohneGuthaben = [buchung(1, "TRANSACTION/PURCHASE", -10_000), buchung(2, "TRANSACTION/REFUND", 500)];
-    expect((await gelesen(attrappe("ohne-1", { buchungen: ohneGuthaben, ohneGuthaben: true }))).frage).toBeNull();
-    const ueberweisung = [...ohneGuthaben, buchung(3, "EXTERNAL_TRANSFER", -700)];
-    expect((await gelesen(attrappe("ohne-2", { buchungen: ueberweisung, ohneGuthaben: true }))).frage).toMatchObject({
-      ...{ vorschlag: "minus", gegenteil: null, anlass: expect.stringContaining("offen: 1 von 3") },
-    });
+    const uebernommen = new Map([
+      [pliantBuchungId({ nummer: 1 }), -1_000],
+      [pliantBuchungId({ nummer: 2 }), 50],
+    ]);
+    const einzeln = new Map([[pliantBuchungId({ nummer: 2 }), { richtung: 1 as const, unterschied: 50 }]]);
+    expect((await gelesen(a, { wissen: { uebernommen, einzeln } })).kurz).toEqual(["-1000 -21 guthaben", "50 guthaben"]);
   });
 });
 
 describe("Pliant", () => {
-  it("nennt Händler und Notiz, Unbekanntes und Fremdwährung, und übergeht Kartenprüfungen über 0", async () => {
+  it("nennt Händler und Notiz und übergeht Kartenprüfungen über 0", async () => {
     const buchungen = [
       buchung(1, "TRANSACTION/PURCHASE", -1_190, { haendler: "Büro Lindner", kommentar: "Papier  für\nden Drucker" }),
       buchung(2, "TRANSACTION/STATUS_INQUIRY", 0),
-      buchung(3, "TRANSACTION/NEUES", -100),
-      buchung(4, "TRANSACTION/PURCHASE", -100, { waehrung: "USD" }),
       buchung(5, "BILL_PAYMENT/DIRECT_DEBIT_REVERSAL", -400, { tag: "2026-08-01" }),
     ];
-    const { bewegungen, unklar } = await gelesen(attrappe("arten", { buchungen }));
+    const { bewegungen } = await gelesen(attrappe("arten", { buchungen }));
     expect(bewegungen).toMatchObject([
       {
         ...{ id: pliantBuchungId({ nummer: 1 }), kind: "payment", tag: "2026-07-03", name: "Büro Lindner", text: "Kartenzahlung · Papier für den Drucker" },
         referenzen: { eventCode: "TRANSACTION/PURCHASE" },
       },
-    ]);
-    expect(unklar.map((u) => u.reason)).toEqual([
-      "Pliant nennt die Art „TRANSACTION/NEUES“, die OpenBuch nicht kennt.",
-      "Pliant nennt für eine Buchung keinen Betrag in Euro (USD).",
+      { kind: "fee", tag: "2026-08-01", betrag: -400 },
     ]);
   });
 
@@ -120,16 +162,36 @@ describe("Pliant", () => {
     expect(bezug).toEqual([undefined, pliantBuchungId({ nummer: 2 }), expect.stringMatching(/5001$/)]);
   });
 
+  it("findet eine nachgetragene Buchung mit altem Tag und hält eine volle Seite ohne Angabe nicht für die letzte", async () => {
+    const viele = Array.from({ length: 700 }, (_, i) => buchung(i, "TRANSACTION/PURCHASE", -1, { tag: "2026-06-01" }));
+    const a = attrappe("nachtrag", {
+      buchungen: [...viele, buchung(900, "TRANSACTION/PURCHASE", -25, { tag: "2026-06-20" }), buchung(901, "TRANSACTION/PURCHASE", -30)],
+    });
+    const kette = pliantKette(await client(a).kartenkonten(), PLIANT_KONTO);
+    const { buchungen } = await client(a).buchungen(kette, "2026-06-10", "2026-07-01");
+    expect(buchungen.map((b) => [b.bookingDate, b.vorher])).toEqual([
+      ["2026-06-20", -700],
+      ["2026-07-03", -725],
+    ]);
+    const ohneAngabe = (async (adresse: string, init?: RequestInit) => {
+      const antwort = await pliantFetch(a)(adresse, init);
+      if (!adresse.includes("/account-entries")) return antwort;
+      return Response.json({ data: ((await antwort.json()) as { data: unknown[] }).data });
+    }) as unknown as typeof fetch;
+    const still = pliantClient({ zugang: { clientId: a.clientId, clientSecret: a.clientSecret }, fetch: ohneAngabe });
+    await expect(still.buchungen(kette, "2026-06-10")).rejects.toThrow("ob nach dieser Seite noch etwas kommt");
+  });
+
   it("prüft die erste Buchung des Zeitraums gegen die davor und blättert alles durch", async () => {
     const davor = Array.from({ length: 150 }, (_, i) => buchung(i, "TRANSACTION/PURCHASE", -10, { tag: "2026-06-01" }));
     const im = Array.from({ length: 1_100 }, (_, i) => buchung(200 + i, "TRANSACTION/PURCHASE", -1, { haendler: `H${i}` }));
     const a = attrappe("viele", { buchungen: [...davor, ...im] });
-    const { frage, bewegungen, guthaben, summe } = await gelesen(a);
-    expect([frage, bewegungen.length, new Set(bewegungen.map((b) => b.name)).size, guthaben, summe]).toEqual([null, 1_100, 1_100, -2_600, -1_100]);
-    expect(a.anfragen.filter((p) => p.endsWith("/account-entries"))).toHaveLength(4);
+    const { kurz: k, bewegungen, guthaben } = await gelesen(a);
+    expect([new Set(k), bewegungen.length, new Set(bewegungen.map((b) => b.name)).size, guthaben]).toEqual([new Set(["-1 guthaben"]), 1_100, 1_100, -2_600]);
+    expect(a.anfragen.filter((p) => p.endsWith("/account-entries"))).toHaveLength(3);
     expect(a.anfragen.filter((p) => p.endsWith("/transactions/details"))).toHaveLength(11);
     // Ohne Buchungen im Zeitraum gilt der Stand der letzten davor
-    expect(await gelesen(a, "2026-07-20")).toMatchObject({ bewegungen: [], guthaben: -2_600 });
+    expect(await gelesen(a, { von: "2026-07-20" })).toMatchObject({ bewegungen: [], guthaben: -2_600 });
   });
 
   it("liest ein abgelöstes Konto samt Nachfolger als eines", async () => {
@@ -154,8 +216,8 @@ describe("Pliant", () => {
       [alt, neu],
     ]);
     expect([pliantKette(konten, PLIANT_KONTO).length, pliantKette(konten, "gibt-es-nicht")]).toEqual([1, []]);
-    const { buchungen, guthaben } = await abrufen(a, "2026-07-01", alt);
-    expect([pliantFrage(buchungen), pliantBewegungen(buchungen, "minus", "2026-07-31").summe, guthaben]).toEqual([null, 4_100, 4_100]);
+    const { karten, guthaben } = await abrufen(a, "2026-07-01", alt);
+    expect([[...pliantEntscheide(karten, LEER).values()].map(kurz), guthaben]).toEqual([["5000", "-5000", "5000", "-900"].map((b) => `${b} guthaben`), 4_100]);
   });
 
   it("holt ein Token für alle Abfragen und ein neues, wenn Pliant es zurückzieht", async () => {

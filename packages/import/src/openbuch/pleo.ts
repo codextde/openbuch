@@ -1,19 +1,14 @@
-import { type Cents, germanDay } from "@haben/core";
+import type { Cents } from "@haben/core";
 import { z } from "zod";
-import type { ImportBatch, MovementKind } from "../importvertrag/types.ts";
-import { normalizeText } from "../text.ts";
 import { ladeBelegdatei } from "./belegdatei.ts";
-import { fremdbetrag, type KartenBetrag, type KartenFrage, kartenFrage, type Lesart, type Richtung, wirkung } from "./karten-lesart.ts";
 import { PspApiError, type PspOptionen, pspAbfrage } from "./psp-abfrage.ts";
-import type { PspBewegung } from "./psp-lieferung.ts";
 
 /*
  * Ausgaben, Guthaben und Belege aus Pleo mit dem eigenen API-Schlüssel (https://developers.pleo.io): Accounting Entries API und Balance
  * API unter external.pleo.io, nicht die Schnittstelle unter openapi.pleo.io, die am 1.6.2027 endet. Der Schlüssel steht als Benutzername
  * in HTTP Basic, das Passwort bleibt leer.
  *
- * Welches Vorzeichen `totalBillValue` trägt, sagt die Dokumentation nicht. Deshalb liest OpenBuch die Beträge erst, wenn ein Mensch die
- * Richtung bestätigt hat (karten-lesart.ts).
+ * Was OpenBuch aus den Buchungen liest, steht in pleo-richtung.ts.
  */
 
 const geld = z.object({ currency: z.string(), minors: z.number().int() });
@@ -66,21 +61,23 @@ export function pleoClient(optionen: PspOptionen) {
     headers: { authorization: `Basic ${btoa(`${optionen.zugang}:`)}` },
     grund: (a) => z.object({ error: z.object({ message: z.string() }) }).safeParse(a).data?.error.message,
   });
-  /** Blättert durch eine Suche, bis `genug` erfüllt ist oder nichts mehr kommt */
-  async function suche<T>(
+  /** Blättert durch eine Suche, bis `genug` erfüllt ist oder nichts mehr kommt; jede Zeile einmal, auch wenn sie auf zwei Seiten stand */
+  async function suche<T extends { id: string }>(
     pfad: string,
     schema: z.ZodType<Seite<T>>,
     { query, filter, genug = () => false }: { query: Record<string, string>; filter: object; genug?: (liste: readonly T[]) => boolean },
   ): Promise<T[]> {
-    const liste: T[] = [];
+    const gefunden = new Map<string, T>();
     // let: Stelle, nach der die nächste Seite beginnt
     let nach: string | null = null;
     for (const _ of Array.from({ length: MAX_SEITEN })) {
       const blaettern = new URLSearchParams({ ...query, ...(nach ? { after: nach } : {}) });
       const { data, pagination }: Seite<T> = await abfrage(`${pfad}?${blaettern}`, schema, filter);
-      liste.push(...data);
+      for (const zeile of data) gefunden.set(zeile.id, zeile);
       const { hasNextPage, endCursor } = pagination.pageInfo ?? pagination;
-      if (!hasNextPage || genug(liste)) return liste;
+      if (hasNextPage === false || genug([...gefunden.values()])) return [...gefunden.values()];
+      if (!hasNextPage && data.length < Number(query.limit)) return [...gefunden.values()];
+      if (!hasNextPage) throw new PspApiError("Pleo sagt nicht, ob nach dieser Seite noch etwas kommt.", 0);
       if (!endCursor || endCursor === nach) break;
       nach = endCursor;
     }
@@ -142,127 +139,3 @@ export function pleoClient(optionen: PspOptionen) {
   };
 }
 export type PleoClient = ReturnType<typeof pleoClient>;
-
-interface Art {
-  kind: MovementKind;
-  text: string;
-  richtung: Richtung;
-  /** Kommt Geld unter derselben Art zurück, heißt es so */
-  zurueck?: { kind: MovementKind; text: string };
-}
-
-const KAUF: Art = { kind: "payment", text: "Kartenzahlung", richtung: -1, zurueck: { kind: "refund", text: "Kartenzahlung, erstattet" } };
-/** `null` als Unterart steht laut Datenmodell etwa an einer Rückbelastung; neue Unterarten soll man hinnehmen */
-const KAUF_OHNE_UNTERART: Art = { ...KAUF, richtung: 0, zurueck: { kind: "chargeback", text: "Kartenzahlung, rückabgewickelt" } };
-
-/**
- * Buchungen, die das Guthaben bewegen, nach `family/subFamily` mit der Richtung, die ihre Beschreibung im Datenmodell nennt. Steht dort
- * keine (BILL_INVOICE_PAYMENT_RECEIVED), bleibt sie offen.
- */
-const ARTEN: Record<string, Art> = {
-  "CARD_PURCHASE/ATM": { ...KAUF, text: "Bargeldabhebung" },
-  "CARD_PURCHASE/IN_STORE": KAUF,
-  "CARD_PURCHASE/ONLINE": KAUF,
-  "CASHBACK/": { kind: "adjustment", text: "Cashback von Pleo", richtung: 1 },
-  "PLEO_INVOICE/PLEO_INVOICE": { kind: "payment", text: "Rechnung von Pleo", richtung: -1 },
-  "PLEO_INVOICE/PLEO_INVOICE_REFUND": { kind: "refund", text: "Rechnung von Pleo, erstattet", richtung: 1 },
-  "OVERDRAFT/FEE": { kind: "fee", text: "Überziehungsrahmen", richtung: -1 },
-  "OVERDRAFT/INTEREST": { kind: "payment", text: "Zinsen für Überziehung", richtung: -1 },
-  "REIMBURSEMENT/REIMBURSEMENT_TO_EMPLOYEE": { kind: "payment", text: "Auslagen erstattet", richtung: -1 },
-  "REIMBURSEMENT/REIMBURSEMENT_TO_EMPLOYEE_REFUND": { kind: "refund", text: "Erstattete Auslagen zurückbekommen", richtung: 1 },
-  "REIMBURSEMENT/REIMBURSEMENT_TO_COMPANY": { kind: "payment", text: "Rückzahlung an die Firma", richtung: 1 },
-  "BILL_INVOICE_PAYMENT/": { kind: "payment", text: "Rechnung bezahlt", richtung: -1 },
-  "BILL_INVOICE_PAYMENT/BILL_INVOICE_PAYMENT_RETURNED": { kind: "refund", text: "Rechnungszahlung zurückgekommen", richtung: 1 },
-  "BILL_INVOICE_PAYMENT/BILL_INVOICE_PAYMENT_RECEIVED": { kind: "payment", text: "Rechnungszahlung", richtung: 0 },
-  "WALLET/LOAD": { kind: "adjustment", text: "Aufladung vom Bankkonto", richtung: 1 },
-  "WALLET/UNLOAD": { kind: "payout", text: "Auszahlung aufs Bankkonto", richtung: -1 },
-  "WALLET/WITHDRAWAL": { kind: "payout", text: "Auszahlung aufs Bankkonto", richtung: -1 },
-  "BALANCE_AMENDMENT/LOAD": { kind: "adjustment", text: "Korrektur durch Pleo", richtung: 1 },
-  "BALANCE_AMENDMENT/UNLOAD": { kind: "adjustment", text: "Korrektur durch Pleo", richtung: -1 },
-};
-
-/** Ansprüche und Eingangsrechnungen: Bewegt wird das Guthaben erst mit ihrer Zahlung, die als eigene Buchung kommt */
-const OHNE_GUTHABEN = ["BILL_INVOICE", "CREDIT_NOTE", "MILEAGE", "OUT_OF_POCKET", "PER_DIEM"];
-
-/** Gehört die Buchung zum Guthaben, steht sie also als Umsatz im Konto? */
-export const pleoImGuthaben = ({ family, status }: Pick<PleoBuchung, "family" | "status">) =>
-  !OHNE_GUTHABEN.includes(family) && status !== "COMPLETED_EXTERNALLY";
-
-export const pleoTag = ({ settledAt }: Pick<PleoBuchung, "settledAt">) => (settledAt ? germanDay(new Date(settledAt)) : null);
-
-const schluessel = (b: PleoBuchung) => `${b.family}/${b.subFamily ?? ""}`;
-const artVon = (b: PleoBuchung): Art | undefined => ARTEN[schluessel(b)] ?? (b.family === "CARD_PURCHASE" ? KAUF_OHNE_UNTERART : undefined);
-
-interface Gelesen {
-  buchung: PleoBuchung;
-  tag: string;
-  art: Art;
-  karte: KartenBetrag;
-}
-
-/** Buchungen des Guthabens mit lesbarem Betrag, dazu der Grund bei denen, die OpenBuch nicht einordnen kann */
-function einordnen(buchungen: readonly PleoBuchung[]) {
-  const gelesen: Gelesen[] = [];
-  const unklar: ImportBatch["unsupported"] = [];
-  for (const b of buchungen.filter(pleoImGuthaben)) {
-    const [tag, art, wert] = [pleoTag(b), artVon(b), b.totalBillValue ?? b.transactionValue];
-    if (wert?.minors === 0) continue;
-    const grund = !art
-      ? `Pleo nennt die Art „${schluessel(b).replace(/\/$/, "").slice(0, 80)}“, die OpenBuch nicht kennt.`
-      : !tag
-        ? "Pleo nennt für eine abgeschlossene Buchung keinen Tag."
-        : wert?.currency !== "EUR"
-          ? `Pleo nennt für eine Buchung keinen Betrag in Euro${wert ? ` (${wert.currency.slice(0, 10)})` : ""}.`
-          : null;
-    if (grund) unklar.push({ sourceEventId: b.id, ...(tag ? { bookingDate: tag } : {}), reason: grund });
-    else gelesen.push({ buchung: b, tag: tag!, art: art!, karte: { betrag: wert!.minors, richtung: art!.richtung, umkehrbar: Boolean(art!.zurueck) } });
-  }
-  return { gelesen, unklar };
-}
-
-/** Was die Beträge samt Art der Buchung über die Richtung sagen */
-export const pleoBetraege = (buchungen: readonly PleoBuchung[]): KartenBetrag[] => einordnen(buchungen).gelesen.map((g) => g.karte);
-
-const fremd = ({ transactionValue: w }: PleoBuchung) => (w ? fremdbetrag(w.currency, w.minors) : "");
-const benannt = ({ art }: Gelesen, betrag: Cents) => (betrag > 0 && art.zurueck ? art.zurueck : art);
-const beschriftung = (g: Gelesen, betrag: Cents) =>
-  normalizeText([benannt(g, betrag).text, (g.buchung.note ?? "").slice(0, 300), fremd(g.buchung)].filter(Boolean).join(" · "));
-const haendler = ({ buchung: b }: Gelesen) => normalizeText(b.merchant?.name ?? "").slice(0, 200);
-
-const bewegung = (g: Gelesen, betrag: Cents): PspBewegung => ({
-  id: g.buchung.id,
-  kind: benannt(g, betrag).kind,
-  tag: g.tag,
-  zeit: g.buchung.settledAt!,
-  betrag,
-  gebuehr: 0,
-  text: beschriftung(g, betrag),
-  ...(haendler(g) ? { name: haendler(g) } : {}),
-  referenzen: { providerReference: g.buchung.id, eventCode: schluessel(g.buchung) },
-});
-
-/** Umsätze in der bestätigten Lesart; was ihr widerspricht, bleibt sichtbar draußen. `summe` bewegt das Guthaben bei Pleo bis zum Abruf */
-export function pleoBewegungen(
-  buchungen: readonly PleoBuchung[],
-  lesart: Lesart,
-  { von, bis }: { von: string; bis: string },
-): { bewegungen: PspBewegung[]; unklar: ImportBatch["unsupported"]; summe: Cents } {
-  const { gelesen, unklar } = einordnen(buchungen);
-  const alle = gelesen
-    .filter((g) => g.tag >= von)
-    .flatMap((g) => {
-      const betrag = wirkung(g.karte, lesart);
-      if (betrag !== null) return bewegung(g, betrag);
-      unklar.push({ sourceEventId: g.buchung.id, bookingDate: g.tag, reason: `Bei „${g.art.text}“ passt das Vorzeichen nicht zur bestätigten Richtung.` });
-      return [];
-    });
-  return {
-    bewegungen: alle.filter((b) => b.tag <= bis),
-    unklar: unklar.filter((u) => !u.bookingDate || (u.bookingDate >= von && u.bookingDate <= bis)),
-    summe: alle.reduce((s, b) => s + b.betrag, 0),
-  };
-}
-
-/** Rückfrage mit den neuesten Buchungen; null, wenn es noch keine gibt */
-export const pleoFrage = (buchungen: readonly PleoBuchung[], anlass = ""): KartenFrage | null =>
-  kartenFrage(einordnen(buchungen).gelesen, (g, betrag) => ({ tag: g.tag, name: haendler(g), text: beschriftung(g, betrag), betrag }), anlass);

@@ -19,6 +19,8 @@ export interface PspOptionen {
   zugang: string;
   baseUrl?: string;
   fetch?: typeof fetch;
+  /** Für Dateien, deren Adresse der Anbieter nennt: prüft, dass sie nicht ins eigene Netz zeigt; Standard ist `fetch` */
+  dateiFetch?: (adresse: string, init?: RequestInit) => Promise<Response>;
   /** Für Tests; Standard setTimeout */
   sleep?: (ms: number) => Promise<void>;
   /** Für Tests kürzer; Standard `REQUEST_TIMEOUT_MS` */

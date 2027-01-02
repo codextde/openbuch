@@ -85,7 +85,8 @@ describe("CAMT.052 als Datei", () => {
   const betraege = (xml: string) => lies(xml).transactions.map((t) => t.amount);
 
   it("zählt gleiche Zahlungen ohne Referenz so oft, wie die Salden es belegen", () => {
-    const mit = (ende: string) => datei(bericht([saldo("OPBD", "100.00")], [PARKEN]), bericht([saldo("OPBD", "100.00"), saldo("CLBD", ende)], [PARKEN, KAFFEE]));
+    const mit = (ende: string) =>
+      datei(bericht([saldo("OPBD", "100.00")], [PARKEN]), bericht([saldo("OPBD", "100.00"), saldo("CLBD", ende)], [PARKEN, KAFFEE]));
     expect(betraege(mit("94.50"))).toEqual([-250, -300]);
     expect(betraege(mit("92.00"))).toEqual([-250, -250, -300]);
     expect(lies(mit("92.00"))).toMatchObject({ openingBalance: 10_000, closingBalance: 9_200, warnings: [] });
@@ -106,12 +107,20 @@ describe("CAMT.052 als Datei", () => {
 
   it("nimmt Salden vom jüngsten Bericht, auch wenn er zuerst in der Datei steht", () => {
     const [abend, mittag] = [
-      [[saldo("OPBD", "1000.00"), saldo("CLBD", "319.00")], [MIETE, EINGANG]],
+      [
+        [saldo("OPBD", "1000.00"), saldo("CLBD", "319.00")],
+        [MIETE, EINGANG],
+      ],
       [[saldo("OPBD", "1000.00"), saldo("ITBD", "200.00")], [MIETE]],
     ] as const;
     const um = (zeit: string) => `<CreDtTm>2026-07-03T${zeit}+02:00</CreDtTm>`;
     const am = (zeit: string) => `<FrToDt><FrDtTm>2026-07-03T00:00:00</FrDtTm><ToDtTm>2026-07-03T${zeit}</ToDtTm></FrToDt>`;
-    for (const [a, m] of [["", ""], [um("20:00:00"), um("12:00:00")], [am("20:00:00"), am("12:00:00")], ["<ElctrncSeqNb>10</ElctrncSeqNb>", "<ElctrncSeqNb>9</ElctrncSeqNb>"]] as const) {
+    for (const [a, m] of [
+      ["", ""],
+      [um("20:00:00"), um("12:00:00")],
+      [am("20:00:00"), am("12:00:00")],
+      ["<ElctrncSeqNb>10</ElctrncSeqNb>", "<ElctrncSeqNb>9</ElctrncSeqNb>"],
+    ] as const) {
       const teile = [bericht([...abend[0]], [...abend[1]], a), bericht([...mittag[0]], [...mittag[1]], m)];
       for (const reihenfolge of [teile, teile.toReversed()])
         expect(lies(datei(...reihenfolge)), a).toMatchObject({ openingBalance: 100_000, closingBalance: 31_900, transactions: [{}, {}], warnings: [] });
