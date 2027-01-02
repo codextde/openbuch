@@ -1,4 +1,4 @@
-import { type BareinnahmeAngabe, datumDeutsch, type Cents } from "@haben/core";
+import { type BareinnahmeAngabe, datumDeutsch, type Cents, SCHON_ERFASST } from "@haben/core";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
@@ -42,12 +42,13 @@ export const differenzSchema = z.object({
 });
 
 /** Zeile des Kassenbuchs zu einem Eigenbeleg, der am Ende diese Kennzeichnung trägt */
-async function zeileZumEigenbeleg(kennzeichen: string): Promise<string | undefined> {
-  const [c, d] = [schema.cashEntries, schema.documents];
+async function zeileZumEigenbeleg(kennzeichen: string) {
+  const [c, d, p] = [schema.cashEntries, schema.documents, schema.documentSplits];
   const [row] = await db
-    .select({ id: c.id })
+    .select({ id: c.id, notiz: d.note, kost1Id: p.kost1Id, kost2Id: p.kost2Id })
     .from(c)
     .innerJoin(d, eq(d.id, c.documentId))
+    .leftJoin(p, eq(p.documentId, d.id))
     .where(
       and(
         isNotNull(c.documentId),
@@ -55,7 +56,7 @@ async function zeileZumEigenbeleg(kennzeichen: string): Promise<string | undefin
         sql`not exists (select 1 from cash_entries r where r.reverses_id = ${c.id})`,
       ),
     );
-  return row?.id;
+  return row;
 }
 
 export async function bucheDifferenz(bediener: Bediener, input: z.input<typeof differenzSchema>, jetzt = new Date()): Promise<void> {
@@ -79,11 +80,16 @@ export async function bucheDifferenz(bediener: Bediener, input: z.input<typeof d
       return;
     }
     // Der Eigenbeleg entsteht in eigenen Transaktionen. Blieb davon einer ohne Verweis liegen, gilt er
-    if (!(await zeileZumEigenbeleg(kennzeichen))) {
+    const liegen = await zeileZumEigenbeleg(kennzeichen);
+    if (!liegen) {
       const zeile = { kategorie: "sonstiges" as const, wofuer: text, betrag: -differenz, ...kosten };
       await bucheKassenausgabe(bediener, { date: datum, empfaenger: "Kassendifferenz", grund: `${ursache} ${beleg}`, zeilen: [zeile] }, today(jetzt));
     }
-    const cashEntryId = await zeileZumEigenbeleg(kennzeichen);
-    await withActor(bediener.id, (tx) => tx.insert(ladenkasseBuchungen).values({ ...merke, cashEntryId: cashEntryId! }));
+    const zeile = (liegen ?? (await zeileZumEigenbeleg(kennzeichen)))!;
+    await withActor(bediener.id, (tx) => tx.insert(ladenkasseBuchungen).values({ ...merke, cashEntryId: zeile.id }));
+    const gleich =
+      zeile.notiz.includes(`: ${ursache} (Ladenkasse `) && zeile.kost1Id === (kosten.kost1Id ?? null) && zeile.kost2Id === (kosten.kost2Id ?? null);
+    if (liegen && !gleich)
+      throw new LadenkasseError(`Die Differenz steht schon im Kassenbuch: ${zeile.notiz}. Deine Änderung ist nicht erfasst.`, { felder: [SCHON_ERFASST] });
   });
 }

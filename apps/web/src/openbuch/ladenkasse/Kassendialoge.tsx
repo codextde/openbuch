@@ -10,6 +10,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { bewegeKassengeldFn, kassiereRechnungFn, sucheRechnungFuerKasse } from "../../server/functions/ladenkasse.ts";
 import { Bargeldgrenze } from "./Bezahlen.tsx";
 import type { LetzterBeleg } from "./daten.ts";
+import { SchonErfasst, useKennung } from "./SchonErfasst.tsx";
 import type { NeueWare } from "./use-verkauf.ts";
 import { kassenfehler } from "./verbindung.ts";
 
@@ -85,7 +86,7 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
   const [art, setArt] = useState<KassenBewegung>(arten[0]!);
   const [betrag, setBetrag] = useState("");
   const [notiz, setNotiz] = useState("");
-  const [id] = useState(() => crypto.randomUUID());
+  const { id, schon, pruefeFehler } = useKennung();
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   /** So viel Bargeld steht nicht im Kassenbuch: Der Kassierer hat es gelesen und bucht es trotzdem */
@@ -99,6 +100,7 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
       onClose();
     } catch (error) {
       setFehler(kassenfehler(error));
+      pruefeFehler(error);
       setTrotzdem(fehlerFelder(error).includes("trotzdem"));
       setBusy(false);
     }
@@ -145,13 +147,14 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
               {fehler}
             </p>
           )}
+          {schon && <SchonErfasst id={schon} />}
         </fieldset>
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             Abbrechen
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Wird gespeichert …" : trotzdem ? "Trotzdem speichern" : "Speichern"}
+            {busy ? "Wird gespeichert …" : trotzdem ? "Trotzdem speichern" : schon ? "Zusätzlich erfassen" : "Speichern"}
           </button>
         </div>
       </form>
@@ -175,7 +178,7 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
   const [brutto, setBrutto] = useState("");
   const [rechnung, setRechnung] = useState<OffeneRechnung | null>(null);
   const [betrag, setBetrag] = useState("");
-  const [id] = useState(() => crypto.randomUUID());
+  const { id, schon, pruefeFehler } = useKennung();
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const cents = parseEuro(betrag);
@@ -201,6 +204,7 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
       onClose();
     } catch (error) {
       setFehler(kassenfehler(error));
+      pruefeFehler(error);
       setBusy(false);
     }
   };
@@ -265,13 +269,14 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
               {fehler}
             </p>
           )}
+          {schon && <SchonErfasst id={schon} />}
         </fieldset>
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             Abbrechen
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {knopf(rechnung, busy)}
+            {schon && !busy ? "Zusätzlich erfassen" : knopf(rechnung, busy)}
           </button>
         </div>
       </form>

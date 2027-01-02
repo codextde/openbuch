@@ -53,7 +53,7 @@ export async function bewege(bediener: Bediener, input: z.input<typeof bewegungS
       zahlung: { art: "Bar", name: "Bar", betrag: bar },
     };
   };
-  return fuehreAus(bediener, kasseId, id, vorbereite, jetzt);
+  return fuehreAus(bediener, kasseId, id, { art: "bewegung", text: label, summe: vorzeichen * cents, notiz }, vorbereite, jetzt);
 }
 
 export const rechnungSchema = z.object({
@@ -91,7 +91,8 @@ export async function kassiereRechnung(bediener: Bediener, input: z.input<typeof
       zahlung: { art: "Bar", name: "Bar", betrag: auszahlen ? -cents : cents },
     };
   };
-  const ergebnis = await fuehreAus(bediener, kasseId, id, vorbereite, jetzt);
+  const inhalt = { art: "rechnung", rechnungId: invoiceId, summe: auszahlen ? -cents : cents } as const;
+  const ergebnis = await fuehreAus(bediener, kasseId, id, inhalt, vorbereite, jetzt);
   await bucheRechnungsbon(bediener.id, id, jetzt).catch(async (error: unknown) => {
     const vorgang = await ladeVorgang(id);
     throw new LadenkasseError(

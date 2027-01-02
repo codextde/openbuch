@@ -46,7 +46,14 @@ export async function storniere(bediener: Bediener, input: z.input<typeof storni
   const vorgang = await ladeVorgang(vorgangId);
   if (!vorgang) throw new LadenkasseError("Diesen Beleg gibt es nicht.");
   await schliesseVortag(vorgang.kasseId, jetzt);
-  const ergebnis = await fuehreAus(bediener, vorgang.kasseId, id, (tx) => vorbereiten(tx, vorgangId, grund), jetzt);
+  const ergebnis = await fuehreAus(
+    bediener,
+    vorgang.kasseId,
+    id,
+    { art: "storno", storniertId: vorgangId, notiz: grund },
+    (tx) => vorbereiten(tx, vorgangId, grund),
+    jetzt,
+  );
   await bucheRechnungsbon(bediener.id, id, jetzt);
   return ergebnis;
 }

@@ -1,4 +1,4 @@
-import { inCents } from "@haben/core";
+import { formatEuro, inCents } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
@@ -10,7 +10,7 @@ import { beendeLiegengelassenen, beginneVorDemKassieren, bezahle } from "../abla
 import { LadenkasseError } from "../fehler.ts";
 import { anbieterZu } from "./anbieter.ts";
 import { beendeKartenzahlung, type Kartenergebnis, klaere, ladeMitGeraet } from "./klaeren.ts";
-import { geraetDerKasse, ladeKartenzahlung, pruefeOhneKarte } from "./lesen.ts";
+import { geraetDerKasse, type KartenzahlungRow, ladeKartenzahlung, pruefeOhneKarte } from "./lesen.ts";
 import { KarteAbgelehntError } from "./schnittstelle.ts";
 
 /*
@@ -25,11 +25,23 @@ export const starteKartenzahlungSchema = z.object({
   summe: inCents(z.number().int().min(1, "0,00 € lassen sich nicht mit Karte bezahlen.")),
 });
 
+type Kartenauftrag = z.output<typeof starteKartenzahlungSchema>;
+
+/** Dieselbe Kennung mit einem anderen Betrag oder Verkauf: Davon weiß das Gerät nichts */
+function pruefeWiederholung(zahlung: KartenzahlungRow, { vorgangId, summe }: Kartenauftrag): void {
+  if (zahlung.vorgangId === vorgangId && zahlung.betrag === summe) return;
+  throw new LadenkasseError(`Am Kartengerät läuft diese Zahlung über ${formatEuro(zahlung.betrag)}, nicht über ${formatEuro(summe)}. Lade die Seite neu.`);
+}
+
 /** Legt die Zahlung an; false, wenn es sie schon gibt */
-const merkeBeginn = (actor: string, { id, vorgangId, summe }: z.output<typeof starteKartenzahlungSchema>, kasseId: string, geraetId: string, jetzt: Date) =>
+const merkeBeginn = (actor: string, { id, vorgangId, summe }: Kartenauftrag, kasseId: string, geraetId: string, jetzt: Date) =>
   withActor(actor, async (tx) => {
     await sperreKasse(tx, kasseId);
-    if (await ladeKartenzahlung(id, tx)) return false;
+    const schon = await ladeKartenzahlung(id, tx);
+    if (schon) {
+      pruefeWiederholung(schon, { id, vorgangId, summe });
+      return false;
+    }
     await pruefeOhneKarte(tx, vorgangId);
     const positionen = await geltendePositionen(vorgangId, tx);
     if (positionen.reduce((s, p) => s + p.betrag, 0) !== summe)
@@ -56,8 +68,10 @@ export async function starteKartenzahlung(actor: string, input: z.input<typeof s
   const versuch = await ladeZahlversuch(vorgang.id);
   if (versuch) {
     // Dieselbe Zahlung noch einmal geschickt: Der Beleg dazu ist schon da
-    if (await ladeKartenzahlung(daten.id)) return pruefeKartenzahlung(actor, daten.id, jetzt);
-    throw verkaufBeendet(vorgang, versuch);
+    const schon = await ladeKartenzahlung(daten.id);
+    if (!schon) throw verkaufBeendet(vorgang, versuch);
+    pruefeWiederholung(schon, daten);
+    return pruefeKartenzahlung(actor, daten.id, jetzt);
   }
   const geraet = await geraetDerKasse(vorgang.kasseId);
   if (!geraet) throw new LadenkasseError("Zu dieser Kasse gehört kein Kartengerät.");

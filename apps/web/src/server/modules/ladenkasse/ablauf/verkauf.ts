@@ -89,7 +89,7 @@ async function findeArtikel(tx: Tx, was: { artikelId: string } | { code: string 
   }
   // Erst der Strichcode, dann die eigene Artikelnummer: Etiketten aus dem eigenen Drucker tragen oft nur sie. Scanner
   // liefern eine UPC mal mit und mal ohne führende Null
-  const ziffern = kompakteGtin(was.code).replace(/^0+/, "");
+  const ziffern = ohneNullen(was.code);
   const gleicherCode = sql`${articleExtras.gtin} <> '' and ltrim(${articleExtras.gtin}, '0') = ${ziffern}`;
   const nachGtin = /^\d{7,14}$/.test(ziffern) ? await tx.select(artikelspalten).from(a).where(and(gleicherCode, aktiv)).limit(2) : [];
   const treffer =
@@ -140,6 +140,21 @@ async function laufenderTag(tx: Tx, vorgang: VorgangRow, kasseId: string): Promi
   return tag!;
 }
 
+const ohneNullen = (code: string) => kompakteGtin(code).replace(/^0+/, "");
+
+/** Ob diese Zeile aus derselben Anfrage entstand. Der Preis des Artikels zählt nicht dazu, er kann sich seitdem geändert haben */
+function gleicheZeile(zeile: PositionRow, vorgangId: string, { menge, was }: z.output<typeof position>): boolean {
+  if (zeile.vorgangId !== vorgangId || zeile.menge !== menge) return false;
+  if (was.art === "artikel") return zeile.artikelId === was.artikelId;
+  if (was.art === "code") return zeile.artikelnummer === was.code || (zeile.gtin !== "" && ohneNullen(zeile.gtin) === ohneNullen(was.code));
+  return zeile.artikelId === null && zeile.text === was.text && zeile.einzelpreis === was.betrag && zeile.steuer === was.steuer;
+}
+
+const andereZeile = () => new LadenkasseError("Diese Zeile ist schon anders erfasst, deine Änderung steht nicht im Verkauf. Lade die Seite neu.");
+
+const ladePosition = async (tx: Tx, id: string): Promise<PositionRow | undefined> =>
+  (await tx.select().from(ladenkassePositionen).where(eq(ladenkassePositionen.id, id)))[0];
+
 export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = new Date()): Promise<{ vorgangId: string }> {
   const { kasseId, vorgangId, position: p } = erfassenSchema.parse(input);
   if (await ladeVorgang(vorgangId)) await beendeLiegengelassenen(vorgangId, jetzt);
@@ -149,7 +164,8 @@ export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = 
   }
   const neu = await withActor(bediener.id, async (tx) => {
     await sperreKasse(tx, kasseId);
-    const [schonDa] = await tx.select({ id: ladenkassePositionen.id }).from(ladenkassePositionen).where(eq(ladenkassePositionen.id, p.id));
+    const schonDa = await ladePosition(tx, p.id);
+    if (schonDa && !gleicheZeile(schonDa, vorgangId, p)) throw andereZeile();
     if (schonDa) return null;
     const laufend = await ladeVorgang(vorgangId, tx);
     const tagDavor = laufend && (await laufenderTag(tx, laufend, kasseId));
@@ -203,7 +219,9 @@ export async function aendereMenge(actor: string, input: z.input<typeof mengeSch
   await withActor(actor, async (tx) => {
     const alte = await offeneZeilen(tx, vorgangId, ids);
     const [erste] = alte;
-    // Schon geändert, die Anfrage kam ein zweites Mal
+    const schonDa = await ladePosition(tx, neueId);
+    if (schonDa && (schonDa.vorgangId !== vorgangId || schonDa.menge !== menge * 1000 || erste)) throw andereZeile();
+    // Schon geändert: Die Anfrage kam ein zweites Mal, oder ein anderes Gerät war schneller. Der Bildschirm zeigt danach, was gilt
     if (!erste) return;
     const gleich = alte.every(
       (p) => p.artikelId === erste.artikelId && p.text === erste.text && p.einzelpreis === erste.einzelpreis && p.steuer === erste.steuer,
@@ -230,13 +248,13 @@ export const bezahlenSchema = z.object({
 type Bezahlung = z.output<typeof bezahlenSchema>;
 
 /** Dieselbe Zahlung ein zweites Mal geschickt ist still erledigt. Jede andere heißt: Dieses Geld steht noch nirgends */
-function pruefeWiederholung(vorgang: VorgangRow, versuch: ZahlversuchRow, { zahlart, summe, gegeben }: Bezahlung): void {
+function pruefeWiederholung(vorgang: VorgangRow, versuch: ZahlversuchRow, { zahlart, summe, gegeben, ohneGeraet }: Bezahlung): void {
   const [zahlung] = versuch.zahlungen;
   const gleich =
     versuch.ergebnis === "beleg" &&
     versuch.summe === summe &&
     (zahlung?.art ?? "Bar") === (zahlart === "bar" ? "Bar" : "Unbar") &&
-    (zahlart === "karte" || versuch.gegeben === gegeben);
+    (zahlart === "bar" ? versuch.gegeben === gegeben : versuch.ohneGeraet === "" || versuch.ohneGeraet === ohneGeraet);
   if (!gleich) throw verkaufBeendet(vorgang, versuch);
 }
 

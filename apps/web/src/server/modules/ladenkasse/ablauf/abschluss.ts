@@ -38,6 +38,7 @@ async function belegeDifferenz(bediener: Bediener, tag: TagRow, gezaehlt: number
     bediener,
     tag.kasseId,
     crypto.randomUUID(),
+    { art: "differenz" },
     () =>
       Promise.resolve({
         art: "differenz",

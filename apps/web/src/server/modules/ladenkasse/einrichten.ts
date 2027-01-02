@@ -284,7 +284,10 @@ export async function nimmAusserBetrieb(actor: string, input: z.input<typeof aus
   const { id, grund } = ausserBetriebSchema.parse(input);
   await withActor(actor, async (tx) => {
     const kasse = await sperreKasse(tx, id);
-    if (kasse.ausserBetriebAm) return;
+    if (kasse.ausserBetriebAm) {
+      if (kasse.ausserBetriebGrund === grund) return;
+      throw new LadenkasseError(`Die Kasse ${kasse.name} ist schon außer Betrieb, mit dem Grund „${kasse.ausserBetriebGrund}“. Dabei bleibt es.`);
+    }
     if (await offenerTag(id, tx)) throw new LadenkasseError("Schließe den Kassentag erst ab.");
     await nimmGeraetAb(tx, id, jetzt);
     const heute = today(jetzt);

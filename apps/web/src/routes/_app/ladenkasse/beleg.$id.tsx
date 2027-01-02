@@ -10,6 +10,7 @@ import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { VORGANG } from "../../../openbuch/ladenkasse/Belegliste.tsx";
 import type { Bonansicht } from "../../../openbuch/ladenkasse/daten.ts";
 import { Kassenbon, qrBild, useBondruck } from "../../../openbuch/ladenkasse/Kassenbon.tsx";
+import { mitKassenfehler } from "../../../openbuch/ladenkasse/verbindung.ts";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { getKassenbon, storniereBelegFn } from "../../../server/functions/ladenkasse.ts";
 import styles from "../../../styles/ladenkasse.css?url";
@@ -118,11 +119,14 @@ function Stornieren({ bon, onClose, onFertig }: { bon: Bonansicht; onClose: () =
   const absenden = async (event: FormEvent) => {
     event.preventDefault();
     if (!pruefung.check()) return;
-    await run(async () => {
-      const { nummer } = await storniere({ data: { id, vorgangId: bon.id, grund } });
-      await router.invalidate();
+    const fertig = await run(async () => {
+      const { nummer } = await mitKassenfehler(storniere({ data: { id, vorgangId: bon.id, grund } }));
       onFertig(nummer);
       onClose();
+    });
+    // Auch nach einem Fehler: Kam der Storno an und nur die Antwort nicht, steht er danach auf der Seite
+    await router.invalidate().catch((error: unknown) => {
+      if (fertig) throw error;
     });
   };
   const karte = bon.zahlart !== "Bar";
