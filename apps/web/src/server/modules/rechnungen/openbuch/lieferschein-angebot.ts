@@ -31,13 +31,14 @@ export async function createQuoteDeliveryNoteDraft(actor: string, quoteId: strin
         ...(quote.contactId ? { contactId: quote.contactId } : { recipient: recipientFrom(quote.buyer) }),
         issueDate: today,
         deliveryDate: quote.serviceTo ?? quote.serviceFrom ?? today,
+        intro: kopf,
         note: fuss,
         deliveryAddress: quote.deliveryAddress,
         lines: await freeLines(tx, orderLines(lines, choices)),
       })
       .returning({ id: schema.deliveryNoteDrafts.id });
     await setzeLieferscheinAngebot(tx, row!.id, quoteId);
-    await setzeLieferscheinangaben(tx, row!.id, { intro: kopf, letterheadProfileId: (await uebernommenesMarkenprofil(tx, quote)) ?? null });
+    await setzeLieferscheinangaben(tx, row!.id, { letterheadProfileId: (await uebernommenesMarkenprofil(tx, quote)) ?? null });
     return row!;
   });
 }
@@ -48,8 +49,8 @@ export async function angebotsbezug(q: Db | Tx, deliveryNoteId: string) {
   if (!quoteId) return null;
   const [quote] = await q.select().from(schema.quotes).where(eq(schema.quotes.id, quoteId));
   if (!quote?.number || !quote.seller) return null;
-  const { number, issueDate, seller, language, groupedNumbering, serviceFrom, contactId, buyer } = quote;
-  return { number, issueDate, seller, language, groupedNumbering, serviceFrom, contactId, buyer, references: orderReferencesOf(quote) };
+  const { number, issueDate, seller, language, groupedNumbering, serviceFrom, serviceTo, contactId, buyer } = quote;
+  return { number, issueDate, seller, language, groupedNumbering, serviceFrom, serviceTo, contactId, buyer, references: orderReferencesOf(quote) };
 }
 
 /** Vor dem Festschreiben: Nach zurückgenommener Annahme entsteht kein Lieferschein mehr, wie an der Auftragsbestätigung */

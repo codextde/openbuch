@@ -1,7 +1,7 @@
 import { invoiceDueDate, mitFestemSatz, zahlungsVorgabe } from "@haben/core";
 import type { z } from "zod";
 import { and, eq, inArray, or } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
+import { schema } from "../../db/index.ts";
 import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
 import {
   activeInvoiceByReference,
@@ -15,15 +15,14 @@ import {
   getInvoice,
   invoiceIdsMergedFrom,
   invoicesByIds,
-  listInvoices,
+  manualDispatchesFor,
   newDraftDefaults,
-  rechnungsangaben,
-  rechnungZahlungen,
   updateDraft,
   withDraftVersion,
 } from "../rechnungen/index.ts";
 import { getContact, listMandates, loadCompany } from "../stammdaten/index.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
+import { invoiceBody, summaryOut } from "./invoice-out.ts";
 import { fail, issuesOnlyAt, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { deductsWithoutSchluss, missingDeducts, replacedWithReference, returnedDeduction, withFieldIssues, withLowerCaseIds } from "./invoice-variant.ts";
 import { kundenSteuer } from "./kontakt-steuer.ts";
@@ -31,10 +30,9 @@ import { contactDefaults, gewaehlt, vorgabenNachKundenwechsel } from "./kontakt-
 import { angabenAus, mitArtikelstand } from "./openbuch/belegangaben.ts";
 import { mitNeuenEinheiten } from "./openbuch/einheiten.ts";
 import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite, wahr } from "./openbuch/verzeichnis.ts";
-import { invoiceOut, summaryOut } from "./invoice-out.ts";
 import { invoiceQuerySchema } from "./invoice-query.ts";
 import { repeatWhenCancelled } from "./reference-answer.ts";
-import { draftCreateSchema, draftPatchSchema, type invoiceSchema } from "./schemas.ts";
+import { draftCreateSchema, draftPatchSchema } from "./schemas.ts";
 
 /*
  * Rechnungen über die REST-API: alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben und Versenden
@@ -44,18 +42,6 @@ import { draftCreateSchema, draftPatchSchema, type invoiceSchema } from "./schem
 
 export const INVOICE_NOT_FOUND = "Rechnung nicht gefunden.";
 export const LOCKED = "Die Rechnung ist festgeschrieben und kann über die API nicht geändert oder gelöscht werden. Korrekturen gehen per Storno.";
-
-/** Rechnung mit Positionen und Stand aus der Rechnungsliste, oder null */
-async function loadInvoice(id: string, today: string) {
-  const [detail, [row], payments, angaben] = await Promise.all([getInvoice(id), listInvoices(today, id), rechnungZahlungen(id), rechnungsangaben(db, id)]);
-  return detail && row ? { ...detail, row, payments, angaben } : null;
-}
-
-/** Die Rechnung, wie GET /rechnungen/{id} sie liefert, oder null */
-export async function invoiceBody(id: string, request: Pick<ApiRequest, "today" | "baseUrl">): Promise<z.output<typeof invoiceSchema> | null> {
-  const loaded = await loadInvoice(id, request.today);
-  return loaded ? invoiceOut(loaded, request.baseUrl) : null;
-}
 
 async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
   const body = await invoiceBody(id, request);
@@ -160,10 +146,11 @@ export async function listInvoicesHandler(request: ApiRequest): Promise<ApiResul
     overdue: wahr(overdue),
   });
   const rows = inReihenfolge(seite, await invoicesByIds(request.today, idsVon(seite)));
+  const markiert = await manualDispatchesFor(rows.map((row) => row.id));
   return ok(
     seitenAntwort(
       seite,
-      rows.map((row) => summaryOut(row, request.baseUrl)),
+      rows.map((row) => summaryOut(row, request.baseUrl, markiert.get(row.id))),
       query.data,
     ),
   );

@@ -4,13 +4,23 @@ import { db, schema } from "../../../db/index.ts";
 import { MailError } from "../../mail/index.ts";
 import { heutigerKontaktVon } from "../../stammdaten/index.ts";
 import { loadDunning, loadInvoice } from "../invoice-mail.ts";
+import { type BestaetigungFuerMail, bestaetigungVersandbeleg } from "../order-confirmation-mail.ts";
 import { type BelegMailArt, ladeBelegMail } from "./beleg-mail.ts";
 import { geplanteWahl } from "./geplante-dateien.ts";
 import { anPdfMoeglich, dateienZurWahl, ladeNamen, type Versandbeleg } from "./versand-dateien.ts";
 
 /* Was das Versandformular an Dateien anbietet: Anhänge der Vorlagen, Unterlagen des Kunden und die Wahl eines geplanten Versands */
 
-export type Versandziel = "rechnung" | "mahnung" | "ruecknahme" | "angebot" | "nachfassen" | "uebersicht" | "ratenzahlung" | BelegMailArt;
+export type Versandziel =
+  | "rechnung"
+  | "mahnung"
+  | "ruecknahme"
+  | "angebot"
+  | "nachfassen"
+  | "uebersicht"
+  | "ratenzahlung"
+  | BestaetigungFuerMail["kind"]
+  | BelegMailArt;
 
 async function belegVon(ziel: Versandziel, id: string): Promise<Versandbeleg> {
   if (ziel === "rechnung") {
@@ -36,6 +46,7 @@ async function belegVon(ziel: Versandziel, id: string): Promise<Versandbeleg> {
     if (!quote) throw new MailError("Angebot nicht gefunden.");
     return { ...quote, kind: ziel };
   }
+  if (ziel === "auftragsbestaetigung" || ziel === "abrufbestaetigung") return bestaetigungVersandbeleg({ kind: ziel, id });
   return ladeBelegMail(ziel, id);
 }
 

@@ -102,7 +102,7 @@ describe.skipIf(!testDatabaseUrl)("Dateien und Seiten eines Belegs (Postgres)", 
     const pruefung = await namenIm(await archiv.zeitraumExport("pruefung", { ...mai, dateien: "1" }));
     expect(pruefung.filter((name) => name.startsWith("belege/weitere/"))).toHaveLength(2);
     const nurListen = await namenIm(await archiv.zeitraumExport("pruefung", mai));
-    expect(nurListen.filter((name) => name.startsWith("belege/"))).toEqual(["belege/belege.csv", "belege/weitere-dateien.csv"]);
+    expect(nurListen.filter((name) => name.startsWith("belege/"))).toEqual(["belege/belege.csv", "belege/positionen.csv", "belege/weitere-dateien.csv"]);
   });
 
   it("behält die Dateien, wenn ein stornierter Beleg neu erfasst wird", async () => {

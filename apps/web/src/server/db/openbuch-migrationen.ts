@@ -16,6 +16,14 @@ import liste from "../../../drizzle-openbuch/liste.json";
 
 const fingerabdruck = (sql: string) => createHash("sha256").update(sql).digest("hex");
 
+/** Spalten, die Haben später selbst bekam: Die Datei bleibt, wie sie angewendet wurde, und legt sie nur an, wo sie fehlen */
+const INZWISCHEN_IN_HABEN: Record<string, string> = { editor_0003_belegangaben: "ALTER TABLE delivery_note_drafts ADD COLUMN " };
+
+function anweisungen(name: string, sql: string): string {
+  const spalte = INZWISCHEN_IN_HABEN[name];
+  return spalte ? sql.replace(spalte, `${spalte}IF NOT EXISTS `) : sql;
+}
+
 export async function openbuchMigrieren(client: postgres.Sql, ordner: string, namen: readonly string[] = liste): Promise<string[]> {
   await client`create schema if not exists drizzle`;
   await client`create table if not exists drizzle.__openbuch_migrations (
@@ -30,7 +38,7 @@ export async function openbuchMigrieren(client: postgres.Sql, ordner: string, na
       continue;
     }
     await client.begin(async (tx) => {
-      await tx.unsafe(sql).simple();
+      await tx.unsafe(anweisungen(name, sql)).simple();
       await tx`insert into drizzle.__openbuch_migrations (name, hash) values (${name}, ${hash})`;
     });
     neu.push(name);

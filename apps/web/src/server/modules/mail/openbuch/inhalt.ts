@@ -18,7 +18,7 @@ const BRIEFE: ReadonlySet<Message["kind"]> = new Set([
   "nachfassen",
   "uebersicht",
   "ratenzahlung",
-  "bestaetigung",
+  "auftragsbestaetigung",
   "lieferschein",
   "entwurf",
   "belegkorrektur",
@@ -55,14 +55,12 @@ export async function inhaltAblegen(tx: Tx, { kind, text, attachments = [] }: Me
 
 /** Text, Beleg und Anhänge zur Zeile des Protokolls; bei mehreren Mahnungen in einer E-Mail steht sie an jeder */
 export async function inhaltFesthalten(tx: Tx, id: string, message: Message, { bodySha256, dateien, ungewiss }: Inhalt & { ungewiss: boolean }) {
-  const { auftragsbestaetigungId = null, lieferscheinId = null, entwurfId = null } = message;
-  await tx
-    .insert(mailContents)
-    .values({ id, bodySha256, ungewiss, orderConfirmationId: auftragsbestaetigungId, deliveryNoteId: lieferscheinId, draftId: entwurfId });
+  const { orderConfirmationId = null, lieferscheinId = null, entwurfId = null } = message;
+  await tx.insert(mailContents).values({ id, bodySha256, ungewiss, orderConfirmationId, deliveryNoteId: lieferscheinId, draftId: entwurfId });
   if (dateien.length > 0) await tx.insert(mailContentFiles).values(dateien.map((datei) => ({ ...datei, mailId: id })));
 }
 
-/** Eine E-Mail zum Verkauf, wie sie hinausging; null bei Zeilen aus der Zeit davor. `angebot`: Vertrieb darf nur diese sehen */
+/** Eine E-Mail zum Verkauf, wie sie hinausging; null bei Zeilen aus der Zeit davor. `angebot`: Vertrieb darf nur diese sehen, die Auftragsbestätigung auf Abruf (#4386) nicht */
 export async function gesendeteMail(id: string) {
   const { mailLog, quotes } = schema;
   const [mail] = await db
@@ -70,6 +68,7 @@ export async function gesendeteMail(id: string) {
       subject: mailLog.subject,
       recipient: mailLog.recipient,
       cc: mailLog.cc,
+      kind: mailLog.kind,
       bodySha256: mailContents.bodySha256,
       quoteId: mailLog.quoteId,
       quoteDraftId: quotes.id,
@@ -79,7 +78,7 @@ export async function gesendeteMail(id: string) {
     .leftJoin(quotes, eq(quotes.id, mailContents.draftId))
     .where(and(eq(mailContents.id, id), ne(mailLog.kind, "belegkorrektur")));
   if (!mail) return null;
-  const { quoteId, quoteDraftId, bodySha256, ...inhalt } = mail;
+  const { kind, quoteId, quoteDraftId, bodySha256, ...inhalt } = mail;
   const body = new TextDecoder().decode(await loadFile(bodySha256));
   const dateien = await db
     .select({
@@ -91,7 +90,7 @@ export async function gesendeteMail(id: string) {
     .from(mailContentFiles)
     .where(eq(mailContentFiles.mailId, id))
     .orderBy(asc(mailContentFiles.position));
-  return { ...inhalt, body, angebot: quoteId !== null || quoteDraftId !== null, dateien };
+  return { ...inhalt, body, angebot: kind !== "auftragsbestaetigung" && (quoteId !== null || quoteDraftId !== null), dateien };
 }
 
 /** Ein Anhang der gesendeten E-Mail */

@@ -149,6 +149,7 @@ describe("McpTokenAnlegen: Rechte nach Bereichen (#3585)", () => {
       "rechnungen:festschreiben",
       "rechnungen:mahnen",
       "rechnungen:stornieren",
+      "rechnungen:versand-melden",
     ]);
     for (const bereich of [MCP_BEREICH, ...REST_BEREICHE]) {
       const lesen = bereich.stufen[1]!.value as TokenScope;

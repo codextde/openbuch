@@ -1,14 +1,12 @@
-import { currentFilingPeriod, legalInfo } from "@haben/core";
+import { legalInfo } from "@haben/core";
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { Link, redirect, createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Link, redirect, createFileRoute } from "@tanstack/react-router";
 import { BackupCard } from "../../components/BackupCard.tsx";
 import { BankverbindungenCard } from "../../components/BankverbindungenCard.tsx";
 import { BereicheCard } from "../../components/BereicheCard.tsx";
 import { ArchiveSearchCard } from "../../components/ArchiveSearchCard.tsx";
 import { ImportBereich } from "../../components/ImportBereich.tsx";
 import { NachDemVersandCards } from "../../components/kundenportal/NachDemVersandCards.tsx";
-import { getMigration } from "../../server/functions/archive.ts";
 import archiveStyles from "../../styles/archiv.css?url";
 import { ArchiveTargetCard } from "../../components/ArchiveTargetCard.tsx";
 import { DatevKarten } from "../../components/datev/DatevKarten.tsx";
@@ -27,7 +25,6 @@ import { NumberFormatCard } from "../../components/NumberFormatCard.tsx";
 import { NumberingCard } from "../../components/NumberingCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { RechnungsvorgabenKarten } from "../../openbuch/belegangaben/ZahlungsbedingungenCard.tsx";
-import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
 import { MailCard } from "../../components/MailCard.tsx";
 import { MailTemplatesCard } from "../../components/MailTemplatesCard.tsx";
 import { SignaturCard } from "../../components/SignaturCard.tsx";
@@ -41,57 +38,35 @@ import { ExtractionKeyForm } from "../../components/ExtractionKeyForm.tsx";
 import { ExtractionLimitsCard } from "../../components/ExtractionLimitsCard.tsx";
 import { TageskursCard } from "../../components/TageskursCard.tsx";
 import { SsoZugaengeCard } from "../../components/SsoZugaengeCard.tsx";
-import { getBackupStatus } from "../../server/functions/backup.ts";
-import { getEnableBankingSettings } from "../../server/functions/bank.ts";
 import { ABRUF_ANBIETER, ABRUF_ERGEBNISSE } from "../../lib/abrufprotokoll.ts";
 import { COMPANY_FIELD_LABEL, type CompanyField } from "../../lib/company-fields.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { hatAbsender, hatSignatur, hatVorlagen } from "../../lib/marken-versand.ts";
 import { LohnbetriebCard } from "../../components/lohn/LohnbetriebCard.tsx";
 import { SETTINGS_AREAS, type SettingsArea } from "../../lib/settings-areas.ts";
-import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
 import vorschauStyles from "../../styles/gestaltung-vorschau.css?url";
-import { getEricStatus } from "../../server/functions/eric.ts";
-import { getExportArea } from "../../server/functions/export.ts";
-import { getNumbering } from "../../server/functions/invoices.ts";
-import { getInbox } from "../../server/functions/inbox.ts";
-import { getAppVersions, getChainHead, getDatabaseAccessInfo } from "../../server/functions/integrity.ts";
-import { getMailSettings } from "../../server/functions/mail.ts";
-import { getMcpSettings } from "../../server/functions/mcp.ts";
-import { getWebhookSettings } from "../../server/functions/webhooks.ts";
-import { getZugaenge } from "../../server/functions/zugang.ts";
-import { getExtractionSettings } from "../../server/functions/documents.ts";
-import { getVatPeriod } from "../../server/functions/vat.ts";
 import { CompanyForm } from "../../components/firma/FirmaForm.tsx";
 import { BelegtexteCard } from "../../components/BelegtexteCard.tsx";
 import { NavMarkCard } from "../../components/NavMarkCard.tsx";
 import { ALLE_FIRMEN } from "../../openbuch/firmen/pfad.ts";
 import { WeitereFirmaCard } from "../../openbuch/firmen/WeitereFirmaCard.tsx";
-import { getOwnAccounts } from "../../server/functions/eigene-konten.ts";
-import { getBetriebe, getCostCenters } from "../../server/functions/kostenstellen.ts";
 import { SettingsHead, SettingsNav } from "../../components/SettingsNav.tsx";
 import { StammdatenBereich } from "./-stammdaten-bereich.tsx";
-import { loadStammdaten } from "./-stammdaten-daten.ts";
-import { getBankverbindungen } from "../../server/functions/bankverbindungen.ts";
+import { BuchungsregelnCard } from "../../components/BuchungsregelnCard.tsx";
 import { TaxpayerForm } from "./-einstellungen-steuerpflichtige.tsx";
 import { CertificateForm, EricCard } from "./-einstellungen-elster.tsx";
 import { ElsterMeldungenCard } from "../../components/ElsterMeldungenCard.tsx";
 import { VerbindungenBereich } from "./-verbindungen-bereich.tsx";
-import { ladeVerbindungen, verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
+import { verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
 import { AbgelaufeneMailsCard } from "../../openbuch/mail/AbgelaufeneMails.tsx";
 import { SicherheitBereich } from "../../openbuch/zugang/SicherheitBereich.tsx";
 import { ErweiterungenBereich } from "../../openbuch/erweiterungen/ErweiterungenBereich.tsx";
 import { SteuerberatungBereich } from "../../openbuch/austausch/SteuerberatungBereich.tsx";
 import { bereicheFuer, ladeFuerMitarbeiter, zumErlaubtenBereich } from "../../openbuch/rechte/einstellungen.ts";
-import { loadGestaltung } from "./-einstellungen-gestaltung.ts";
 import { GestaltungBereich } from "./-einstellungen-gestaltung-bereich.tsx";
-
-/** Bereich Bank: Zugang der Installation zu Enable Banking und FinTS, die Verbindungen der Konten (#2910) nur, wenn er offen ist */
-async function loadBankConnections(bank: boolean, filter: VerbindungenSuche) {
-  const [enableBanking, verbindungen] = await Promise.all([getEnableBankingSettings(), bank ? ladeVerbindungen(filter) : null]);
-  return { enableBanking, verbindungen };
-}
+import { useAlterFremdwaehrungsAnker } from "./-einstellungen-fremdwaehrung.ts";
+import { ladeEinstellungsBereiche } from "./-einstellungen-laden.ts";
 
 export const Route = createFileRoute("/_app/einstellungen")({
   beforeLoad: ({ context, search }) => {
@@ -104,6 +79,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
   // Nur Bank und Import laden mehr; ein Wechsel zwischen anderen Bereichen ändert nur die Suche und fragt nichts neu ab (#2250)
   loaderDeps: ({ search }) => ({
     bank: search.bereich === "bank",
+    buchungsregeln: search.bereich === "buchungsregeln",
     anbieter: search.anbieter,
     ergebnis: search.ergebnis,
     von: search.von,
@@ -131,6 +107,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       mcp,
       rates,
       bankConnections,
+      buchungsregeln,
       zugaenge,
       extraction,
       quoteDefaultAttachments,
@@ -141,33 +118,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       bankverbindungen,
       migration,
       webhooks,
-    ] = await Promise.all([
-      getCompany(),
-      getVatPeriod({ data: currentFilingPeriod(new Date()) }),
-      getNumbering(),
-      getEricStatus(),
-      getMailSettings(),
-      loadGestaltung(deps.profil),
-      getInbox({ data: { skipped: deps.mails === "uebersprungen" } }),
-      getExportArea(),
-      getChainHead(),
-      getAppVersions(),
-      getDatabaseAccessInfo(),
-      getBackupStatus(),
-      getMcpSettings(),
-      getExchangeRates(),
-      loadBankConnections(deps.bank, { anbieter: deps.anbieter, ergebnis: deps.ergebnis, von: deps.von, bis: deps.bis }),
-      getZugaenge(),
-      getExtractionSettings(),
-      getQuoteDefaultAttachments(),
-      getOwnAccounts(),
-      getCostCenters(),
-      getBetriebe(),
-      loadStammdaten(),
-      getBankverbindungen(),
-      deps.umzug ? getMigration({ data: {} }) : null,
-      getWebhookSettings(),
-    ]);
+    ] = await ladeEinstellungsBereiche(deps);
     return {
       ...company,
       certificate: vat.certificate,
@@ -185,6 +136,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       mcp,
       rates,
       ...bankConnections,
+      buchungsregeln,
       zugaenge,
       extraction,
       quoteDefaultAttachments,
@@ -229,18 +181,6 @@ export const Route = createFileRoute("/_app/einstellungen")({
   component: SettingsPage,
 });
 
-/**
- * Der Abschnitt „Fremdwährung“ der Firmendaten (`#company-currency`) ist seit #2459 der Bereich Fremdwährung; ältere Links
- * und Lesezeichen führen dorthin. Im Browser, weil der Anker nie zum Server gelangt.
- */
-function useAlterFremdwaehrungsAnker() {
-  const hash = useLocation({ select: (location) => location.hash });
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (hash === "company-currency") void navigate({ to: "/einstellungen", search: { bereich: "waehrung" }, hash: undefined, replace: true });
-  }, [hash, navigate]);
-}
-
 function SettingsPage() {
   useAlterFremdwaehrungsAnker();
   const { oidc, ausgeblendet, eigeneSeiten, user, rechtsform, firmenportal, ohneSystemversand } = Route.useRouteContext();
@@ -263,6 +203,7 @@ function SettingsPage() {
     rates,
     enableBanking,
     verbindungen,
+    buchungsregeln,
     zugaenge,
     extraction,
     quoteDefaultAttachments,
@@ -342,6 +283,7 @@ function SettingsPage() {
               <KontoabrufKarten data={enableBanking} />
             </>
           )}
+          {bereich === "buchungsregeln" && buchungsregeln && <BuchungsregelnCard data={buchungsregeln} />}
           {bereich === "zugaenge" && zugaenge.mode === "sso" && <SsoZugaengeCard data={zugaenge} providerName={oidc.name} />}
           {bereich === "sicherheit" && zugaenge.mode === "lokal" && <SicherheitBereich zugaenge={zugaenge} />}
           {bereich === "steuerberatung" && <SteuerberatungBereich kanzlei={kanzlei} datev={datev} zugaenge={zugaenge} />}

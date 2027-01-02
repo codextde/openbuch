@@ -34,6 +34,7 @@ const BRUTTO = 119_000;
 function art(kind: MailTemplateKind, t: ReturnType<typeof texts>): string {
   const { group } = MAIL_TEMPLATE_KINDS[kind];
   if (group === "angebot" || group === "nachfassen") return t.titles.angebot;
+  if (kind === "auftragsbestaetigung") return t.confirmation;
   if (kind === "storno" || kind === "korrektur") return invoiceKindTitle(t, { kind });
   return invoiceKindTitle(t, { kind: "rechnung", variant: kind === "abschlag" || kind === "schluss" ? kind : null });
 }
@@ -48,6 +49,8 @@ function beispiel(kind: MailTemplateKind, language: Language, heute: string): Re
     art: art(kind, t),
     nummer: `${jahr}-042`,
     datum: t.date(heute),
+    angebotsnummer: `${jahr}-017`,
+    angebotsdatum: t.date(addDays(heute, -7)),
     lieferdatum: t.date(heute),
     betrag: t.money(BRUTTO),
     faellig: spaeter,

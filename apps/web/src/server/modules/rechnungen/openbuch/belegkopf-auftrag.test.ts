@@ -61,7 +61,7 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       expect(datei.filename).toBe(`Bestellbestätigung-${document.number}-Testfirma.pdf`);
       expect(pdfText(datei.pdf)).toMatch(/Bestellbestätigung\s+Auftragsbestätigung/);
       expect((await portal.ladeBeleg({ kind: "auftragsbestaetigung", id }))!.ansicht.titel).toBe("Bestellbestätigung");
-      expect((await mail.belegMailDraft("bestaetigung", id)).subject).toBe(`Bestellbestätigung ${document.number} von Testfirma`);
+      expect((await r.bestaetigungMailDraft({ kind: "auftragsbestaetigung", id })).subject).toBe(`Bestellbestätigung ${document.number} von Testfirma`);
       expect((await r.bestaetigungsvorlage(id)).title).toBe("Bestellbestätigung");
 
       const lieferung = await r.createDeliveryNoteDraft(actor, id, heute);

@@ -5,7 +5,7 @@ import { useKontoPunkte } from "../../openbuch/rechte/konto-punkte.ts";
 import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { Icon, type IconName } from "../../components/Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
-import { Status, Trait } from "../../components/Status.tsx";
+import { Status, Badge } from "../../components/Status.tsx";
 import type { Kontokarte } from "../../lib/kontenkarten.ts";
 import { AUSZUG_FEHLT } from "../../lib/letzter-bankstand.ts";
 import { abrufZugang } from "../../lib/kontenkarten-store.ts";
@@ -86,7 +86,7 @@ function Kachel({
       <span className="konto-kachel-zeile">
         {zeichen && <Kontozeichen id={konto} name={name} />}
         <span className="ellipsis">{name}</span>
-        {testdaten && <Trait>Testdaten</Trait>}
+        {testdaten && <Badge>Testdaten</Badge>}
         {status ? (
           <Status tone={status.tone} emphasis={status.emphasis} detail={status.detail ?? undefined} inline>
             {status.text}

@@ -18,11 +18,13 @@ import type { LexofficeImportProgress } from "../../db/schema.ts";
 import { LEGACY_SOURCE } from "../../../lib/altbestand.ts";
 import { importLexofficeArticles } from "./lexoffice-artikel.ts";
 import { importLexofficeOrders } from "./lexoffice-auftraege.ts";
-import { importVoucher, listedVoucher, nachladenDateien, type OffeneDatei, offeneDateien, SALES_TYPES } from "./lexoffice-belege.ts";
+import { importVoucher, listedVoucher, nachladenDateien, SALES_TYPES } from "./lexoffice-belege.ts";
 import { importLexofficeContacts } from "./lexoffice-kontakte.ts";
 import { type BekannterBeleg, bekannteBelege, zieheNach } from "./lexoffice-nachziehen.ts";
+import { offeneDateien, type VermerkteDatei } from "./lexoffice-offene-dateien.ts";
 import { abzufragendeDateien, belegeOhneDatei } from "./lexoffice-spaetere-dateien.ts";
 import { importLexofficeRecurring } from "./lexoffice-vorlagen.ts";
+import { ladeFruehereXml, vermerkeFehlendeXrechnungen } from "./lexoffice-xrechnung.ts";
 import { LexofficeError, progressMessage, storableText } from "./umzug-gemeinsam.ts";
 import { finish, latestImportFor, importControllersFor, refreshImportRuns, progressSaver, type Save } from "./umzug-lauf.ts";
 
@@ -75,8 +77,9 @@ export async function removeApiKey(actor: string) {
   await withActor(actor, (tx) => tx.delete(schema.lexofficeConnection).where(eq(schema.lexofficeConnection.id, 1)));
 }
 /**
- * Startet den Abruf über die Public API im Hintergrund. Schon übernommene Belege werden übersprungen, ein neuer Lauf
- * setzt also nach einem Abbruch fort. Gibt die ID des Laufs zurück; den Fortschritt liefert latestImport().
+ * Startet den Abruf über die Public API im Hintergrund. Ein neuer Lauf setzt nach einem Abbruch fort und zieht bei
+ * archivierten Belegen den Zahlungsstand und die inzwischen gebuchte Fassung nach (lexoffice-nachziehen.ts). Gibt die
+ * ID des Laufs zurück; den Fortschritt liefert latestImport().
  */
 export async function startImport(actor: string, options: { wait?: boolean } = {}): Promise<string> {
   const key = await apiKey();
@@ -86,8 +89,8 @@ export async function startImport(actor: string, options: { wait?: boolean } = {
 
 /**
  * Übernimmt eine Sicherung aus der Web-Oberfläche (Skript lexware-sicherung.js, für Tarife ohne Public API).
- * Derselbe Ablauf wie beim Abruf über die API: Kontakte, Belege mit Zahlungen und Dateien; Vorhandenes wird
- * übersprungen, Teile dürfen nacheinander kommen.
+ * Derselbe Ablauf wie beim Abruf über die API: Kontakte, Belege mit Zahlungen und Dateien, samt Nachziehen bei
+ * archivierten Belegen; Teile dürfen nacheinander kommen.
  */
 export async function startWebImport(actor: string, parts: { name: string; bytes: Uint8Array }[], options: { wait?: boolean } = {}): Promise<string> {
   const backup = readWebExport(parts);
@@ -216,6 +219,8 @@ async function runImport(actor: string, importId: string, client: LexofficeSourc
     }
     await save();
   }
+  await ladeFruehereXml(actor, importId, client, progress, signal);
+  await vermerkeFehlendeXrechnungen(actor, importId, progress);
   await save(true);
 
   // 4. Angebote, Auftragsbestätigungen und Lieferscheine ins Archiv; sie buchen nichts
@@ -230,7 +235,7 @@ async function aktualisiere(
   lauf: Parameters<typeof zieheNach>[0],
   item: LexVoucherListItem,
   bekannt: BekannterBeleg,
-  vermerkt: OffeneDatei[],
+  vermerkt: VermerkteDatei[],
   ohneDateiId: string | undefined,
 ) {
   const { actor, importId, client, progress } = lauf;

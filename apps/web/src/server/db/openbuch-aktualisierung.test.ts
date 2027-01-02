@@ -31,6 +31,19 @@ describe.skipIf(!testDatabaseUrl)("Eigene Migrationen nacheinander auf einer gef
         await sql`with t as (insert into openbuch_toepfe (name, ziel) values ('Urlaub', 50000), ('Steuern', null) returning id)
           insert into openbuch_topf_regeln (topf_id, ab, art) select id, '2026-01-01', 'umsatzsteuer' from t`;
       }
+      if (name === "grosse-datenmengen_0001_storno_zuordnung") {
+        const vorlagen = { "bestaetigung:de": { subject: "Auftrag {nummer}", body: "Danke" }, "angebot:de": { subject: "Angebot", body: "" } };
+        const benannte = [
+          { id: "1", name: "Eilig", kind: "bestaetigung", language: "de", subject: "", body: "Eilig" },
+          { id: "2", name: "Kurz", kind: "angebot", language: "de", subject: "", body: "Kurz" },
+        ];
+        await sql`insert into mail_settings (id, transport, from_address, reminder_to, templates, named_templates)
+          values (1, 'instance', '', 'erika@example.de', ${JSON.stringify(vorlagen)}::jsonb, ${JSON.stringify(benannte)}::jsonb)
+          on conflict (id) do update set templates = excluded.templates, named_templates = excluded.named_templates`;
+        await sql`update letterhead_profiles set mail_templates = ${JSON.stringify({ "bestaetigung:en": { subject: "Order {nummer}", body: "" } })}::jsonb where is_default`;
+        await sql`insert into openbuch_mail_files (kind, language, filename, mime_type, sha256, size, created_by)
+          values ('bestaetigung', 'de', 'AGB.pdf', 'application/pdf', ${"a".repeat(64)}, 10, 'test')`;
+      }
     }
   }, 300_000);
   afterAll(() => sql?.end());
@@ -47,6 +60,21 @@ describe.skipIf(!testDatabaseUrl)("Eigene Migrationen nacheinander auf einer gef
     const { designWithDefaults } = await import("@haben/core");
     const [profil] = await sql`select settings from letterhead_profiles where is_default`;
     expect(designWithDefaults(profil!.settings).blatt).toMatchObject({ folgekopf: false, uebertrag: false, zusammenhalten: false, seitenzahl: "rechts" });
+  });
+
+  it("Vorlagen zur Auftragsbestätigung und ihre Anhänge heißen danach wie in Haben (#4386), andere bleiben", async () => {
+    const [mail] = await sql`select templates, named_templates from mail_settings`;
+    expect(mail!.templates).toEqual({
+      "auftragsbestaetigung:de": { subject: "Auftrag {nummer}", body: "Danke" },
+      "angebot:de": { subject: "Angebot", body: "" },
+    });
+    expect(mail!.named_templates.map((v: { name: string; kind: string }) => [v.name, v.kind])).toEqual([
+      ["Eilig", "auftragsbestaetigung"],
+      ["Kurz", "angebot"],
+    ]);
+    const [profil] = await sql`select mail_templates from letterhead_profiles where is_default`;
+    expect(profil!.mail_templates).toEqual({ "auftragsbestaetigung:en": { subject: "Order {nummer}", body: "" } });
+    expect(await sql`select kind from openbuch_mail_files`).toEqual([{ kind: "auftragsbestaetigung" }]);
   });
 
   it("„Kette prüfen“ meldet danach nichts", async () => {

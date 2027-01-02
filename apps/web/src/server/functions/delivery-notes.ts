@@ -92,7 +92,7 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       mails: await mailsForBeleg("lieferschein", data),
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,
-      // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen im Fußtext zuerst
+      // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen in Kopf- und Fußtext zuerst
       customerContactId: contactId ?? null,
       freeChoices: note.status === "draft" && !note.confirmation ? await freeDraftChoices() : null,
       // Bausteine für Kopf- und Fußtext des Entwurfs

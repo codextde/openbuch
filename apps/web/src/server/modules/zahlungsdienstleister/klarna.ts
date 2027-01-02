@@ -1,7 +1,9 @@
 import { klarnaBewegungen, klarnaClient, type KlarnaClient, PspApiError, pspLieferung } from "@haben/import";
 import { z } from "zod";
 import { env } from "../../env.ts";
+import { berlinTimestamp } from "../bank/index.ts";
 import type { PspAdapter } from "./adapter.ts";
+import { deutschesFenster } from "./deutsches-fenster.ts";
 import { PspZugangError } from "./mollie-sumup-gocardless.ts";
 import { minusDays, utcDay } from "./regeln.ts";
 
@@ -68,16 +70,23 @@ export const klarnaAdapter: PspAdapter<Zugang, Config> = {
       throw new PspZugangError(`Klarna nimmt den Zugang nicht an: ${error instanceof Error ? error.message : String(error)}`, abgelehnt ? AM_SCHLUESSEL : {});
     }
   },
-  fenster(fetchFrom, now) {
-    const dateTo = utcDay(now);
-    return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
-  },
+  fenster: deutschesFenster,
   async holen(zugang, config, { accountId, dateFrom, dateTo, now }) {
     const alle = await klarnaZugriff.client(zugang, config).auszahlungen(dateFrom, dateTo);
     const andere = [...new Set(alle.map((a) => a.haendler).filter((h) => h !== accountId))];
     const { bewegungen, unklar, hinweise } = klarnaBewegungen(alle.filter((a) => a.haendler === accountId));
     const { batch, statement, eventOf } = pspLieferung({
-      ...{ provider: "klarna", name: "Klarna", accountId, dateFrom, dateTo, fetchedAt: now.toISOString(), bewegungen, unklar },
+      ...{
+        provider: "klarna",
+        name: "Klarna",
+        accountId,
+        dateFrom,
+        dateTo,
+        fetchedAt: berlinTimestamp(now),
+        fetchId: `klarna-${dateFrom}-${now.toISOString()}`,
+        bewegungen,
+        unklar,
+      },
     });
     return {
       input: { batch, statement: { ...statement, haendler: accountId }, eventOf },

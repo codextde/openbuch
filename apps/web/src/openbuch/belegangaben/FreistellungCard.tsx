@@ -7,7 +7,7 @@ import { FilePicker } from "../../components/FilePicker.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { Status, Trait } from "../../components/Status.tsx";
+import { Status, Badge } from "../../components/Status.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { getFreistellungen, removeFreistellung, saveFreistellung, setFreistellungVorauswahl } from "../../server/functions/bau.ts";
@@ -46,7 +46,7 @@ export function FreistellungCard() {
           {liste.map((f) => (
             <li key={f.id}>
               <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                Nummer {f.number} {f.gilt && f.preselect && <Trait>Vorausgewählt</Trait>}
+                Nummer {f.number} {f.gilt && f.preselect && <Badge>Vorausgewählt</Badge>}
                 <div className="small muted">
                   {f.taxOffice} · {formatDate(f.validFrom)} bis {formatDate(f.validTo)}
                   {f.abgelaufen && (

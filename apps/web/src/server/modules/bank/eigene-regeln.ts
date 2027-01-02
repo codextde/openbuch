@@ -1,6 +1,7 @@
 import {
   isPersonengesellschaft,
   aufKontoAngeboten,
+  type Cents,
   type DirectSuggestion,
   directBookingsFor,
   direktElternkategorie,
@@ -30,6 +31,7 @@ import { ownAccountAssignmentProblem } from "../eigene-konten/index.ts";
 import { kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
 import { ownAccounts } from "./accounts.ts";
 import { BankError } from "./bank-error.ts";
+import type { LockedTransaction } from "./payment-booking.ts";
 import { listTransactions } from "./transaction-list.ts";
 
 /*
@@ -128,15 +130,17 @@ export async function loescheRegel(actor: string, id: string): Promise<void> {
 
 export async function listRegeln(q: Db | Tx = db) {
   const o = schema.ownAccounts;
+  const k = schema.costCenters;
   const zeilen = await q
     .select({
       regel: bankRegeln,
       konto: { id: o.id, account: o.account, name: o.name, parentCategory: o.parentCategory, kontenrahmen: o.kontenrahmen, archivedAt: o.archivedAt },
+      alteKostenstelle: sql<boolean>`exists (select 1 from ${k} where ${k.id} in (${bankRegeln.kost1Id}, ${bankRegeln.kost2Id}) and ${k.archivedAt} is not null)`,
     })
     .from(bankRegeln)
     .leftJoin(o, eq(o.id, bankRegeln.ownAccountId))
     .orderBy(asc(bankRegeln.name), asc(bankRegeln.createdAt));
-  return zeilen.map(({ regel, konto }) => ({ ...regel, konto }));
+  return zeilen.map(({ regel, konto, alteKostenstelle }) => ({ ...regel, konto, alteKostenstelle }));
 }
 
 type Regel = Awaited<ReturnType<typeof listRegeln>>[number];
@@ -144,7 +148,7 @@ type Regel = Awaited<ReturnType<typeof listRegeln>>[number];
 export type RegelAnwendung = (umsatz: RegelUmsatz & { bookingDate: string }, konto: Pick<OwnAccount, "purpose"> | undefined) => DirectSuggestion | null;
 
 /** Woran die Regel den Umsatz erkannt hat, für die Begründung am Vorschlag */
-const begruendung = (regel: Regel) => [`Regel „${regel.name}“`];
+const begruendung = (regel: Regel) => `Regel „${regel.name}“`;
 
 /** Die aktiven Regeln, bereit zum Anwenden; ohne Regeln kostet es eine Abfrage */
 export async function eigeneRegeln(): Promise<RegelAnwendung> {
@@ -161,8 +165,15 @@ export async function eigeneRegeln(): Promise<RegelAnwendung> {
   return (umsatz, konto) => {
     const regel = regeln.find((r) => regelPasst(r, umsatz));
     if (!regel || !aufKontoAngeboten(regel.art, konto?.purpose ?? null) || !artMoeglich(regel.art, company.rechtsform)) return null;
+    // Archivierte Kostenstelle: nicht still auf die Vorgabe des Kontos ausweichen
+    if (regel.alteKostenstelle) return null;
     const { id, automatisch, kost1Id, kost2Id } = regel;
-    const vorschlag = { reasons: begruendung(regel), ...(kost1Id && { kost1Ids: [kost1Id] }), regel: { id, automatisch, kost1Id, kost2Id } };
+    const beschreibung = begruendung(regel);
+    const vorschlag = {
+      reasons: [beschreibung],
+      ...((kost1Id || kost2Id) && { kosten: { ...(kost1Id && { kost1: [kost1Id] }), ...(kost2Id && { kost2: [kost2Id] }) } }),
+      regel: { id, beschreibung, automatisch },
+    };
     if (regel.art !== "kategorie") return { kind: regel.art, ...vorschlag };
     const kategorie = angabeVon(regel);
     if (!kategorie || sphaerenEinnahmeFehler(kategorie.kategorie, sphaerenAktiv(company))) return null;
@@ -170,6 +181,27 @@ export async function eigeneRegeln(): Promise<RegelAnwendung> {
     if (kategorieFehler(kategorie, kleinunternehmerAm(monatsende))) return null;
     return { kind: "kategorie", kategorie, ...vorschlag };
   };
+}
+
+type Gebucht = { kind: string; amount: Cents; regelId?: string | null | undefined; ownAccountId?: string | null | undefined } & {
+  kategorie?: { kategorie: string; steuersatz: number; ownAccountId?: string | null | undefined };
+};
+
+/** Ob eine ganze Buchung genau dem Vorschlag dieser Regel folgt: Wie bei den Buchungsregeln (regel-herkunft.ts, #4497) lernt OpenBuch daraus nicht */
+export async function stammtAusEigenerRegel(
+  bank: Pick<LockedTransaction, "amount" | "open" | "bookingDate" | "counterpartyName" | "transactionPurpose" | "bankAccountId" | "purpose">,
+  { kind, amount, regelId, kategorie, ownAccountId }: Gebucht,
+): Promise<boolean> {
+  if (!regelId || amount !== bank.amount || bank.open !== bank.amount || ownAccountId) return false;
+  const umsatz = { ...bank, purpose: bank.transactionPurpose };
+  const vorschlag = (await eigeneRegeln())(umsatz, bank);
+  if (vorschlag?.regel?.id !== regelId || vorschlag.kind !== kind) return false;
+  const ziel = vorschlag.kategorie;
+  return (
+    ziel?.kategorie === kategorie?.kategorie &&
+    ziel?.steuersatz === kategorie?.steuersatz &&
+    (ziel?.ownAccount?.id ?? null) === (kategorie?.ownAccountId ?? null)
+  );
 }
 
 export const regelMerkmaleSchema = merkmaleSchema;

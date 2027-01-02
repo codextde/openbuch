@@ -1244,6 +1244,31 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     expect(await sql`select from_name, reply_to from mail_settings`).toEqual([{ from_name: "Muster Design", reply_to: "" }]);
   });
 
+  it("liest die Vorlage zur Auftragsbestätigung aus OpenBuch 1.0.0 (Version 69) unter ihrem neuen Namen (#4386)", async () => {
+    const zip = await basisZip(true);
+    const { sha256: _, ...inhalt } = einstellungen(zip);
+    const text = (subject: string) => ({ subject, body: "Danke" });
+    const eilig = { id: "b1", name: "Eilig", language: "de", ...text("Eilig") };
+    const mail = {
+      ...inhalt.mail,
+      templates: { "bestaetigung:de": text("Firma"), "angebot:de": text("Angebot") },
+      namedTemplates: [{ ...eilig, kind: "bestaetigung" }],
+    };
+    const letterheadProfiles = inhalt.letterheadProfiles.map((profil: Zeile) => ({ ...profil, mailTemplates: { "bestaetigung:en": text("Marke") } }));
+    const alt = withChecksum({ ...inhalt, version: 69, mail, letterheadProfiles });
+    await mailEinrichten();
+    await instanzwechsel.importSettings(actor, neuGepackt(unzipSync(zip), { "einstellungen.json": strToU8(JSON.stringify(alt)) }), HEUTE);
+    expect(await sql`select templates, named_templates from mail_settings`).toEqual([
+      {
+        templates: { "auftragsbestaetigung:de": text("Firma"), "angebot:de": text("Angebot") },
+        named_templates: [{ ...eilig, kind: "auftragsbestaetigung" }],
+      },
+    ]);
+    expect(await sql`select mail_templates from letterhead_profiles where is_default`).toEqual([
+      { mail_templates: { "auftragsbestaetigung:en": text("Marke") } },
+    ]);
+  });
+
   describe("benannte E-Mail-Vorlagen (#2501)", () => {
     const wartung = { id: "w1", name: "Wartung", kind: "rechnung", language: "de", subject: "Wartung {nummer}", body: "Nächster Termin im Mai" };
     const webdesign = { id: "w2", name: "Webdesign", kind: "angebot", language: "en", subject: "Website quote {nummer}", body: "" };

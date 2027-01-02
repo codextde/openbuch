@@ -186,7 +186,7 @@ function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOp
     `stammdaten/debitoren.csv       Kunden mit Buchungen im Zeitraum`,
     `stammdaten/kreditoren.csv      Lieferanten mit Buchungen im Zeitraum`,
     `rechnungen/rechnungen.csv      festgeschriebene Ausgangsrechnungen, dazu positionen.csv`,
-    `belege/belege.csv              Eingangsbelege`,
+    `belege/belege.csv              Eingangsbelege, dazu positionen.csv`,
     ...(dateien ? [`rechnungen/, belege/           PDF, XML und Originaldateien; die Spalten „Datei“ nennen sie`] : []),
     ...(dateien ? [`buchungen/                     nur wenn vorhanden: Dateien an Buchungen von Hand`] : []),
     ...(extra.anlagen ? [`anlagen/anlagenverzeichnis.csv Anlagenverzeichnis des Jahres`] : []),

@@ -79,6 +79,7 @@ export async function correctDeliveryNote(actor: string, id: string, today: stri
         replacesId: id,
         issueDate: today,
         deliveryDate: note.document.deliveryDate,
+        intro: note.document.intro ?? "",
         note: note.document.note ?? "",
         deliveryAddress: note.document.deliveryAddress ?? null,
         // Angehängter Text aus der REST-API (#2433) gehört zur Lieferung und bleibt an der Position
@@ -88,7 +89,6 @@ export async function correctDeliveryNote(actor: string, id: string, today: stri
       })
       .returning({ id: drafts.id });
     await setzeLieferscheinangaben(tx, row!.id, {
-      intro: note.document.intro,
       title: note.document.title,
       letterheadProfileId: await lieferscheinprofil(tx, await uebernommenesMarkenprofil(tx, { letterheadProfileId: null, seller }), note.contactId, null),
     });

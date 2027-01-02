@@ -3,7 +3,7 @@ import { db } from "../../../db/index.ts";
 
 /*
  * Wann sich an einer Zeile der Listen zuletzt etwas geändert hat, das die API zeigt: am Beleg selbst, durch Zahlung,
- * Ausbuchung, Verrechnung oder Ratenzahlung, durch ein Storno und durch Belege, die daran hängen. Festgeschriebene Zeilen
+ * Ausbuchung, Verrechnung oder Ratenzahlung, durch „als versendet markiert“, ein Storno und durch Belege, die daran hängen. Festgeschriebene Zeilen
  * ändern sich nicht mehr, ihr Stand kommt aus den Zeilen daneben; auch eine aufgehobene Zahlung hängt eine Zeile an.
  */
 
@@ -29,6 +29,7 @@ const ZEITPUNKTE: Record<ListenArt, SQL> = {
     union all select invoice_id, created_at from dunnings
     union all select invoice_id, greatest(created_at, openbuch_geaendert_at) from installment_plans
     union all select s.id, a.created_at from invoices s join allocations a on a.invoice_id = s.corrects_id where s.kind = 'storno'
+    union all select coalesce(new_value ->> 'invoice_id', old_value ->> 'invoice_id')::uuid, at from audit_log where table_name = 'manual_dispatches'
     ${zahlungen("invoice_id")}`,
   angebot: sql`select id, greatest(updated_at, locked_at, decided_at) as am from quotes
     union all select replaces_quote_id, greatest(updated_at, locked_at) from quotes where replaces_quote_id is not null
