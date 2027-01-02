@@ -38,8 +38,9 @@ test("Handy verbinden, in der App arbeiten und wieder trennen", async ({ browser
   const inhaber = await browser.newContext({ storageState: SESSION });
   const einstellungen = await inhaber.newPage();
   await gehe(einstellungen, "/handy");
-  // Ab Werk aus, und von einer App, die es noch nicht zu laden gibt, ist hier keine Rede
-  await expect(einstellungen.getByRole("heading", { name: "OpenBuch-App" })).toHaveCount(0);
+  // Ab Werk aus: Der Inhaber erfährt, wo er sie erlaubt, und bekommt noch keinen Code
+  await expect(einstellungen.getByRole("heading", { name: "OpenBuch-App" })).toBeVisible();
+  await expect(einstellungen.getByRole("img", { name: /QR-Code mit der Adresse/ })).toHaveCount(0);
   await gehe(einstellungen, "/einstellungen?bereich=ki");
   await einstellungen.getByLabel("OpenBuch-App erlauben").check();
   await expect(einstellungen.getByText("Handys dürfen sich verbinden.")).toBeVisible();
@@ -48,7 +49,8 @@ test("Handy verbinden, in der App arbeiten und wieder trennen", async ({ browser
   await gehe(page, "/handy");
   await expect(page.getByRole("img", { name: /QR-Code mit der Adresse/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "In der App öffnen" })).toHaveAttribute("href", /^de\.codext\.openbuch:\/\/verbinden\?adresse=http/);
-  await expect(page.getByText(/App Store|Google Play/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Google Play/ })).toHaveAttribute("href", /id=de\.codext\.openbuch$/);
+  await expect(page.getByText(/App Store/)).toHaveCount(0);
 
   const verifier = randomBytes(32).toString("base64url");
   const anfrage = new URLSearchParams({

@@ -61,6 +61,7 @@ Andere Wege: [Docker Compose und Podman](docs/installation.md), [Synology](docs/
 | [Mehrere Firmen](docs/mehrere-firmen.md) | Eine Anmeldung, jede Firma mit eigener Datenbank, Wechsel mit einem Klick |
 | [Zusammenarbeit](docs/rechte.md) | Mitarbeiter und [Steuerberatung](docs/steuerberatung.md) mit Rechten je Bereich, [Fragen und Dateien austauschen](docs/austausch.md), [DATEV-Buchungsstapel](docs/exporte.md), Export für die Betriebsprüfung |
 | [Umzug](docs/umzug.md) | Aus [Lexware Office](docs/lexoffice.md), [sevDesk](docs/sevdesk.md), [FastBill](docs/fastbill.md), [MOCO](docs/moco.md), [Papierkram](docs/papierkram.md), [BuchhaltungsButler](docs/buchhaltungsbutler.md), [Accountable](docs/accountable.md) und [per CSV](docs/csv-import.md), mit Abgleich der alten Jahre |
+| [App](docs/app.md) | Belege scannen ohne Netz, Zahlen als Widget, dein ganzes OpenBuch: für Android bei [Google Play](https://play.google.com/store/apps/details?id=de.codext.openbuch), für iPhone und iPad in Prüfung bei Apple |
 | [Schnittstellen](docs/api.md) | REST-API, [Webhooks](docs/webhooks.md), [KI-Assistenten über MCP](docs/ki-assistenten.md) |
 | Sicherheit | Festgeschriebenes sperrt die Datenbank selbst, Änderungsprotokoll als Hash-Kette, Anmeldung mit Passkey oder [Single Sign-on](docs/installation-sso.md), tägliches [verschlüsseltes Backup](docs/installation-backup.md) mit wöchentlicher Probe |
 
