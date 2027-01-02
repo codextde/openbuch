@@ -7,6 +7,7 @@ import { UserError } from "../errors.ts";
 import { inZentrale } from "../firmen/kontext.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
 import { authMiddleware } from "../middleware.ts";
+import { meineGeraete } from "../modules/app/index.ts";
 import {
   adresseSchema,
   beantrageAdresse,
@@ -41,6 +42,7 @@ export const getMeinKonto = createServerFn({ method: "GET" })
         ...(await meineAdressen(id)),
         ...(await meineSitzungen(id, await sitzungsId())),
         hierVertraut: await dieserBrowser(db, headers, id),
+        appGeraete: await meineGeraete(id),
       };
     }),
   );
@@ -84,8 +86,8 @@ export const signOutEverywhereFn = createServerFn({ method: "POST" })
 export const getHandy = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => ({
-    // Mit SSO meldet ohnehin der Anmeldedienst spätestens nach 15 Minuten neu an
-    sperre: ssoOnly() ? null : (context.user.appSperre ?? false),
+    // Mit SSO meldet ohnehin der Anmeldedienst spätestens nach 15 Minuten neu an; die OpenBuch-App sperrt sich selbst
+    sperre: ssoOnly() || context.user.inApp ? null : (context.user.appSperre ?? false),
   }));
 
 export const schalteAppSperre = createServerFn({ method: "POST" })
@@ -93,6 +95,7 @@ export const schalteAppSperre = createServerFn({ method: "POST" })
   .validator(z.object({ an: z.boolean() }))
   .handler(async ({ data, context }) => {
     if (ssoOnly()) throw new UserError("Mit SSO meldet dich dein Anmeldedienst spätestens nach 15 Minuten neu an, eine App-Sperre gibt es dort nicht.");
+    if (context.user.inApp) throw new UserError("In der OpenBuch-App schaltest du die Sperre in deren Einstellungen ein.");
     const sitzung = await sitzungsId();
     const headers = getRequestHeaders();
     const { name, wert, sekunden } = await inZentrale(() =>

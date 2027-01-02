@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import postgres from "postgres";
+import { trenneFremdeGeraete } from "./app-geraete.ts";
 import { APP_RUNNING_LOCK } from "./db/app-lock.ts";
 import { db, schema, type Db } from "./db/index.ts";
 import { env } from "./env.ts";
@@ -50,6 +51,7 @@ export async function discardForeignSessions(q: Db = db): Promise<void> {
     ? or(isNull(schema.session.oidcIssuer), sql`${schema.session.oidcIssuer} <> ${env().OIDC_ISSUER!}`, isNull(schema.session.ssoRole))
     : isNotNull(schema.session.oidcIssuer);
   await q.delete(schema.session).where(foreign);
+  await trenneFremdeGeraete();
 }
 
 /** Problem, das den Start verhindert, oder null. Einmal je Prozess geprüft. */

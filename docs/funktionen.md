@@ -87,7 +87,7 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Rechte je Person](rechte.md) | Mitarbeiter und Steuerberatung sehen und bearbeiten nur, was du erlaubst |
 | [Austausch](austausch.md) | Fragen und Dateien mit der Steuerberatung, direkt am Beleg |
 | [Umzug](umzug.md) | aus [Lexware Office](umsteigen-lexware-office.md), sevDesk, FastBill, MOCO, Papierkram und anderen |
-| [Schnittstellen](api.md) | REST-API, [Webhooks](webhooks.md), [Apps verbinden](api-apps.md), [KI-Assistenten](ki-assistenten.md) |
+| [Schnittstellen](api.md) | REST-API, [Webhooks](webhooks.md), [Apps verbinden](api-apps.md), Anschluss für die [OpenBuch-App](app.md) (noch nicht veröffentlicht), [KI-Assistenten](ki-assistenten.md) |
 | [Anmeldung](einrichtung-konto.md) | Passkey, Authenticator-App, [Single Sign-on](installation-sso.md) |
 | [Betrieb](installation.md) | auf deinem Rechner, mit einem [Befehl](schnellstart.md) installiert, tägliches [verschlüsseltes Backup](installation-backup.md) |
 

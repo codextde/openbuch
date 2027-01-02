@@ -51,4 +51,6 @@ Meldest du dich mit Passwort und [Authenticator-App](einrichtung-konto.md#anmeld
 
 Ein Browser mit [App-Sperre](handy.md#app-sperre) verlangt nach zehn Minuten ohne Benutzung deinen Passkey.
 
+Hast du ein Handy mit der [OpenBuch-App](app.md) verbunden, steht es darüber unter **Geräte mit der OpenBuch-App**. **Trennen** beendet den Zugang sofort; **Überall abmelden**, ein neues Passwort und eine neue Anmeldeadresse trennen alle.
+
 [Zurück zur Übersicht](ueberblick.md)

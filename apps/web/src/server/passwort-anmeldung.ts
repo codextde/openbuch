@@ -6,6 +6,7 @@ import { schema, type Tx } from "./db/index.ts";
 import { UserError, userMessage } from "./errors.ts";
 import { NUR_PASSKEY_ERST_ANMELDEN, PASSKEYS_NUR_PASSKEY } from "../lib/passwort.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
+import { vertrauenBeenden } from "./vertrauter-browser.ts";
 
 /*
  * „Nur mit Passkey anmelden“ (#2280) für das eigene Konto, Inhaber wie Steuerberatung. Wie der Passwortwechsel ein
@@ -39,6 +40,7 @@ export async function setPasswordLogin(tx: Tx, userId: string, nurPasskey: boole
     .set({ passwordLoginDisabledAt: new Date() })
     .where(and(eq(schema.user.id, userId), isNull(schema.user.passwordLoginDisabledAt)));
   await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+  await vertrauenBeenden(tx, userId);
 }
 
 /** POST auf PASSWORD_LOGIN_PATH mit `{ nurPasskey }`, nur im Standardmodus (auth.ts), Akteur ist das Konto selbst */

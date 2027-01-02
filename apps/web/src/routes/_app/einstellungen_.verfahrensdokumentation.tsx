@@ -53,7 +53,7 @@ function ProcedurePage() {
           <button type="button" className="btn" onClick={() => download(document)}>
             Als Markdown
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+          <button type="button" className="btn btn-primary nicht-in-der-app" onClick={() => window.print()}>
             Drucken
           </button>
         </div>

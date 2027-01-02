@@ -1,6 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, lt, not, notExists, or } from "drizzle-orm";
 import { z } from "zod";
+import { APP_REDIRECT } from "../../../openbuch/app/vertrag.ts";
+import { APP_CLIENT } from "../../app-geraete.ts";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -39,9 +41,15 @@ export class OAuthError extends UserError {
 
 export const hashSecret = (value: string) => createHash("sha256").update(value).digest("hex");
 
-/** Adressen, an die ein Code gehen darf: über https jede bei Apps, die der Inhaber einträgt oder sich selbst anmelden lässt */
-export const erlaubteRedirectUri = async (client?: { vonHand: boolean }) =>
-  client?.vonHand || (await loadCompany()).appsSelbstAnmelden ? appRedirectUri : allowedRedirectUri;
+export const istOpenBuchApp = (client: { id: string } | undefined): boolean => client?.id === APP_CLIENT.id;
+const nurAppRedirect = (value: string): boolean => value === APP_REDIRECT;
+
+/**
+ * Adressen, an die ein Code gehen darf: über https jede bei Apps, die der Inhaber einträgt oder sich selbst anmelden lässt; die eine mit
+ * eigenem Schema nur bei der eingebauten OpenBuch-App
+ */
+export const erlaubteRedirectUri = async (client?: { id: string; vonHand: boolean }) =>
+  istOpenBuchApp(client) ? nurAppRedirect : client?.vonHand || (await loadCompany()).appsSelbstAnmelden ? appRedirectUri : allowedRedirectUri;
 
 const registrationSchema = z.object({
   redirect_uris: z.array(z.string().max(500)).min(1).max(5),
@@ -99,6 +107,7 @@ export async function registerClient(body: unknown, now = new Date()) {
 export type OAuthClient = typeof schema.mcpOauthClients.$inferSelect;
 
 export async function findClient(clientId: string): Promise<OAuthClient | undefined> {
+  if (clientId === APP_CLIENT.clientId) return APP_CLIENT;
   const [client] = await db.select().from(schema.mcpOauthClients).where(eq(schema.mcpOauthClients.clientId, clientId));
   return client;
 }

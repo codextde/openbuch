@@ -25,6 +25,8 @@ vi.mock("./db/index.ts", () => {
       // Die erste Frage beim Start: ob es mehrere Firmen gibt (firmen/verzeichnis.ts)
       execute: async () => abfragen([]),
       delete: () => ({ where: async () => undefined }),
+      // Geräte der OpenBuch-App aus einer anderen Betriebsart (app-geraete.ts)
+      transaction: async () => undefined,
     },
   };
 });

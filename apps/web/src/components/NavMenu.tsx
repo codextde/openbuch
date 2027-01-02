@@ -138,7 +138,7 @@ function NavAccountActions({ onSignOut }: { onSignOut: () => void }) {
         <Icon name="code" />
         Quellcode (AGPL)
       </a>
-      <button type="button" className="nav-link nav-foot-link" onClick={onSignOut}>
+      <button type="button" className="nav-link nav-foot-link nicht-in-der-app" onClick={onSignOut}>
         <Icon name="logout" />
         Abmelden
       </button>

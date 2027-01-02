@@ -49,7 +49,7 @@ Solange sie offen ist, ist der Zugang nur so sicher wie das Passwort. Das geht e
 
 Solange sie abgeschaltet ist, lässt sich der vorletzte Passkey nicht entfernen.
 
-- **Beim Abschalten** enden nach einer Rückfrage alle Sitzungen, und du meldest dich mit einem Passkey wieder an. **Passwort wieder zulassen** schaltet es zurück.
+- **Beim Abschalten** enden nach einer Rückfrage alle Sitzungen, Geräte mit der [OpenBuch-App](app.md) sind getrennt, und du meldest dich mit einem Passkey wieder an. **Passwort wieder zulassen** schaltet es zurück.
 - **Kein Passkey mehr zur Hand:** Der Betreiber lässt das Passwort wieder zu ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)); der Steuerberatung lässt du es unter **Zugänge** mit **Passwort zulassen** wieder zu oder schickst ihr einen [Link für ein neues Passwort](steuerberatung.md#neues-passwort).
 - Ein- und Ausschalten stehen im Änderungsprotokoll.
 

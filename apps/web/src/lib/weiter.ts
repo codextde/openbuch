@@ -3,6 +3,15 @@ import { pfadAus } from "../openbuch/firmen/pfad-aus.ts";
 /** Wohin die Anmeldung nie zurückkehrt: Schnittstellen und die Seiten der Anmeldung selbst, auch hinter dem Anfang einer Firma */
 const NIE = ["/api", "/login", "/setup", "/einladung", "/passwort-neu"];
 
+/** Wie der Router: Groß- und Kleinschreibung und %-Zeichen führen auf dieselbe Seite. null, wenn sich der Pfad nicht lesen lässt */
+const wieRouter = (pfad: string): string | null => {
+  try {
+    return decodeURIComponent(pfad).toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
 const BASIS = "http://haben.invalid";
 
 /**
@@ -14,8 +23,8 @@ export function eigenesZiel(ziel: unknown): string | null {
   if (typeof ziel !== "string" || !ziel.startsWith("/") || ziel.startsWith("//") || /[\\\p{Cc}]/u.test(ziel)) return null;
   const url = new URL(ziel, BASIS);
   if (url.origin !== BASIS || url.pathname.startsWith("//")) return null;
-  const seite = url.pathname.slice(pfadAus(url.pathname).length);
-  if (NIE.some((pfad) => seite === pfad || seite.startsWith(`${pfad}/`))) return null;
+  const seite = wieRouter(url.pathname.slice(pfadAus(url.pathname).length));
+  if (seite === null || NIE.some((pfad) => seite === pfad || seite.startsWith(`${pfad}/`))) return null;
   return url.pathname + url.search;
 }
 

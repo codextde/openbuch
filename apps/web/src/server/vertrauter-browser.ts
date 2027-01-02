@@ -5,6 +5,7 @@ import { geraetName } from "../openbuch/zugang/geraet.ts";
 import { VERTRAUEN_HEADER, VERTRAUEN_TAGE } from "../openbuch/zugang/vertrauen.ts";
 import { invitationHash as hash } from "./anmeldung.ts";
 import type { Db, Tx } from "./db/index.ts";
+import { appGeraete } from "./db/openbuch/app.ts";
 import { openbuchVertrauteBrowser as browser } from "./db/openbuch/konto.ts";
 import { env } from "./env.ts";
 
@@ -59,9 +60,10 @@ export async function vertraueAufWunsch(tx: Tx, userId: string, request: Request
   response.headers.append("set-cookie", `${cookieName(userId)}=${token}; Path=/; Max-Age=${tage * 86_400}; HttpOnly; SameSite=Lax${secure}`);
 }
 
-/** Der Code entfällt in keinem Browser mehr */
+/** Der Code entfällt in keinem Browser mehr, und kein Gerät mit der OpenBuch-App bleibt verbunden. Ruft jede Stelle auf, die alle Sitzungen einer Person beendet, nach deren Löschen */
 export async function vertrauenBeenden(tx: Tx, userId: string): Promise<void> {
   await tx.delete(browser).where(eq(browser.userId, userId));
+  await tx.delete(appGeraete).where(eq(appGeraete.userId, userId));
 }
 
 /**
