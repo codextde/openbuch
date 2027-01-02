@@ -98,6 +98,16 @@ describe("CAMT.052 als Datei", () => {
     expect(s.warnings).toContainEqual(expect.stringMatching(/ohne Referenz \(-2,50.€, Parken\).*einmal.*CAMT\.053/));
   });
 
+  it("sagt es auch, wenn Salden nur zufällig aufgehen, weil ohne Zeitangabe offen ist, welcher Bericht der jüngste war", () => {
+    const stand = (betrag: string, ...umsaetze: Umsatz[]) => bericht([saldo("OPBD", "100.00"), saldo("ITBD", betrag)], umsaetze);
+    // Der jüngste nennt die zweite gleiche Zahlung und steht zuerst; der letzte wiederholt den Stand davor
+    const s = lies(datei(stand("92.00", PARKEN), stand("94.50", PARKEN, KAFFEE)));
+    expect(s.transactions.map((t) => t.amount)).toEqual([-250, -300]);
+    expect(s.warnings).toContainEqual(expect.stringMatching(/ohne Referenz \(-2,50.€, Parken\).*einmal/));
+    // Führt jeder Bericht für sich vom Anfang auf seinen Stand, wiederholen sie sich
+    expect(lies(datei(stand("97.50", PARKEN), stand("94.50", PARKEN, KAFFEE))).warnings).toEqual([expect.stringContaining("Zwischenstand")]);
+  });
+
   it("nimmt alles, wenn ein Bericht nicht wiederholt, was im früheren stand", () => {
     expect(betraege(datei(bericht([], [PARKEN, KAFFEE]), bericht([], [PARKEN])))).toEqual([-250, -300]);
     expect(betraege(datei(bericht([], [PARKEN, KAFFEE]), bericht([], [PARKEN, MIETE]), bericht([], [EINGANG])))).toEqual([-250, -300, -250, -80_000, 11_900]);

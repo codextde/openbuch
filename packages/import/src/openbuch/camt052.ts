@@ -20,6 +20,9 @@ const ANFANGSSALDEN = ["OPBD", "PRCD"];
 /** Derselbe Code kann zweimal kommen, als Stand vor und nach den Umsätzen */
 const betraege = (salden: readonly CamtSaldo[], code: string): Cents[] => salden.filter((s) => s.code === code).map((s) => s.betrag);
 
+const anfangssaldo = (salden: readonly CamtSaldo[]) => ANFANGSSALDEN.flatMap((code) => betraege(salden, code).slice(0, 1))[0];
+const gebuchterSaldo = (salden: readonly CamtSaldo[]) => betraege(salden, SCHLUSSSALDO).at(-1) ?? betraege(salden, ZWISCHENSTAND).at(-1);
+
 type Zahl = Map<string, number>;
 const kennung = (t: Tx) => [t.bookingDate, t.amount, t.bankReference, t.endToEndId, t.counterpartyIban, t.purpose].join("|");
 
@@ -38,12 +41,18 @@ const STAENDE: ((knoten: unknown) => number)[] = [
   (b) => Number(text(b, "ElctrncSeqNb") ?? Number.NaN),
 ];
 
-/** Der jüngste Bericht zuletzt, gleich in welcher Reihenfolge die Bank sie in die Datei schreibt */
-function nachStand(teile: CamtTeil[]): CamtTeil[] {
+/** Die Berichte nach den Ständen, die alle nennen; null, wenn sich daran keiner vom anderen unterscheidet */
+function nachZeit(teile: CamtTeil[]): CamtTeil[] | null {
   const werte = new Map(teile.map((t) => [t, STAENDE.map((stand) => stand(t.knoten))]));
   const nennenAlle = STAENDE.flatMap((_, i) => (teile.every((t) => Number.isFinite(werte.get(t)![i])) ? [i] : []));
   const vergleich = (a: CamtTeil, b: CamtTeil) => nennenAlle.map((i) => werte.get(a)![i]! - werte.get(b)![i]!).find((d) => d !== 0) ?? 0;
-  if (teile.some((t) => vergleich(teile[0]!, t) !== 0)) return teile.toSorted(vergleich);
+  return teile.some((t) => vergleich(teile[0]!, t) !== 0) ? teile.toSorted(vergleich) : null;
+}
+
+/** Der jüngste Bericht zuletzt, gleich in welcher Reihenfolge die Bank sie in die Datei schreibt */
+function nachStand(teile: CamtTeil[]): CamtTeil[] {
+  const geordnet = nachZeit(teile);
+  if (geordnet) return geordnet;
   // Ohne Zeitangabe ist der vollere Bericht der jüngere
   const zahlen = teile.map((t) => gezaehlt(t.umsaetze));
   const jeder = (passt: (vorher: Zahl, hier: Zahl) => boolean) => zahlen.every((z, i) => i === 0 || passt(zahlen[i - 1]!, z));
@@ -84,8 +93,8 @@ function berichte(inDatei: CamtTeil[], result: ParsedStatement): Tx[] {
   const juengster = teile.at(-1)!.salden;
   const schluss = betraege(juengster, SCHLUSSSALDO).at(-1);
   const zwischenstand = betraege(juengster, ZWISCHENSTAND).at(-1);
-  const gebucht = schluss ?? zwischenstand;
-  const anfang = ANFANGSSALDEN.flatMap((code) => betraege(teile[0]!.salden, code).slice(0, 1))[0];
+  const gebucht = gebuchterSaldo(juengster);
+  const anfang = anfangssaldo(teile[0]!.salden);
   const gehtAuf = (txs: readonly Tx[]) => anfang !== undefined && gebucht !== undefined && anfang + summe(txs) === gebucht;
 
   // Ob ein Bericht wiederholt oder nur das Neue nennt, belegen die Salden
@@ -93,7 +102,9 @@ function berichte(inDatei: CamtTeil[], result: ParsedStatement): Tx[] {
   const jeder = umsaetzeAller(teile, false).txs;
   const nurNeues = !gehtAuf(mitWiederholung.txs) && gehtAuf(jeder);
   const txs = nurNeues ? jeder : mitWiederholung.txs;
-  const unsicher = nurNeues || gehtAuf(txs) ? undefined : mitWiederholung.unsicher[0];
+  // Ohne Zeitangabe ist offen, welcher Bericht der jüngste ist: Dann muss jeder für sich vom selben Anfang auf seinen Stand führen
+  const jederGanz = teile.every(({ salden, umsaetze }) => anfangssaldo(salden) === anfang && anfang! + summe(umsaetze) === gebuchterSaldo(salden));
+  const unsicher = nurNeues || (gehtAuf(txs) && (nachZeit(teile) || jederGanz)) ? undefined : mitWiederholung.unsicher[0];
 
   // Kontostand ist nur der Schlusssaldo des jüngsten Berichts. Ein Zwischenstand vom Mittag stünde sonst über dem Auszug vom Abend
   delete result.openingBalance;
