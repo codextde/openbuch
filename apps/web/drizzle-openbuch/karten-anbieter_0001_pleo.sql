@@ -1,21 +1,27 @@
--- Firmenkarten über die API des Anbieters. Je Konto dort: wie OpenBuch das Vorzeichen seiner Beträge liest, sobald ein Mensch das
--- bestätigt hat, die offene Rückfrage dazu und das zuletzt genannte Guthaben. Bleibt beim Trennen stehen, damit dieselbe Antwort nach
--- dem neuen Verbinden gilt.
+-- Firmenkarten über die API des Anbieters. Je Konto dort: das Guthaben, an dem OpenBuch alles prüft, und welche Lesart der Beträge es
+-- belegt hat. Bleibt beim Trennen stehen, damit nach dem neuen Verbinden alles weitergilt.
 CREATE TABLE openbuch_karten_konten (
   anbieter text NOT NULL,
   -- Kennung beim Anbieter, wie psp_connections.account_id
   konto text NOT NULL,
-  lesart text CHECK (lesart IN ('minus', 'plus', 'ohne')),
-  bestaetigt_am timestamptz,
-  bestaetigt_von text,
-  -- die neuesten Buchungen mit der vorgeschlagenen Richtung, solange die Antwort aussteht
-  frage jsonb,
+  -- was nach den bisherigen Abrufen noch möglich ist (packages/import/src/openbuch/karten-lesart.ts); eine allein ist belegt
+  lesarten text[] NOT NULL DEFAULT '{minus,plus,art}' CHECK (cardinality(lesarten) > 0 AND lesarten <@ '{minus,plus,art}'),
+  -- zuletzt genanntes Guthaben
   saldo bigint,
   saldo_am timestamptz,
+  -- das erste: Was bis dahin gelesen war, steckte schon darin
+  erstes_guthaben bigint,
+  erstes_am timestamptz,
+  -- erster Tag des Abrufs; geht nur zurück
+  erster_tag date,
+  -- Anfangsbestand, den OpenBuch aus dem ersten Guthaben errechnet hat. Nur diesen passt es an
+  anfang_tag date,
+  anfang_betrag bigint,
   -- Belege, die bis dahin hochgeladen wurden, sind geholt oder mit Grund ausgelassen
   belege_bis timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (anbieter, konto)
+  PRIMARY KEY (anbieter, konto),
+  CHECK ((erstes_guthaben IS NULL) = (erstes_am IS NULL))
 );
 CREATE TRIGGER openbuch_karten_konten_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_karten_konten
   FOR EACH ROW EXECUTE FUNCTION haben_audit();

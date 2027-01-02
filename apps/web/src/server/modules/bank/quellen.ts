@@ -64,7 +64,8 @@ export async function quellenHinweis(
     .where(
       and(
         eq(schema.bankTransactions.bankAccountId, bankAccountId),
-        notInArray(schema.bankImports.format, gleicheQuelle),
+        // Gegenzeilen einer Rücknahme sind keine eigene Quelle
+        notInArray(schema.bankImports.format, [...gleicheQuelle, "ruecknahme"]),
         importGilt,
         gte(schema.bankTransactions.bookingDate, von),
         lte(schema.bankTransactions.bookingDate, bis),

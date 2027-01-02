@@ -183,15 +183,16 @@ async function uebernehmen(actor: string, verbindung: Verbindung, lieferung: Lie
     return undefined;
   }
   result.accountName = konto.name;
-  if (lieferung.rueckfrage) {
-    await lieferung.rueckfrage(actor);
+  result.messages.push(...lieferung.meldungen);
+  const stand = await standVorAbruf(row);
+  const { vorSpeichern } = lieferung;
+  if (lieferung.leer && vorSpeichern) result.messages.push(...(await withActor(actor, (tx) => vorSpeichern(tx, actor, konto.id))));
+  const abgerufen = lieferung.leer ? leerAbgerufen(stand, fenster) : await speichern(actor, verbindung, konto.id, mitStand(lieferung, stand.bis), now, result);
+  result.messages.push(...((await lieferung.gespeichert?.(actor, konto.id)) ?? []));
+  if (lieferung.leer && lieferung.wartet) {
     result.complete = false;
     return undefined;
   }
-  result.messages.push(...lieferung.meldungen);
-  const stand = await standVorAbruf(row);
-  const abgerufen = lieferung.leer ? leerAbgerufen(stand, fenster) : await speichern(actor, verbindung, konto.id, mitStand(lieferung, stand.bis), now, result);
-  result.messages.push(...((await lieferung.gespeichert?.(actor, konto.id)) ?? []));
   return {
     ...nachAbruf(stand, abgerufen, fenster, now),
     ...(lieferung.unfertig ? { lastSyncAt: row.lastSyncAt } : {}),
@@ -203,16 +204,16 @@ const mitStand = (lieferung: Lieferung, coveredTo: string): Lieferung => ({ ...l
 
 /** Die Lieferung ins Konto übernehmen, gibt ihren Abrufstand zurück */
 async function speichern(actor: string, { row }: Verbindung, kontoId: string, lieferung: Lieferung, now: Date, result: AbrufErgebnis): Promise<Abgerufen> {
-  const imported = await lieferungSpeichern(actor, row, kontoId, lieferung, { now, art: "abruf" }, async (tx, input, konto) => {
-    await lieferung.vorSpeichern?.(tx);
-    return storeBatch(tx, input, konto);
-  });
+  const { meldungen, ...imported } = await lieferungSpeichern(actor, row, kontoId, lieferung, { now, art: "abruf" }, async (tx, input, konto) => ({
+    meldungen: (await lieferung.vorSpeichern?.(tx, actor, konto)) ?? [],
+    ...(await storeBatch(tx, input, konto)),
+  }));
   result.added = imported.added;
   result.accountId = imported.accountId;
   result.periodFrom = imported.periodFrom;
   result.periodTo = imported.periodTo;
   result.complete = imported.complete;
-  result.messages.push(...imported.warnings);
+  result.messages.push(...meldungen, ...imported.warnings);
   if (imported.quelle) result.messages.push(imported.quelle);
   if (imported.gap) result.messages.push(imported.gap);
   return { bis: imported.checkpoint, vollstaendig: imported.complete };

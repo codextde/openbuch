@@ -1,9 +1,9 @@
 import { BelegdateiZuGross } from "@haben/import";
-import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
 import { belegUmsatz } from "../../../db/openbuch/bankabgleich.ts";
-import { anbieterBelege, geltenderUmsatzSql, kartenGedreht } from "../../../db/openbuch/karten.ts";
+import { anbieterBelege, ereignis, ereignisSql, kartenBuchungen } from "../../../db/openbuch/karten.ts";
 import { UserError } from "../../../errors.ts";
 import { fehlertext } from "../../../fehlertext.ts";
 import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
@@ -87,23 +87,41 @@ export const vergissAusgelassene = (actor: string, anbieter: string, hinweis: st
     tx.delete(anbieterBelege).where(and(eq(anbieterBelege.anbieter, anbieter), isNull(anbieterBelege.documentId), eq(anbieterBelege.hinweis, hinweis))),
   );
 
-/** Ein Beleg zu einem Umsatz, der erst nach einer geänderten Antwort eine Ausgabe ist, bekommt dessen Angaben wie jeder andere beim Holen */
-export async function ergaenzeGedrehte(actor: string, anbieter: string): Promise<void> {
-  const [b, d, t] = [anbieterBelege, schema.documents, schema.bankTransactions];
-  const leere = await db
-    .selectDistinct({ documentId: d.id, umsatzId: t.id })
-    .from(b)
-    .innerJoin(d, eq(d.id, b.documentId))
-    .innerJoin(belegUmsatz, eq(belegUmsatz.documentId, d.id))
-    .innerJoin(kartenGedreht, eq(kartenGedreht.transactionId, belegUmsatz.transactionId))
-    .innerJoin(t, eq(t.id, belegUmsatz.transactionId))
-    .where(
-      and(
-        ...[eq(b.anbieter, anbieter), eq(d.status, "neu"), eq(d.extractionStatus, "keine"), isNull(d.extractedBy)],
-        ...[eq(d.supplierName, ""), isNull(d.documentDate), lt(t.amount, 0)],
-      ),
-    );
-  for (const { documentId, umsatzId } of leere) if (await nochOffen(umsatzId)) await fuelleAusUmsatz(actor, documentId, umsatzId);
+/**
+ * Belege zu Buchungen, die zurückgenommen und neu gelesen wurden: Sie hängen danach am neuen Umsatz, wenn er eine Ausgabe ist, und an
+ * keinem, wenn es ein Eingang ist. Ein leerer bekommt dessen Angaben wie jeder andere beim Holen
+ */
+export async function belegeNachNeuemLesen(actor: string, anbieter: string): Promise<void> {
+  const k = kartenBuchungen;
+  const falsche = await db.execute<{ document_id: string; ziel: string | null }>(sql`
+    with gelesen as (
+      select ${k.buchungId} as buchung_id, alt.transaction_id as alt,
+             case when ${k.stand} = 'gebucht' and ${k.betrag} < 0 then neu.transaction_id end as ziel
+        from ${k}
+        join import_sources s on s.provider = ${k.anbieter} and s.external_account_id = ${k.konto}
+        join import_movements alt on alt.source_id = s.id and alt.component = 'main' and alt.source_event_id <> ${ereignisSql}
+         and (alt.source_event_id = ${k.buchungId} or starts_with(alt.source_event_id, ${k.buchungId} || '~'))
+        left join import_movements neu on neu.source_id = s.id and neu.component = 'main' and neu.source_event_id = ${ereignisSql}
+       where ${k.anbieter} = ${anbieter} and ${k.lesung} > 0
+    )
+    select u.document_id, g.ziel from openbuch_beleg_umsatz u join gelesen g on g.alt = u.transaction_id
+    union
+    select b.document_id, g.ziel from openbuch_anbieter_belege b join gelesen g on g.buchung_id = b.buchung_id
+      join documents d on d.id = b.document_id and d.status = 'neu'
+     where b.anbieter = ${anbieter} and g.ziel is not null and not exists (select 1 from openbuch_beleg_umsatz u where u.document_id = b.document_id)`);
+  for (const { document_id: documentId, ziel } of falsche) {
+    await withActor(actor, async (tx) => {
+      if (ziel === null) await tx.delete(belegUmsatz).where(eq(belegUmsatz.documentId, documentId));
+      else
+        await tx
+          .insert(belegUmsatz)
+          .values({ documentId, transactionId: ziel })
+          .onConflictDoUpdate({ target: belegUmsatz.documentId, set: { transactionId: ziel } });
+    });
+    const d = schema.documents;
+    const leer = and(eq(d.id, documentId), eq(d.status, "neu"), eq(d.extractionStatus, "keine"), isNull(d.extractedBy), eq(d.supplierName, ""), isNull(d.documentDate));
+    if (ziel && (await db.$count(d, leer)) > 0 && (await nochOffen(ziel))) await fuelleAusUmsatz(actor, documentId, ziel);
+  }
 }
 
 /** Hält fest, warum eine Datei kein Beleg wird; der nächste Abruf fragt nicht mehr nach ihr */
@@ -118,13 +136,17 @@ export interface BuchungsUmsatz {
 
 /** Der Umsatz in OpenBuch zu einer Buchung beim Anbieter, erkannt an ihrer Kennung */
 export async function umsatzZurBuchung(anbieter: string, buchungId: string): Promise<BuchungsUmsatz | null> {
-  const [m, t, s] = [schema.importMovements, schema.bankTransactions, schema.importSources];
+  const [m, t, s, k] = [schema.importMovements, schema.bankTransactions, schema.importSources, kartenBuchungen];
+  const [gelesen] = await db
+    .select({ lesung: k.lesung })
+    .from(k)
+    .where(and(eq(k.anbieter, anbieter), eq(k.buchungId, buchungId)));
   const [umsatz] = await db
     .select({ id: t.id, tag: t.bookingDate, name: t.counterpartyName, amount: t.amount })
     .from(m)
     .innerJoin(s, eq(s.id, m.sourceId))
-    .innerJoin(t, sql`${t.id} = ${geltenderUmsatzSql}`)
-    .where(and(eq(s.provider, anbieter), eq(m.sourceEventId, buchungId), eq(m.component, "main")));
+    .innerJoin(t, eq(t.id, m.transactionId))
+    .where(and(eq(s.provider, anbieter), eq(m.sourceEventId, ereignis(buchungId, gelesen?.lesung ?? 0)), eq(m.component, "main")));
   return umsatz ?? null;
 }
 

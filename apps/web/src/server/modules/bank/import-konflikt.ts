@@ -1,11 +1,10 @@
-import { and, asc, eq, inArray, isNull, not, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, not, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type ImportMovement, knownMovement, type ParsedStatement, type ParsedTransaction, type StatementFormat, withDedupHashes } from "@haben/import";
 import { withActor } from "../../db/actor.ts";
 import { bankAccountIncludedSql, bankOpenAmountSql } from "../../db/bank-open.ts";
 import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { kartenGedreht } from "../../db/openbuch/karten.ts";
 import { sha256Of } from "../../storage.ts";
 import { BankError } from "./bank-error.ts";
 import { eventKey, freeHash, MovementConflictError, type StoreBatchInput } from "./import-batch.ts";
@@ -191,11 +190,7 @@ export async function klaerungView(transactionId: string) {
       .where(eq(schema.bankTransactions.id, id));
     return t!;
   };
-  const weitere = rows.flatMap((r) => r.added ?? []);
-  const gedreht = (await db.$count(kartenGedreht, inArray(kartenGedreht.transactionId, weitere))) > 0;
   return {
-    /** Umgedreht, weil jemand seine Antwort zur Richtung geändert hat (openbuch/umdrehen.ts) */
-    ...(gedreht ? { gedreht: true as const } : {}),
     /** Wer anders geliefert hat (Anbieter der Quelle): ein Konto hat genau eine Quelle */
     provider: rows[0]!.provider,
     /** Weitere Umsätze, die nach einem Konflikt zu diesem übernommen wurden */

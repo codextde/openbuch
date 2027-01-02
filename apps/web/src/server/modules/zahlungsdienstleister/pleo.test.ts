@@ -3,12 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pleoClient } from "@haben/import";
 import { PLEO_FIRMA, type PleoAttrappe, pleoAttrappe, pleoFetch, type PleoTestbeleg, type PleoTestbuchung } from "@haben/import/pleo-attrappe";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { ACTOR as actor, firmaAnlegen, HEUTE, vor } from "./test-karten.ts";
 
-/* Pleo gegen Postgres: Rückfrage, Umsätze, Guthaben und Belege. Die Lesart der Beträge prüft packages/import/src/openbuch/pleo.test.ts */
+/* Pleo gegen Postgres: Zugang, Umsätze und Belege. Was das Guthaben entscheidet, prüft karten-guthaben.test.ts */
 
-/** Mittags: Dann ist der Tag in UTC und nach deutscher Zeit derselbe */
-const HEUTE = new Date(new Date().setUTCHours(12, 0, 0, 0));
-const vor = (tage: number) => new Date(HEUTE.getTime() - tage * 86_400_000).toISOString();
 const START = vor(20).slice(0, 10);
 const jpeg = (nummer: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nummer]);
 
@@ -26,15 +24,12 @@ describe.skipIf(!testDatabaseUrl)("Pleo (Postgres)", () => {
   let sql: postgres.Sql;
   // let: was Pleo gerade liefert
   let pleo: PleoAttrappe = pleoAttrappe();
-  const actor = "test-user";
 
   beforeAll(async () => {
     sql = await setupTestDb();
     psp = await import("./index.ts");
     psp.pleoZugriff.client = ({ schluessel }) => pleoClient({ zugang: schluessel, fetch: pleoFetch(pleo), sleep: async () => {} });
-    await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
-      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
-              'DE123456789', 'BY', 'DE89370400440532013000', 'ist', 'SKR03')`;
+    await firmaAnlegen(sql);
   }, 120_000);
 
   afterAll(async () => {
@@ -85,27 +80,33 @@ describe.skipIf(!testDatabaseUrl)("Pleo (Postgres)", () => {
     expect(await sql`select 1 from audit_log where new_value::text like ${`%${pleo.schluessel}%`}`).toHaveLength(0);
   });
 
-  it("zeigt erst die neuesten Buchungen und übernimmt vor der Antwort nichts", async () => {
-    pleo.buchungen = [kauf("b1", -1_190, 10), kauf("b2", -2_380, 9)];
+  it("zeigt nach dem ersten Abruf, was wartet, mit einem Vorschlag und übernimmt noch nichts", async () => {
+    pleo.buchungen = [kauf("b1", -1_190, 10), kauf("b2", -2_380, 9), kauf("b7", -100, 40)];
     pleo.guthaben = 46_430;
     pleo.belege = [beleg("r1", "b1", 10)];
     const ergebnis = await abrufen();
     expect(ergebnis).toMatchObject({ error: null, added: 0, complete: false });
-    expect(ergebnis.messages.join()).toContain("2 Buchungen warten auf deine Antwort");
+    expect(ergebnis.messages.join()).toContain("2 Buchungen warten auf deine Entscheidung");
     const { karte, naechsterAbrufAb, id } = await verbindung();
-    // Nur Käufe belegen nichts: Alle Lesarten stehen zur Wahl, keine ist vorausgewählt
-    expect(karte).toMatchObject({ guthaben: { betrag: 46_430 }, inOpenBuch: null, frage: { vorausgewaehlt: false, belegt: null } });
-    expect(karte!.frage!.antworten.map((a) => [a.lesart, a.zeilen.map((z) => z.betrag)])).toEqual([
-      ["plus", [-2_380, -1_190]],
-      ["ohne", [-2_380, -1_190]],
-      ["minus", [2_380, 1_190]],
+    expect(karte).toMatchObject({ guthaben: { betrag: 46_430 }, inOpenBuch: null, differenz: 0 });
+    expect(karte!.wartend).toMatchObject([
+      {
+        ...{ art: "erste", unterschied: null },
+        zeilen: [
+          { id: "b2", name: "Büro Lindner", vorschlag: -2_380 },
+          { id: "b1", vorschlag: -1_190 },
+        ],
+      },
     ]);
     expect([naechsterAbrufAb, await umsaetze(), await belege()]).toEqual([START, [], []]);
     expect((await sql`select ergebnis from abruf_laeufe where verbindung_id = ${id} order by gestartet_am desc limit 1`)[0]!.ergebnis).toBe("teilweise");
   });
 
-  it("übernimmt nach der Antwort Umsätze und Belege und errechnet den Anfangsbestand aus dem Guthaben", async () => {
-    await psp.bestaetigeRichtung(actor, "pleo", PLEO_FIRMA, "plus");
+  it("übernimmt nach der Entscheidung Umsätze und Belege und errechnet den Anfangsbestand aus dem Guthaben", async () => {
+    await psp.entscheideBuchungen(actor, { anbieter: "pleo", konto: PLEO_FIRMA }, [
+      { id: "b1", betrag: -1_190 },
+      { id: "b2", betrag: -2_380 },
+    ]);
     const ergebnis = await abrufen();
     expect(ergebnis).toMatchObject({ error: null, added: 2, complete: true });
     expect(ergebnis.messages.join(" ")).toMatch(/500,00.*1 neuer Beleg unter „Zu prüfen“\./);
@@ -113,7 +114,7 @@ describe.skipIf(!testDatabaseUrl)("Pleo (Postgres)", () => {
       { amount: -1_190, name: "Büro Lindner", purpose: "Kartenzahlung" },
       { amount: -2_380, name: "Büro Lindner", purpose: "Kartenzahlung" },
     ]);
-    expect((await verbindung()).karte).toMatchObject({ frage: null, guthaben: { betrag: 46_430 }, inOpenBuch: 46_430 });
+    expect((await verbindung()).karte).toMatchObject({ wartend: [], guthaben: { betrag: 46_430 }, inOpenBuch: 46_430, differenz: 0 });
     expect(await belege()).toMatchObject([{ id: "r1", hinweis: "", umsatz: -1_190 }]);
     expect((await belege())[0]!.filename).toMatch(/^\d{4}-\d\d-\d\d Büro Lindner Pleo\.jpe?g$/);
   });
@@ -134,7 +135,6 @@ describe.skipIf(!testDatabaseUrl)("Pleo (Postgres)", () => {
       kauf("b4", -700, 2, { family: "OUT_OF_POCKET", subFamily: null, haendler: "Bahnhof" }),
       kauf("b5", -900, 2),
       kauf("b6", -100, 2, { status: "CANCELLED" }),
-      kauf("b7", -100, 40),
     );
     pleo.guthaben -= 900;
     const createdAt = new Date(jetzt + 1_000).toISOString();
@@ -176,38 +176,5 @@ describe.skipIf(!testDatabaseUrl)("Pleo (Postgres)", () => {
     await abrufen();
     expect(pleo.anfragen.filter((a) => a.includes("receipts"))).toEqual([]);
     expect((await belege()).map((b) => b.id)).not.toContain("r10");
-  });
-
-  it("fragt wieder, wenn eine Aufladung der Antwort widerspricht, und übernimmt dann nichts", async () => {
-    await sql`update openbuch_karten_konten set lesart = 'minus', lesart_belegt = false`;
-    pleo.buchungen.push(kauf("b20", 20_000, 0, { family: "WALLET", subFamily: "LOAD", settledAt: new Date(jetzt + 1_000).toISOString() }));
-    const vorher = await umsaetze();
-    expect(await abrufen()).toMatchObject({ added: 0, complete: false });
-    expect((await verbindung()).karte!.frage).toMatchObject({
-      vorausgewaehlt: true,
-      antworten: [{ lesart: "plus", dagegen: 0 }, {}],
-      anlass: expect.stringContaining("passen nicht"),
-    });
-    expect(await umsaetze()).toEqual(vorher);
-    // Die Frage von eben bleibt samt Anlass stehen, bis jemand antwortet
-    await abrufen();
-    expect((await verbindung()).karte!.frage!.anlass).toContain("passen nicht");
-  });
-
-  it("fragt nach einer einzelnen Buchung, wenn sich das Guthaben bei belegter Richtung andersherum bewegt", async () => {
-    await psp.bestaetigeRichtung(actor, "pleo", PLEO_FIRMA, "plus");
-    pleo.guthaben += 20_000;
-    expect(await abrufen()).toMatchObject({ error: null, added: 1 });
-    // Ab hier nennt Pleo den Kauf mit Minus, das Guthaben sinkt: Gelesen wie bestätigt wäre er ein Eingang
-    pleo.buchungen.push(kauf("b21", 4_000, 0, { settledAt: new Date(jetzt + 1_000).toISOString() }));
-    pleo.guthaben -= 4_000;
-    expect(await abrufen()).toMatchObject({ added: 0, complete: false });
-    expect((await verbindung()).karte).toMatchObject({
-      frage: null,
-      wartend: [{ braucht: "einzeln", ids: ["b21"], grund: expect.stringContaining("andersherum") }],
-    });
-    await psp.beantworteBuchungen(actor, "pleo", PLEO_FIRMA, { ids: ["b21"], richtung: -1 });
-    expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: true });
-    expect((await verbindung()).karte).toMatchObject({ wartend: [], inOpenBuch: pleo.guthaben });
   });
 });

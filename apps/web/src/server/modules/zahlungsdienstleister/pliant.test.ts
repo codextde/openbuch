@@ -3,8 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pliantClient } from "@haben/import";
 import { PLIANT_KONTO, type PliantAttrappe, pliantAttrappe, pliantFetch, type PliantTestbuchung } from "@haben/import/pliant-attrappe";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { ACTOR as actor, firmaAnlegen } from "./test-karten.ts";
 
-/* Pliant gegen Postgres: Zugang, Umsätze mit Guthaben, Rückfrage und Kontowechsel. Die Probe je Buchung prüft packages/import/src/openbuch/pliant.test.ts */
+/* Pliant gegen Postgres: Zugang, Umsätze mit Guthaben und Kontowechsel. Wartendes und Nachträge prüft pliant-guthaben.test.ts */
 
 const HEUTE = new Date();
 const vor = (tage: number) => new Date(HEUTE.getTime() - tage * 86_400_000).toISOString().slice(0, 10);
@@ -18,16 +19,13 @@ describe.skipIf(!testDatabaseUrl)("Pliant (Postgres)", () => {
   let psp: typeof import("./index.ts");
   let sql: postgres.Sql;
   const pliant: PliantAttrappe = pliantAttrappe({ konten: [{ id: PLIANT_KONTO, name: "Hauptkonto" }] });
-  const actor = "test-user";
 
   beforeAll(async () => {
     sql = await setupTestDb();
     psp = await import("./index.ts");
     psp.pliantZugriff.client = ({ clientId, clientSecret }) =>
       pliantClient({ zugang: { clientId, clientSecret }, fetch: pliantFetch(pliant), sleep: async () => {} });
-    await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
-      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
-              'DE123456789', 'BY', 'DE89370400440532013000', 'ist', 'SKR03')`;
+    await firmaAnlegen(sql);
   }, 120_000);
 
   afterAll(async () => {
@@ -85,7 +83,7 @@ describe.skipIf(!testDatabaseUrl)("Pliant (Postgres)", () => {
       [-1_000, "Hosting Nord", "Kartenzahlung · 10,90 USD"],
       [190, "Büro Lindner", "Kartenzahlung, erstattet"],
     ]);
-    expect((await verbindung()).karte).toMatchObject({ frage: null, guthaben: { betrag: 47_979 }, inOpenBuch: 47_979 });
+    expect((await verbindung()).karte).toMatchObject({ wartend: [], guthaben: { betrag: 47_979 }, inOpenBuch: 47_979, differenz: 0 });
   });
 
   it("holt nichts zweimal, auch nicht nach dem Wechsel auf ein Nachfolgekonto und neuem Verbinden", async () => {
@@ -116,9 +114,9 @@ describe.skipIf(!testDatabaseUrl)("Pliant (Postgres)", () => {
       buchung(9, "TRANSACTION/PURCHASE", -500, 0, { konto: pliant.konten[0]!.id, genannt: -700, haendler: "Tankstelle" }),
     );
     expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: false });
-    const { frage, wartend } = (await verbindung()).karte!;
-    expect([frage, wartend]).toMatchObject([null, [{ braucht: "guthaben", anzahl: 1, zeilen: [{ name: "Tankstelle", genannt: -700, unterschied: -500 }] }]]);
-    await psp.beantworteBuchungen(actor, "pliant", PLIANT_KONTO, { ids: wartend[0]!.ids, richtung: -1 });
+    const { wartend } = (await verbindung()).karte!;
+    expect(wartend).toMatchObject([{ art: "einzeln", unterschied: -500, zeilen: [{ name: "Tankstelle", genannt: -700, vorschlag: -500, freierBetrag: true }] }]);
+    await psp.entscheideBuchungen(actor, { anbieter: "pliant", konto: PLIANT_KONTO }, [{ id: wartend[0]!.zeilen[0]!.id, betrag: -500 }]);
     expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: true });
     expect(await abrufen()).toMatchObject({ error: null, added: 0, complete: true });
     expect((await verbindung()).karte).toMatchObject({ wartend: [], guthaben: { betrag: 46_400 }, inOpenBuch: 46_400 });
@@ -137,6 +135,6 @@ describe.skipIf(!testDatabaseUrl)("Pliant (Postgres)", () => {
     const ergebnis = await psp.abrufen(actor, (await reisen()).id, new Date(jetzt + 60_000));
     expect(ergebnis).toMatchObject({ error: null, added: 1 });
     expect(ergebnis.messages.join(" ")).toMatch(/Anfangsbestand.*10,00/);
-    expect((await reisen()).karte).toMatchObject({ guthaben: { betrag: 850 }, inOpenBuch: 950 });
+    expect((await reisen()).karte).toMatchObject({ guthaben: { betrag: 850 }, inOpenBuch: 950, differenz: 0, ohnePlatz: [{ vorschlag: -100 }] });
   });
 });

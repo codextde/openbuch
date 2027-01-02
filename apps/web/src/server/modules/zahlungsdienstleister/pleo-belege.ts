@@ -9,7 +9,7 @@ import { kartenBuchungen } from "../../db/openbuch/karten.ts";
 import { fehlertext } from "../../fehlertext.ts";
 import {
   bekannteDateien,
-  ergaenzeGedrehte,
+  belegeNachNeuemLesen,
   type BuchungsUmsatz,
   holeAnbieterBeleg,
   merkeOhneBeleg,
@@ -150,7 +150,7 @@ export async function holePleoBelege(
   /** Was wartet oder scheiterte: Dort fragt der nächste Abruf wieder nach */
   const offenAb: string[] = [];
   try {
-    await ergaenzeGedrehte(actor, "pleo");
+    await belegeNachNeuemLesen(actor, "pleo");
     // Am Anfang und wenn der erste Tag zurückging, zählt auch, was bisher davor lag
     if (!bisher) await vergissAusgelassene(actor, "pleo", DAVOR);
     const seit = (bisher ? vorTagen(bisher, 1) : new Date(Date.parse(start) - VORLAUF_TAGE * TAG_MS)).toISOString();

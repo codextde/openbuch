@@ -13,7 +13,7 @@ import { nachholbareZeitraeume } from "./nachholbar.ts";
 import { RHYTHMEN, type Rhythmus } from "./regeln.ts";
 import { oauthEingabe, oauthStand } from "./oauth.ts";
 import { ZahlungsdienstleisterError } from "./psp-error.ts";
-import { kartenAnsichten } from "./karten-antworten.ts";
+import { kartenAnsichten } from "./karten-ansicht.ts";
 import { gesehenVergessen } from "./shop-gesehen.ts";
 import { freiesKonto, gebundenesKonto, gewaehltesKonto, kontoNachBindung, kontoSperren } from "./verbindung-konto.ts";
 import { eigenesTestkonto, modusBeibehalten, testHinweis } from "./testkonto.ts";

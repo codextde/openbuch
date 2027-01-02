@@ -1,32 +1,33 @@
-import type { Antwort, Kartenbeleg, KartenBuchung, KartenFrage, Lesart, OffeneProbe, Wartegrund } from "@haben/import";
+import type { Cents } from "@haben/core";
+import { type KartenBuchung, LESARTEN, type Lesart, type Richtung } from "@haben/import";
 import { sql } from "drizzle-orm";
-import { bigint, boolean, date, index, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { bankTransactions, documents, importMovements } from "../schema.ts";
+import { bigint, boolean, date, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { documents } from "../schema.ts";
 
 /* Tabellen aus drizzle-openbuch/karten-anbieter_*.sql */
+
+const cent = (name: string) => bigint(name, { mode: "number" }).$type<Cents>();
+const zeit = (name: string) => timestamp(name, { withTimezone: true });
 
 export const kartenKonten = pgTable(
   "openbuch_karten_konten",
   {
     anbieter: text("anbieter").notNull(),
     konto: text("konto").notNull(),
-    lesart: text("lesart").$type<Lesart>(),
-    bestaetigtAm: timestamp("bestaetigt_am", { withTimezone: true }),
-    bestaetigtVon: text("bestaetigt_von"),
-    frage: jsonb("frage").$type<KartenFrage>(),
-    saldo: bigint("saldo", { mode: "number" }),
-    saldoAm: timestamp("saldo_am", { withTimezone: true }),
-    belegeBis: timestamp("belege_bis", { withTimezone: true }),
-    lesartBelegt: boolean("lesart_belegt").notNull().default(false),
-    /** Je Art der Buchung (`artSchluessel`) */
-    antworten: jsonb("antworten").$type<Record<string, Antwort>>().notNull().default({}),
-    proben: jsonb("proben").$type<OffeneProbe[]>().notNull().default([]),
-    basis: bigint("basis", { mode: "number" }),
-    basisAm: timestamp("basis_am", { withTimezone: true }),
+    lesarten: text("lesarten")
+      .array()
+      .$type<Lesart[]>()
+      .notNull()
+      .default([...LESARTEN]),
+    saldo: cent("saldo"),
+    saldoAm: zeit("saldo_am"),
+    erstesGuthaben: cent("erstes_guthaben"),
+    erstesAm: zeit("erstes_am"),
     ersterTag: date("erster_tag", { mode: "string" }),
     anfangTag: date("anfang_tag", { mode: "string" }),
-    anfangBetrag: bigint("anfang_betrag", { mode: "number" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    anfangBetrag: cent("anfang_betrag"),
+    belegeBis: zeit("belege_bis"),
+    createdAt: zeit("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.anbieter, t.konto] })],
 );
@@ -40,55 +41,39 @@ export const anbieterBelege = pgTable(
     name: text("name").notNull(),
     documentId: uuid("document_id").references(() => documents.id, { onDelete: "set null" }),
     hinweis: text("hinweis").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: zeit("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.anbieter, t.dateiId] })],
 );
 
 type ImKonto = ReturnType<KartenBuchung["als"]>;
 
-/** Jede gelesene Buchung mit dem Beleg für ihre Richtung oder dem, was ihr fehlt */
 export const kartenBuchungen = pgTable(
   "openbuch_karten_buchungen",
   {
     anbieter: text("anbieter").notNull(),
     konto: text("konto").notNull(),
     buchungId: text("buchung_id").notNull(),
-    stand: text("stand", { enum: ["gebucht", "wartet", "ausgelassen"] }).notNull(),
-    beleg: text("beleg").$type<Kartenbeleg>(),
-    braucht: text("braucht").$type<Wartegrund>(),
+    stand: text("stand", { enum: ["wartet", "gebucht", "ausgelassen", "davor"] }).notNull(),
     grund: text("grund").notNull().default(""),
     tag: date("tag", { mode: "string" }),
     name: text("name").notNull().default(""),
-    art: text("art").notNull(),
-    genannt: bigint("genannt", { mode: "number" }),
-    unterschied: bigint("unterschied", { mode: "number" }),
+    genannt: cent("genannt"),
+    richtung: smallint("richtung").$type<Richtung>().notNull(),
+    umkehrbar: boolean("umkehrbar").notNull(),
+    bewegt: cent("bewegt"),
+    betrag: cent("betrag"),
+    antwort: cent("antwort"),
+    vorlaeufig: boolean("vorlaeufig").notNull().default(false),
+    lesung: integer("lesung").notNull().default(0),
     raus: jsonb("raus").$type<ImKonto>().notNull(),
     rein: jsonb("rein").$type<ImKonto>().notNull(),
-    antwort: smallint("antwort").$type<Antwort>(),
-    gesehenAm: timestamp("gesehen_am", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    gesehenAm: zeit("gesehen_am").notNull(),
+    createdAt: zeit("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.anbieter, t.konto, t.buchungId] })],
 );
 
-/** Umsätze, die nach einer geänderten Antwort an die Stelle eines verrechneten traten; der jüngste je Bewegung gilt */
-export const kartenGedreht = pgTable(
-  "openbuch_karten_gedreht",
-  {
-    transactionId: uuid("transaction_id")
-      .primaryKey()
-      .references(() => bankTransactions.id),
-    movementId: uuid("movement_id")
-      .notNull()
-      .references(() => importMovements.id),
-    createdBy: text("created_by").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [index("openbuch_karten_gedreht_bewegung").on(t.movementId, t.createdAt)],
-);
-
-/** Für Abfragen auf `import_movements`: der Umsatz, der für die Bewegung gerade gilt */
-export const geltenderUmsatzSql = sql<string>`coalesce(
-  (select g.transaction_id from openbuch_karten_gedreht g where g.movement_id = ${importMovements}.id order by g.created_at desc limit 1),
-  ${importMovements}.transaction_id)`;
+/** Kennung der Bewegung zu einer Buchung: Nach einer Rücknahme ist sie eine andere, damit der Abruf sie neu anlegt */
+export const ereignis = (buchungId: string, lesung: number) => (lesung === 0 ? buchungId : `${buchungId}~${lesung}`);
+export const ereignisSql = sql<string>`${kartenBuchungen.buchungId} || case when ${kartenBuchungen.lesung} = 0 then '' else '~' || ${kartenBuchungen.lesung} end`;

@@ -1,17 +1,16 @@
-import { pliantBewegung, pliantClient, type PliantClient, pliantEntscheide, pliantKarten, pliantKette, type PliantKonto, PspApiError } from "@haben/import";
+import { pliantBewegung, pliantClient, type PliantClient, type PliantKarte, pliantKarten, pliantKette, type PliantKonto, PspApiError } from "@haben/import";
 import { z } from "zod";
 import { env } from "../../env.ts";
 import { today } from "../../today.ts";
 import type { Lieferung, PspAdapter } from "./adapter.ts";
 import { deutschesFenster } from "./deutsches-fenster.ts";
-import { type KartenAbruf, kartenLieferung } from "./karten-lieferung.ts";
-import { ersterTag, kartenStand, kartenWissen, wartetAb } from "./karten-stand.ts";
+import { kartenAbruf, type KartenFenster } from "./karten-abruf.ts";
 import { PspZugangError } from "./mollie-sumup-gocardless.ts";
 import { minusDays } from "./regeln.ts";
 
 /*
  * Adapter für Pliant: Umsätze und Guthaben eines Kartenkontos. Betrag und Richtung belegt das Guthaben nach jeder Buchung. Wo es das
- * nicht tut, wartet die Buchung auf eine Antwort; die übrigen gehen ins Konto.
+ * nicht tut, wartet die Buchung auf eine Entscheidung; die übrigen gehen ins Konto.
  */
 
 const zugangSchema = z.object({ art: z.literal("client"), clientId: z.string().min(1), clientSecret: z.string().min(1) });
@@ -46,33 +45,22 @@ function waehle(konten: readonly PliantKonto[], wunsch: string): PliantKonto {
   return konto;
 }
 
-async function holen(zugang: Zugang, _config: Config, abruf: KartenAbruf): Promise<Lieferung> {
-  const { accountId, dateFrom, dateTo, now } = abruf;
-  const quelle = { anbieter: PLIANT.provider, konto: accountId };
+async function holen(zugang: Zugang, _config: Config, abruf: KartenFenster): Promise<Lieferung> {
   const client = pliantZugriff.client(zugang);
-  const kette = pliantKette(await client.kartenkonten(), accountId);
+  const kette = pliantKette(await client.kartenkonten(), abruf.accountId);
   if (kette.length === 0) throw new PspZugangError("Pliant nennt das Kartenkonto dieser Verbindung nicht mehr.");
-  const stand = await kartenStand(quelle);
-  const start = (await ersterTag(quelle)) ?? dateFrom;
-  const von = [dateFrom, (await wartetAb(quelle)) ?? dateFrom].sort()[0]!;
-  const { buchungen, guthaben } = await client.buchungen(kette, start, von);
-  const { wissen } = await kartenWissen(
-    quelle,
-    stand,
-    buchungen.map((b) => b.accountEntryId),
+  return kartenAbruf(
+    {
+      ...PLIANT,
+      async lies(ab, von) {
+        const { buchungen, guthaben } = await client.buchungen(kette, ab, von);
+        return { buchungen: pliantKarten(buchungen), guthaben };
+      },
+      ergaenze: async (buchungen: readonly PliantKarte[]) => pliantKarten(await client.mitUmsaetzen(buchungen.map((b) => b.buchung))),
+      bewegung: pliantBewegung,
+    },
+    abruf,
   );
-  // Nachgetragenes trägt einen Tag, der schon abgerufen ist, steht aber noch nicht im Konto
-  const gemeint = buchungen.filter((b) => b.bookingDate <= dateTo && (b.bookingDate >= von || !wissen.uebernommen.has(b.accountEntryId)));
-  const karten = pliantKarten(await client.mitUmsaetzen(gemeint));
-  const bewegt =
-    von <= start ? buchungen.map((b) => (b.vorher === null || b.balanceAfter?.currency !== "EUR" ? null : b.balanceAfter.value - b.vorher)) : [null];
-  return kartenLieferung({
-    ...{ anbieter: PLIANT, abruf, stand, start, buchungen: karten, entscheidungen: pliantEntscheide(karten, wissen), frage: null },
-    bewegung: (b, entscheidung) => pliantBewegung(b, entscheidung, karten),
-    merken: { saldo: guthaben, saldoAm: now },
-    bestand: { guthaben, davor: guthaben === null || bewegt.includes(null) ? null : bewegt.reduce<number>((s, b) => s - b!, guthaben) },
-    hinweise: [],
-  });
 }
 
 const ZUGANG = ["clientId", "clientSecret"];
