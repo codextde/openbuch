@@ -44,34 +44,36 @@ Danach arbeitet OpenBuch im Hintergrund: erst die Belege, dann der Stapel, dann 
 | --- | --- |
 | Noch nicht gesendet | Es gibt Buchungen oder Belege, aber noch keine Übertragung |
 | Wird übertragen | Läuft gerade |
-| Vollständig | DATEV hat den Stapel verarbeitet, jeder Beleg ist da, und der Stapel verweist auf ihn |
+| Vollständig | Bewiesen: DATEV hat den Auftrag fertig, mit der Kennung und der Zahl der Buchungssätze von OpenBuch, jeder Beleg ist da, und der Stapel verweist auf ihn |
+| Von dir bestätigt | Nichts fehlt, aber einen Teil davon hat ein Mensch bestätigt, etwa **Schon anders übergeben**. Name und Zeit stehen dabei. Bei anderen heißt es „Von Hand bestätigt“ |
 | Etwas kam dazu | Nach der Übertragung gebucht oder hochgeladen. **Senden** nimmt nur das Neue mit |
 | Unvollständig | Der Stapel ist da, einzelne Belege fehlen oder sind nicht verknüpft |
 | Nicht übertragen | DATEV hat den Stapel abgelehnt, oder OpenBuch hat ihn nicht gesendet. Der Grund steht dabei; danach kannst du neu senden |
-| Bitte nachsehen | Ob der Stapel ankam, ist offen. OpenBuch sendet ihn nicht mehr von selbst; die Kanzlei sieht nach, und du trägst das Ergebnis ein |
+| Bitte nachsehen | Ob der Stapel ganz ankam, ist offen. OpenBuch sendet ihn nicht noch einmal; die Kanzlei sieht nach, und du trägst das Ergebnis ein |
+| Doppelt bei DATEV | DATEV hat dieselben Buchungen zweimal. Im Protokoll steht, welchen Stapel die Kanzlei löschen muss |
 
 Ein Klick auf den Monat zeigt das Protokoll: jede Übertragung mit Person und Uhrzeit, den gesendeten Stapel zum Ansehen und jeden Beleg, der fehlt, mit Grund. Nennt ein Stapel Personen aus dem [Lohn](lohn.md), öffnet ihn nur, wer das Recht für den Lohn hat. An DATEV geht immer derselbe Text wie in der Datei eines Inhabers, egal wer auf **Senden** klickt.
 
 Fehlende Belege sendest du einzeln nach. Hat die Kanzlei einen anders bekommen, hak ihn mit **Anders übergeben** ab.
 
-Ein Beleg, der erst nach dem Stapel ankommt, liegt zwar bei DATEV, aber die Buchung dort verweist nicht auf ihn. Er steht dann unter **Nicht verknüpft**, und der Monat bleibt unvollständig. Die Kanzlei verknüpft beides von Hand, danach klickst du auf **Ist verknüpft**.
+Ein Beleg, der erst nach dem Stapel ankommt, liegt zwar bei DATEV, aber die Buchung dort verweist nicht auf ihn. Er steht dann unter **Nicht verknüpft**, und der Monat bleibt unvollständig. Die Kanzlei verknüpft beides von Hand, danach klickst du auf **Ist verknüpft**. Dasselbe gilt, wenn die Kanzlei die Buchungen als Datei hat und die Belege direkt kamen.
 
 ### Keine Buchung zweimal
 
-In DATEV lässt sich ein Stapel von hier aus nicht zurückholen. Deshalb gehört jede Buchung zu jeder Zeit genau einer Übertragung, und nur diese kann sie senden:
+In DATEV lässt sich ein Stapel von hier aus nicht zurückholen. Deshalb sendet OpenBuch jeden Stapel **höchstens einmal**. Ein zweites Mal geht ein Monat nur hinaus, wenn ein Mensch es will.
 
-- Vor jedem Stapel sieht OpenBuch in der Liste der Aufträge bei DATEV nach. Liegt dort für den Monat schon einer, von dem OpenBuch nichts weiß, sendet es nicht und fragt dich.
-- Reißt die Verbindung ab oder startet der Server neu, sucht OpenBuch den Stapel zuerst in dieser Liste. Steht er dort nach einer halben Stunde nicht, geht dieselbe Datei noch einmal hinaus, höchstens einmal und nur binnen eines Tages.
-- Lässt es sich nicht klären, steht der Monat auf **Bitte nachsehen**, und nichts geht mehr von selbst hinaus. **DATEV noch einmal fragen** sieht nur nach. Mit **Ergebnis eintragen** sagst du, was die Kanzlei gefunden hat. War der Stapel da, sendet OpenBuch die Buchungen nicht mehr; stimmt das nicht, fehlen sie der Kanzlei. Fehlte er, kannst du neu senden; stimmt das nicht, stehen sie doppelt.
-- Ein Auftrag, der drei Tage wartet, etwa weil die Anmeldung abgelaufen ist, geht nicht mehr von selbst hinaus.
-- Steht eine Buchung schon in einer heruntergeladenen Datei oder einem früheren Stapel, fragt OpenBuch vor dem Senden, ob sie noch einmal mitgehen soll.
-- **Ganzen Monat noch einmal senden** geht nur mit der Bestätigung, dass die Kanzlei den früheren Stapel gelöscht, nicht verarbeitet oder nie bekommen hat. Die neue Übertragung übernimmt alle Buchungen, die früheren stehen auf **Ersetzt** und können nichts mehr senden oder freigeben. Scheitert die neue, sind die Buchungen wieder offen.
+- **Vor jedem Senden** zeigt OpenBuch, was von diesem Monat schon hinausging: direkt, als Datei von wem auch immer, als Belegpaket, per E-Mail, mit einem Vermerk oder unter einer früheren Mandantennummer. Steht dort etwas, musst du beide Folgen bestätigen: Hat die Kanzlei es schon, steht es doppelt; fehlt es ihr und du sendest nicht, fehlt es in ihrer Buchführung.
+- **Direkt vor dem Stapel** liest es die Liste der Aufträge bei DATEV. Liegt dort für den Monat einer, von dem hier niemand wusste, sendet es nicht und fragt dich. Nennt DATEV zu einem Auftrag keinen Dateinamen, zählt er mit.
+- **Fehlt die Antwort**, sucht OpenBuch den Stapel in dieser Liste. Steht er dort nach einer halben Stunde nicht, heißt der Monat **Bitte nachsehen**. Mit **Ergebnis eintragen** sagst du, was die Kanzlei gefunden hat.
+- **Danach sieht es noch eine Woche weiter nach**, auch wenn du schon entschieden oder ein zweites Mal gesendet hast. Taucht der Stapel auf, zählt das mehr als der Eintrag. Sind beide da, bekommst du sofort eine Benachrichtigung mit dem Stapel, den die Kanzlei löschen muss.
+- **Was drei Tage wartet**, etwa weil die Anmeldung abgelaufen ist, geht nicht mehr von selbst hinaus.
+- **Ganzen Monat noch einmal senden** nimmt alle Buchungen mit. Die früheren Übertragungen stehen danach auf **Ersetzt**. Lehnt DATEV die neue ab, sind die Buchungen wieder offen.
 
-Monate, die die Kanzlei schon als Datei hat, vermerkst du mit **Schon anders übergeben**. Gibt es eine Datei, gilt das nur für ihre Buchungen. Was danach dazukam, bleibt offen. Jede Übertragung steht im [Änderungsprotokoll](aenderungsprotokoll.md).
+Monate, die die Kanzlei schon anders hat, vermerkst du mit **Schon anders übergeben**. Gab es eine Datei oder einen früheren Stapel, gilt das nur für die Buchungen darin. Was danach dazukam, bleibt offen. Der Monat steht dann auf **Von dir bestätigt**, nie auf **Vollständig**. Jede Übertragung steht im [Änderungsprotokoll](aenderungsprotokoll.md).
 
 ### Nach einem eingespielten Backup
 
-Ein Backup kennt nicht, was nach ihm an DATEV ging. OpenBuch erkennt das Einspielen und sendet danach keine offene Übertragung von selbst, es sieht nur in DATEV nach. Monate mit Buchungen von vorher gehen erst wieder hinaus, wenn du bestätigst, dass die Kanzlei sie nicht hat.
+Ein Backup kennt nicht, was nach ihm an DATEV ging. OpenBuch hält fest, seit wann es auf diesem Server Buch führt, auch ohne Verbindung zu DATEV. Ein eingespieltes Backup, ein Umzug und ein großes Upgrade von PostgreSQL beginnen diese Zeit neu. Danach sendet es keine offene Übertragung mehr, sieht nur in DATEV nach und fragt vor jedem Monat, der davor begann, weil es nicht prüfen kann, was die Kanzlei vorher bekam. Auch nach der Einrichtung fragt es deshalb bei älteren Monaten.
 
 ### Andere Mandantennummer oder getrennt
 

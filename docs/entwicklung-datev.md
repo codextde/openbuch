@@ -20,16 +20,22 @@ Die Nutzungsbedingungen von DATEV erlauben es nicht, ihre OpenAPI-Dateien, Beisp
 | `umgebung.ts`, `konto.ts`, `anmeldung.ts` | Adressen von Produktion und Sandbox, Tokens, Anmelden und Trennen. Das Refresh-Token gilt nur einmal, darum läuft das Erneuern unter einer Sperre der Zeile |
 | `api.ts`, `protokoll.ts`, `fehler.ts` | Anfragen, technisches Protokoll (30 Tage, ohne Tokens), eigene Texte zu DATEVs Fehlercodes |
 | `pruefung.ts` | Mandant, Dienste, Kontenrahmen, Stellen und Wirtschaftsjahr gegen OpenBuch |
-| `stapelbuchungen.ts` | Vergibt jede Buchung an genau eine Übertragung (eindeutig je Umgebung, Mandant und Buchung), auch beim zweiten Senden des ganzen Monats |
+| `stapelbuchungen.ts` | Welche Buchungen in welcher Übertragung stehen, und daraus ihr Stand: bewiesen, bestätigt, offen oder frei |
+| `frueheres.ts` | Was von einem Monat schon hinausging, auf welchem Weg auch immer. Die Dateien hält `auswertungen/datev-abrufe.ts` fest |
 | `uebertragung.ts`, `belege.ts`, `lauf.ts` | Auftrag anlegen, Belege senden, Stapel einfrieren, nachsehen, übergeben, abfragen |
-| `offene.ts` | Was mit offenen Übertragungen passiert, wenn ein Backup eingespielt, getrennt oder der Mandant gewechselt wird |
-| `entscheidung.ts` | Was nur ein Mensch weiß: angekommen oder nicht, anders übergeben, verknüpft |
-| `monate.ts` | Stand je Monat und je Beleg |
+| `ausgang.ts`, `nachschau.ts` | Wie eine Übertragung endet, was als Beweis gilt, wann etwas doppelt ist, und das Nachsehen in den Tagen danach |
+| `offene.ts` | Seit wann OpenBuch auf diesem Server Buch führt, und was mit offenen Übertragungen passiert, wenn sich Server, Mandant oder Verbindung ändern |
+| `entscheidung.ts` | Was nur ein Mensch weiß: angekommen oder nicht, gelöscht, anders übergeben, verknüpft |
+| `monate.ts`, `stoerungen.ts` | Stand je Monat und je Beleg, Benachrichtigungen |
 | `test-datev.ts` | Nachgebautes DATEV für die Tests und den Durchlauf `datev-direkt` |
 
-Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. Der Stand wechselt deshalb vor dem Senden auf `uebergabe`, und die Kennung der Übertragung geht als `Reference-Id` mit. Fehlt danach die Antwort, sucht `lauf.ts` diese Kennung in den Aufträgen bei DATEV, statt neu zu senden. Ein zweites Mal sendet es nur binnen 24 Stunden: Wie lange DATEV Aufträge in der Liste hält, steht in keiner Beschreibung. Jede Anfrage hat eine eigene Verbindung, und nach einem Abriss geht nichts Geschriebenes an die zweite Adresse desselben Namens (`ziel.ts`): Sonst sendete schon die Netzwerkschicht den Stapel ein zweites Mal.
+Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. Der Stand wechselt deshalb vor dem Senden auf `uebergabe`, und die Kennung der Übertragung geht als `Reference-Id` mit. Fehlt danach die Antwort, sucht OpenBuch diese Kennung in den Aufträgen bei DATEV und sendet nie neu: Wie lange DATEV Aufträge in der Liste hält, steht in keiner Beschreibung. Jede Anfrage hat eine eigene Verbindung, und nach einem Abriss geht nichts Geschriebenes an die zweite Adresse desselben Namens (`ziel.ts`): Sonst sendete schon die Netzwerkschicht den Stapel ein zweites Mal.
 
-Der Stand `suche` sieht nur nach. In ihn wechselt alles, was nicht mehr von selbst senden darf: nach 409 auf den Stapel, nach drei Tagen Warten, nach einem Wechsel der App und nach einem eingespielten Backup. Das Backup erkennt `offene.ts` an einer Kennung aus Server, Zeitlinie, Datenbank und Tabelle, die bei der Verbindung steht. Ein zurückgesetztes Dateisystem ändert sie nicht; dafür liest `lauf.ts` vor jedem Stapel einmal die Liste der Aufträge. `ersetzt` ist endgültig.
+Eine Buchung hat drei Stände. **Bewiesen** ist sie, wenn der Auftrag fertig ist, unsere `Reference-Id` trägt und so viele Buchungssätze nennt wie unser Stapel; fehlt eine der Zahlen, ist nichts bewiesen. **Bestätigt** ist sie, wenn ein Mensch es sagt, mit Name und Zeit. Alles andere ist offen. Nur aus bewiesenen Buchungen und Verweisen wird „Vollständig“.
+
+`nachsehen_bis` steht an jeder Übertragung, zu der DATEV keinen Ausgang genannt hat, auch nach einer Entscheidung. Bis dahin liest `nachschau.ts` weiter die Liste. Die Zeilen in `openbuch_datev_stapelbuchungen` ändern sich dabei nicht: Taucht ein alter Stapel auf, stimmt der Stand der Buchungen damit wieder, und liegen dieselben Buchungen zweimal dort, wird der ältere `doppelt`.
+
+Den Server erkennt `offene.ts` an einer Kennung aus System, Zeitlinie, Datenbank und Tabelle in der eigenen Zeile `openbuch_datev_instanz`, die jeder Minutenlauf prüft, auch ohne Verbindung. Ein zurückgesetztes Dateisystem ändert sie nicht; dafür liest `lauf.ts` vor jedem Stapel die Liste der Aufträge.
 
 `DATEV_API_URL` lenkt Anmeldung und Schnittstellen auf einen Testserver um ([Tests](entwicklung-tests.md)).
 
@@ -53,6 +59,12 @@ Erfüllt sind: Anmeldung mit PKCE, `state` und `nonce`, Knöpfe zum Verbinden un
 
 Testmandanten: 455148-1 nimmt alles an, 455148-2 lehnt jeden Stapel ab, 455148-3 hat keinen Buchungsdatenservice.
 
+- **Liste der Aufträge** (`GET …/extf-files/jobs`): An ihr hängt der Schutz vor doppelten Stapeln nach einem Abriss, einem Backup oder einem zurückgesetzten Server. Bis das hier geklärt ist, sendet OpenBuch nichts ohne einen Menschen ein zweites Mal.
+    - Wie lange steht ein Auftrag darin? OpenBuch sucht eine Woche.
+    - Nennt sie auch Aufträge anderer Apps desselben Mandanten? Nach einem Wechsel der Client-ID fehlten sonst die eigenen.
+    - Steht `filename` immer da und so, wie OpenBuch ihn gesendet hat? Einen Auftrag ohne Namen behandelt OpenBuch, als könnte er zum Monat gehören.
+    - Welche Zeitzone hat `timestamp`? OpenBuch zeigt die Zeit nur an und entscheidet nichts danach.
+    - Kommt `reference_id` unverändert zurück, und zählt `number_of_accounting_records` die Zeilen unserer Datei? Sonst bleibt jeder Monat auf „Bitte nachsehen“.
 - **Kennung der Belege:** Ein Fehlertext verlangt eine GUID „Version 2“, die Anleitung nur RFC 4122. OpenBuch sendet Version 4 und 5.
 - **Metadaten zum Beleg:** Der Teil `metadata` geht als `application/json` im Multipart hinaus. Ob DATEV das so erwartet, sagt die Beschreibung nicht.
 - **423 und 429** beschreibt DATEV nicht. OpenBuch wartet, wie es RFC 4918 und RFC 6585 vorsehen.
