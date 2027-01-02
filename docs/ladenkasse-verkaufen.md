@@ -25,7 +25,7 @@ Im Suchfeld geht alles auch mit der Tastatur:
 | Nummer, Strichcode oder Name | Der Artikel kommt in den Verkauf |
 | leer | Bar bezahlen |
 
-Ein Steuersatz gehört zum Artikel. Steht der Kunde um Mitternacht noch da, geht sein Verkauf weiter und zählt zum alten Tag; abgeschlossen wird der danach. Erst was eine Stunde liegt, bricht die Kasse nach Mitternacht ab und sagt es beim Bezahlen. Was du streichst oder abbrichst, bleibt gespeichert: Auch ein abgebrochener Verkauf hat eine Nummer und eine Signatur.
+Ein Steuersatz gehört zum Artikel. Steht der Kunde um Mitternacht noch da, geht sein Verkauf weiter und zählt zum alten Tag; abgeschlossen wird der danach. Erst was eine Stunde liegt oder über einen Tag offen ist, bricht die Kasse nach Mitternacht ab und sagt es beim Bezahlen. Was du streichst oder abbrichst, bleibt gespeichert: Auch ein abgebrochener Verkauf hat eine Nummer und eine Signatur.
 
 ## Mit Karte
 
@@ -37,23 +37,31 @@ Die Auszahlung des Anbieters ordnest du später wie jede [Kartenzahlung](kasse-l
 
 Öffne den Beleg unter **Ladenkasse** und wähle **Stornieren**. Es entsteht ein zweiter, signierter Beleg über den negativen Betrag. Bargeld nimmst du aus der Kasse, eine Kartenzahlung erstattest du am Kartengerät. Löschen oder ändern lässt sich ein Beleg nie.
 
+Bist du Kleinunternehmer, warnt die Kasse vor dem Verkauf, mit dem dein Umsatz im Jahr über 100.000 € geht. Schon dieser Verkauf ist mit Umsatzsteuer (§ 19 Abs. 1 UStG). Nimm zuerst den Haken **Kleinunternehmer** heraus, mit dem heutigen Tag bei [Regelbesteuerung ab](einrichtung-kleinunternehmer.md#wechsel-zur-regelbesteuerung), und schließe danach den Kassentag ab. Andersherum geht es nicht: Ist am Tag des Wechsels schon etwas steuerfrei gebucht, lehnt OpenBuch ihn ab.
+
 ## Rechnung bar bezahlt und Geld bewegen
 
-- **Rechnung kassieren** nimmt Bargeld für eine offene Rechnung an. Gib die Nummer ein, die darauf steht. Der Beleg nennt die Rechnung, und sie gilt sofort als bezahlt. Zurück geht das nur mit einem Storno an der Kasse.
+- **Rechnung kassieren** nimmt Bargeld für eine offene Rechnung an. Gib die Nummer und den Betrag ein, die darauf stehen. Der Beleg nennt die Rechnung, und sie gilt sofort als bezahlt. Zurück geht das nur mit einem Storno an der Kasse.
+- **Bar erstatten:** Hast du eine bezahlte Rechnung storniert oder nach unten korrigiert, gibst du genauso die Nummer der Stornorechnung oder Korrektur ein. Die Kasse zahlt das Geld mit einem signierten Beleg aus; im Kassenbuch geht das nicht mehr von Hand.
 - **Geld bewegen** hält fest, was ohne Verkauf geschieht: Geld zur Bank, Wechselgeld von der Bank, und bei Einzelunternehmen Privatentnahme und Privateinlage. In einer Gesellschaft bucht Privates die [Kanzlei](steuerberatung.md) oder das [Kassenbuch](kasse.md). Holst du Wechselgeld aus dem Kassenbuch und steht dort weniger, warnt die Kasse: Trag erst ein, woher das Geld kommt.
 
 Ausgaben zahlst du wie bisher über das [Kassenbuch](kasse-belege.md).
 
 ## Fällt die TSE aus
 
-Die Kasse wartet höchstens fünf Sekunden auf die TSE. Antwortet sie nicht, darfst du weiterverkaufen: Der Beleg trägt dann den Vermerk „Sicherheitseinrichtung ausgefallen“, und OpenBuch hält Beginn, Ende und Grund fest. Auch eine Signatur, die nicht zum Zertifikat der TSE passt, gilt als Ausfall. Kümmere dich sofort darum, denn erlaubt ist das nur, bis der Fehler behoben ist ([AEAO zu § 146a](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/AO-Anwendungserlass/2023-06-30-AEAO-Par-146a.html), Nr. 1.14.3 und 1.14.4). Von Hand lässt sich ein Ausfall nicht eintragen.
+Die Kasse wartet höchstens fünf Sekunden auf die TSE. Antwortet sie nicht, darfst du weiterverkaufen: Der Beleg trägt dann den Vermerk „Sicherheitseinrichtung ausgefallen“, und OpenBuch hält Beginn, Ende und Grund fest. Als Ausfall gilt auch, wenn ihr Anbieter sie als defekt meldet oder ihre Signatur nicht zum Zertifikat passt. Kümmere dich sofort darum, denn erlaubt ist das nur, bis der Fehler behoben ist ([AEAO zu § 146a](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/AO-Anwendungserlass/2023-06-30-AEAO-Par-146a.html), Nr. 1.14.3 und 1.14.4). Von Hand lässt sich ein Ausfall nicht eintragen.
 
-Kein Ausfall ist es, wenn die TSE antwortet und deine Anfrage ablehnt, etwa wegen einer falschen PIN oder eines gesperrten API-Keys. Dann verkauft die Kasse nicht, bis du unter **Einrichten** den **Zugang geändert** hast. Der angefangene Verkauf wartet so lange.
+Kein Ausfall ist es, wenn die TSE antwortet und nicht signieren darf. Dann verkauft die Kasse nicht, und der angefangene Verkauf wartet:
+
+- **Falsche PIN oder gesperrter API-Key:** Der Inhaber ändert unter **Einrichten** den Zugang.
+- **Abgelaufenes Zertifikat oder abgeschaltete TSE:** Sie signiert nie wieder. Verbinde eine neue TSE und wechsle die Kasse dorthin. Das Ende des Zertifikats steht vorher unter [Fristen](fristen.md).
+
+Beendet jemand einen Vorgang bei fiskaly von Hand, signiert die Kasse den Verkauf neu. Beides steht in den Daten für die [Prüfung](ladenkasse-pruefung.md#daten-herausgeben).
 
 ## Abschließen
 
 Am Ende des Tages zählst du die Kasse unter **Ladenkasse › Abschließen**, trägst den Betrag ein und wählst **Tag abschließen**. Weicht er vom Bestand laut Kasse ab, entsteht dafür ein eigener Beleg. Ins Kassenbuch kommt die Differenz erst, wenn du unter **Kasse** auf [**Differenz buchen …**](kasse-laden.md#differenz-buchen) die Ursache nennst; bis dahin erinnert dich die Kasse daran.
 
-Vergisst du es, schließt OpenBuch den Tag nach Mitternacht selbst ab, ohne gezähltes Bargeld. Zähle trotzdem regelmäßig: Der Bestand im Kassenbuch muss jederzeit zu dem passen, was in der Kasse liegt.
+Nach Mitternacht geht das genauso: Gezählt wird der Tag, der noch offen ist. Vergisst du es, schließt OpenBuch ihn vier Stunden nach dem letzten Beleg selbst ab, ohne gezähltes Bargeld. Zähle trotzdem regelmäßig: Der Bestand im Kassenbuch muss jederzeit zu dem passen, was in der Kasse liegt.
 
 Jeder Abschluss hat eine fortlaufende Nummer und wird von selbst zur [Tageseinnahme](kasse-laden.md#tageseinnahme-eintragen): Umsatz je Steuersatz, Karten an Geldtransit, der Rest bleibt in der Kasse. Nimmt das Kassenbuch ihn gerade nicht an, etwa weil das Jahr schon abgeschlossen ist, steht er unter **Letzte Abschlüsse** als noch nicht gebucht, mit dem Grund und einem Knopf zum Nachholen.

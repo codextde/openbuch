@@ -47,11 +47,14 @@ Notiere PIN und PUK und bewahre sie getrennt auf. Ohne sie lässt sich die TSE s
 
 Gib ihr einen Namen, etwa „Tresen“, und trage ein, seit wann du sie hast und auf welchem Gerät sie läuft. Dem Finanzamt meldest du als Modell das Programm, „OpenBuch Ladenkasse“; das Gerät steht bei den Bemerkungen ([FAQ des BMF](https://www.bundesfinanzministerium.de/Content/DE/FAQ/FAQ-steuergerechtigkeit-belegpflicht.html), Frage 12).
 
+Verkaufst du an mehreren Geräten, lege für jedes eine eigene Kasse an, sie dürfen dieselbe TSE benutzen. Die Meldung ans Finanzamt zählt jedes Gerät einzeln (AEAO zu § 146a, Nr. 1.16.2.4); ob ein zweiter Bildschirm an derselben Kasse dazugehört, kläre mit deiner Steuerberatung.
+
 Mit dem Anlegen ist eine echte Kasse in Betrieb. Von da an geht Bargeld von Kunden nur noch über sie:
 
 - [Rechnung bar bezahlt](kasse-rechnung.md) und [Bareinnahme ohne Rechnung](kasse-bareinnahme.md) lehnt das Kassenbuch ab.
 - Zu Bargeld mit einem Datum vor der Kasse fragt es, warum du es erst jetzt einträgst.
 - Eine [Tageseinnahme](kasse-laden.md#tageseinnahme-eintragen) nimmt es nur von einer anderen Kasse, mit deren Namen und Z-Nummer.
+- Eine bar [erstattete Rechnung](ladenkasse-verkaufen.md#rechnung-bar-bezahlt-und-geld-bewegen) zahlst du an der Ladenkasse aus.
 - „Privat erhalten“ an einer Rechnung fragt, ob es bar war.
 
 Was so neben der Ladenkasse gebucht wird, steht unter **Für das Finanzamt**. Das prüft jede [Firma](mehrere-firmen.md) nur für sich: Führst du zwei Firmen in OpenBuch, gilt die Kasse der einen nicht für die andere.

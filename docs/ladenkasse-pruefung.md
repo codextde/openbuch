@@ -26,10 +26,11 @@ Darin steht:
 
 - Tage, die noch offen sind, und Aufzeichnungen der TSE, die fehlen
 - Ausfälle mit jedem Grund und der Zahl der Belege ohne Signatur
-- Vorgänge, die nur die TSE kennt, etwa weil du eine ältere Datensicherung eingespielt hast
+- Vorgänge ohne Beleg, etwa weil die TSE die Signatur ablehnt
+- Vorgänge, die nur die TSE kennt, etwa weil du eine ältere Datensicherung eingespielt hast, oder die jemand außerhalb von OpenBuch beendet hat
 - Belege, bei denen die Uhren von Kasse und TSE über fünf Minuten auseinanderlagen
 - Karten ohne Bestätigung vom verbundenen Gerät
-- Geld von Kunden, das neben der Ladenkasse gebucht ist
+- Geld von Kunden, das neben der Ladenkasse gebucht oder ausgezahlt ist, auch nachgetragenes und Kautionen
 - Probesignaturen und Testkassen
 
 Weglassen lässt sich davon nichts. Ansehen und herunterladen kann das, wer das [Recht](rechte.md) **Steuern vorbereiten** hat.
@@ -47,7 +48,7 @@ Kassendaten, Aufzeichnungen der TSE und Ausfälle bewahrst du zehn Jahre auf (§
 - **Sicherung:** Die Kassendaten stehen in deiner [Datensicherung](installation-backup.md). Prüfe, dass sie läuft.
 - **TSE in der Cloud:** OpenBuch holt ihre Aufzeichnungen jede Nacht ins Archiv. Kündigst du den Vertrag, sichere sie vorher mit **Jetzt sichern**.
 - **TSE im Drucker:** Sichere sie jeden Monat mit **Jetzt sichern**, nachdem du den Tag abgeschlossen hast. Vorher geht es nicht, denn währenddessen signiert sie nicht. OpenBuch löscht in der TSE nichts; behalte sie auch, wenn du sie nicht mehr benutzt.
-- **Zertifikat:** Läuft es ab, signiert die TSE nicht mehr. OpenBuch erinnert dich unter [Fristen](fristen.md).
+- **Zertifikat:** Läuft es ab, signiert die TSE nicht mehr, und die Kasse verkauft erst mit einer neuen weiter. OpenBuch erinnert dich unter [Fristen](fristen.md).
 
 ## Was du selbst dokumentierst
 
