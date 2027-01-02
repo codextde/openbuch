@@ -153,8 +153,11 @@ test("kassiert nur einmal, wenn zwischen Tablet und OpenBuch die Verbindung abre
   await page.getByRole("button", { name: /^Roggenbrot/ }).click();
   await expect.poll(async () => (await laufend()).zeilen).toBe(1);
   verlorene.noch = 1;
-  await mitServerAufrufen(page, () => page.getByRole("button", { name: /^Kerze/ }).click());
-  await expect.poll(async () => [verlorene.noch, (await laufend()).zeilen]).toEqual([0, 2]);
+  // Die erste Anfrage bekommt keine Antwort, erst die zweite, die der Bildschirm von selbst schickt
+  const zweite = page.waitForResponse((antwort) => antwort.url().includes("/_serverFn/") && antwort.request().method() === "POST");
+  await page.getByRole("button", { name: /^Kerze/ }).click();
+  await zweite;
+  expect([verlorene.noch, (await laufend()).zeilen]).toEqual([0, 2]);
   await expect(summe()).toHaveText(/14,10/);
   await page.getByRole("button", { name: "Bar", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Bar bezahlen" });
@@ -208,7 +211,7 @@ test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async (
   await page.getByRole("link", { name: "Abschließen" }).click();
   await expect(page.getByRole("heading", { name: /^Kassentag/ })).toBeVisible();
   await pruefeSeite();
-  await page.getByLabel("Gezähltes Bargeld (€)").fill("1,00");
+  await page.getByLabel("Gezähltes Bargeld (€)").fill("25,00");
   await expect(page.getByText("Differenz +1,00")).toBeVisible();
   await mitServerAufrufen(page, () => page.getByRole("button", { name: "Tag abschließen" }).click());
   await expect(page.getByRole("heading", { name: "Letzte Abschlüsse" })).toBeVisible();
