@@ -83,14 +83,14 @@ export function Pruefungsexport({ kassen }: { kassen: Pruefung["kassen"] }) {
             <div className="banner banner-warn stack">
               <p style={{ margin: 0 }}>Das steht so auch in der Datei LIESMICH.txt:</p>
               {fertig.besonderheiten.map(({ titel, zeilen }) => (
-                <section key={titel} aria-label={titel}>
+                <div key={titel} role="group" aria-label={titel}>
                   <strong>{titel}</strong>
                   <ul className="lk-besonderheiten">
                     {zeilen.map((zeile) => (
                       <li key={zeile}>{zeile}</li>
                     ))}
                   </ul>
-                </section>
+                </div>
               ))}
             </div>
           )}

@@ -10,7 +10,7 @@ description: >-
 Mit der Ladenkasse verkaufst du im Laden über OpenBuch: Artikel antippen oder scannen, bar oder mit Karte kassieren, Beleg geben. Jeden Verkauf signiert deine eigene Sicherheitseinrichtung, die TSE. Solange du nichts einrichtest, bleibt die Kasse aus, und das [Kassenbuch](kasse.md) funktioniert wie bisher.
 
 > [!IMPORTANT]
-> Die Ladenkasse ist Beta. Am 2. Januar 2027 lief sie mit einem Testkonto von fiskaly: über 80 Belege an zwei Kassen, mit Storno, Abschluss, Ausfällen und Export, und jede Signatur stimmte mit dem überein, was fiskaly gespeichert hat. Noch nicht erprobt sind ein echter Vertrag mit fiskaly, eine TSE von Epson und die Kartengeräte von SumUp und Stripe. Fang mit einer **Testkasse** an und sprich vor dem ersten echten Verkauf mit deiner Steuerberatung.
+> Die Ladenkasse ist Beta. Am 2. Januar 2027 lief sie mit einem Testkonto von fiskaly: 93 Belege an zwei Kassen, mit Storno, Abschluss und Export. 88 davon tragen eine Signatur, und jede stimmte mit dem überein, was fiskaly gespeichert hat. Für die übrigen fünf war die Verbindung zu fiskaly absichtlich getrennt: Sie tragen den Vermerk über den Ausfall. Noch nicht erprobt sind ein echter Vertrag mit fiskaly, eine TSE von Epson und die Kartengeräte von SumUp und Stripe. Fang mit einer **Testkasse** an und sprich vor dem ersten echten Verkauf mit deiner Steuerberatung.
 
 ## Was du brauchst
 

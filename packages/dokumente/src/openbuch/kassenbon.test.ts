@@ -1,8 +1,8 @@
-import { type Kassenbon, kassenSteuerSummen } from "@haben/core";
+import { type Kassenbon, kassenSteuerSummen, type Tagesabschluss } from "@haben/core";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { lesbar } from "../test-pdf.ts";
-import { buildKassenbonPdf, kassenbonPdfData } from "./kassenbon.ts";
+import { buildKassenbonPdf, buildTagesabschlussPdf, kassenbonPdfData } from "./kassenbon.ts";
 
 /* Alle Daten sind erfunden. */
 
@@ -58,4 +58,29 @@ describe("Kassenbeleg als PDF", () => {
     expect(kassenbonPdfData(bon).zeilen.filter((z) => z.art === "qr")).toHaveLength(1);
     expect(kassenbonPdfData({ ...bon, tse: null }).zeilen.some((z) => z.art === "qr")).toBe(false);
   });
+});
+
+it("Der Tagesabschluss als PDF ist eine Seite, so breit wie die Belege", async () => {
+  const abschluss: Tagesabschluss = {
+    firma: bon.firma,
+    kasse: bon.kasse,
+    zNummer: 3,
+    tag: "2027-01-04",
+    erstelltAm: "2027-01-04T18:02:11.000Z",
+    belege: { erster: 17, letzter: 17 },
+    umsatz: { steuern: bon.steuern, zahlungen: bon.zahlungen },
+    bargeld: { anfang: 0, bewegungen: [{ name: "Umsatz bar", betrag: 8_70 }], gezaehlt: 8_70 },
+    stornos: { anzahl: 0, betrag: 0 },
+    abbrueche: 0,
+    ohneSignatur: 0,
+    tse: [bon.tse!.seriennummer],
+    test: false,
+  };
+  for (const test of [false, true]) {
+    const pdf = await buildTagesabschlussPdf({ ...abschluss, test });
+    const dokument = await PDFDocument.load(pdf);
+    expect([dokument.getPageCount(), dokument.getTitle()]).toEqual([1, "Tagesabschluss 3 Hofladen Muster"]);
+    expect(dokument.getPage(0).getWidth()).toBeCloseTo((80 / 25.4) * 72, 0);
+    expect((await lesbar(pdf)).h1).toEqual([test ? "TEST, kein Beleg" : "Tagesabschluss 3"]);
+  }
 });

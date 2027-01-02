@@ -5,10 +5,11 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Status } from "../../components/Status.tsx";
-import { useAction } from "../../lib/use-action.ts";
+import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { bucheOffeneKassentageFn, type getKassenabschluss, schliesseKassentagFn } from "../../server/functions/ladenkasse.ts";
 import { RechtLink } from "../rechte/use-recht.tsx";
+import { useAbschlussdruck } from "./Kassenbon.tsx";
 import { mitKassenfehler } from "./verbindung.ts";
 
 type Daten = Awaited<ReturnType<typeof getKassenabschluss>>;
@@ -25,7 +26,27 @@ function Zeile({ label, children, wichtig = false }: { label: string; children: 
   );
 }
 
-function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFertig: (text: string) => void }) {
+/** Der Abschluss auf Papier oder als PDF zum Aufheben */
+function Blattknoepfe({ id, nummer, busy, onDrucken }: { id: string; nummer: number; busy: boolean; onDrucken: (id: string) => void }) {
+  return (
+    <span className="actions">
+      <button type="button" className="btn btn-sm" aria-label={`Abschluss ${nummer} drucken`} disabled={busy} onClick={() => onDrucken(id)}>
+        Drucken
+      </button>
+      <a className="btn btn-sm" aria-label={`Abschluss ${nummer} als PDF`} href={`/api/ladenkasse/abschluss/${id}`} download>
+        PDF
+      </a>
+    </span>
+  );
+}
+
+interface Fertig {
+  id: string;
+  nummer: number;
+  notice: Notice;
+}
+
+function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFertig: (fertig: Fertig) => void }) {
   const router = useRouter();
   const schliesse = useServerFn(schliesseKassentagFn);
   const { busy, notice, run } = useAction();
@@ -36,7 +57,7 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
     event.preventDefault();
     if (!pruefung.check()) return;
     const fertig = await run(async () => {
-      const { zNummer, buchungsfehler, differenz } = await mitKassenfehler(
+      const { tagId, zNummer, buchungsfehler, differenz } = await mitKassenfehler(
         schliesse({ data: { kasseId: daten.id, gezaehlt, bestand: stand.bestand } }),
         "Lade die Seite neu, sie zeigt dir, ob der Tag abgeschlossen ist.",
       );
@@ -49,7 +70,7 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
         differenz === 0 || daten.test
           ? ""
           : ` Die Differenz von ${vorzeichen(differenz)} fehlt dort noch: Nenn im Kassenbuch die Ursache, dann bucht OpenBuch sie.`;
-      onFertig(`Abschluss ${zNummer} ist fertig. ${gebucht}${offen}`);
+      onFertig({ id: tagId, nummer: zNummer, notice: { tone: "ok", text: `Abschluss ${zNummer} ist fertig. ${gebucht}${offen}` } });
     });
     // Auch nach einem Fehler: Hat inzwischen jemand verkauft, zeigt die Seite den neuen Bestand
     await router.invalidate();
@@ -100,7 +121,14 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
   );
 }
 
-function Abschlusstabelle({ letzte, onBuchen, busy }: { letzte: Daten["letzte"]; onBuchen: () => void; busy: boolean }) {
+interface Tabelle {
+  letzte: Daten["letzte"];
+  busy: boolean;
+  onBuchen: () => void;
+  onDrucken: (id: string) => void;
+}
+
+function Abschlusstabelle({ letzte, busy, onBuchen, onDrucken }: Tabelle) {
   return (
     <section className="card stack" aria-labelledby="lk-letzte">
       <h2 id="lk-letzte" style={{ margin: 0 }}>
@@ -121,6 +149,7 @@ function Abschlusstabelle({ letzte, onBuchen, busy }: { letzte: Daten["letzte"];
               Bargeld
             </th>
             <th scope="col">Stand</th>
+            <th scope="col">Blatt</th>
           </tr>
         </thead>
         <tbody>
@@ -147,6 +176,9 @@ function Abschlusstabelle({ letzte, onBuchen, busy }: { letzte: Daten["letzte"];
                 ) : (
                   <Status tone="ok">{a.gezaehlt === null ? "Nicht gezählt" : "Gezählt"}</Status>
                 )}
+              </td>
+              <td data-label="Blatt">
+                <Blattknoepfe id={a.id} nummer={a.zNummer} busy={busy} onDrucken={onDrucken} />
               </td>
             </tr>
           ))}
@@ -193,6 +225,9 @@ export function Abschliessen({ daten }: { daten: Daten }) {
   const router = useRouter();
   const buche = useServerFn(bucheOffeneKassentageFn);
   const { busy, notice, setNotice, run } = useAction();
+  const { drucke, druck } = useAbschlussdruck();
+  const [fertig, setFertig] = useState<Fertig | null>(null);
+  const drucken = (id: string) => void run(() => drucke(id));
   const buchen = () =>
     run(async () => {
       const fehler = await buche();
@@ -206,8 +241,14 @@ export function Abschliessen({ daten }: { daten: Daten }) {
   return (
     <>
       <NoticeBanner notice={notice} />
+      {fertig && (
+        <div className="stack">
+          <NoticeBanner notice={fertig.notice} />
+          <Blattknoepfe id={fertig.id} nummer={fertig.nummer} busy={busy} onDrucken={drucken} />
+        </div>
+      )}
       {daten.stand ? (
-        <Zaehlen daten={daten} stand={daten.stand} onFertig={(text) => setNotice({ tone: "ok", text })} />
+        <Zaehlen daten={daten} stand={daten.stand} onFertig={setFertig} />
       ) : (
         <section className="card stack" aria-label="Kassentag">
           <p style={{ margin: 0 }}>Seit dem letzten Abschluss war nichts an dieser Kasse.</p>
@@ -222,7 +263,8 @@ export function Abschliessen({ daten }: { daten: Daten }) {
         </section>
       )}
       {daten.karten.length > 0 && <KartenOhneGeraet karten={daten.karten} />}
-      {daten.letzte.length > 0 && <Abschlusstabelle letzte={daten.letzte} onBuchen={() => void buchen()} busy={busy} />}
+      {daten.letzte.length > 0 && <Abschlusstabelle letzte={daten.letzte} busy={busy} onBuchen={() => void buchen()} onDrucken={drucken} />}
+      {druck}
     </>
   );
 }

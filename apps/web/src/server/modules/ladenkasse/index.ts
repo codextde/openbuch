@@ -17,6 +17,7 @@ export {
   setzeTasten,
   type VerkaufZeile,
 } from "./ansicht.ts";
+export { ladeTagesabschluss, tagesabschlussDatei } from "./tagesabschluss.ts";
 export { type Abschlusszeile, letzteAbschluesse, type Zaehlstand, zaehlstand } from "./abschluesse.ts";
 export { kassenbonDatei, kassenbonLink, kassenbonZumLink } from "./beleg-datei.ts";
 export { type Belegangaben, type BelegZeile, kurzbeleg, ladeBelegangaben, ladeKassenbon, listeBelege } from "./beleg-lesen.ts";

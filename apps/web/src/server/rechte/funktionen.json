@@ -324,6 +324,7 @@
   "ladenkasse:kassiereRechnungFn": "ladenkasse",
   "ladenkasse:getKassenabschluss": "ladenkasse",
   "ladenkasse:schliesseKassentagFn": "ladenkasse",
+  "ladenkasse:getTagesabschluss": "ladenkasse",
   "ladenkasse:getKassenbelege": "ladenkasse",
   "ladenkasse:getKassenbon": "ladenkasse",
   "ladenkasse:storniereBelegFn": "ladenkasse",

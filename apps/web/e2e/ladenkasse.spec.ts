@@ -64,7 +64,7 @@ async function laufend() {
   const { geltendePositionen, offenerVorgang } = await import("../src/server/modules/ladenkasse/ablauf/lesen.ts");
   const [kasse] = await db.select().from(ladenkassen);
   const vorgang = await offenerVorgang(kasse!.id);
-  return { vorgang, zeilen: vorgang ? (await geltendePositionen(vorgang.id)).length : 0 };
+  return { kasse: kasse!, vorgang, zeilen: vorgang ? (await geltendePositionen(vorgang.id)).length : 0 };
 }
 
 test("richtet TSE, Kasse und Kartengerät ein", async () => {
@@ -266,24 +266,74 @@ test("zeigt und storniert einen Beleg", async () => {
   await expect(page.getByText("Storniert mit Beleg 9.")).toBeVisible();
 });
 
+test("zeigt einen Ausfall der TSE, bis der Inhaber ihn gesehen hat", async () => {
+  // Aus diesem Prozess kommt nichts bei der TSE des Servers an: für die Kasse ein Ausfall, der Abbruch bleibt ohne Signatur
+  const { erfasse, brichAb } = await import("../src/server/modules/ladenkasse/index.ts");
+  const { fangeFiskalyAb, testFiskaly } = await import("../src/server/modules/ladenkasse/test/fiskaly.ts");
+  const fiskaly = testFiskaly();
+  fiskaly.stoere(() => ({ art: "status", status: 503 }));
+  const zurueck = fangeFiskalyAb(fiskaly);
+  const actor = { id: "system:ladenkasse-e2e", name: "Lea" };
+  const { kasse } = await laufend();
+  const vorgangId = crypto.randomUUID();
+  const was = { art: "frei" as const, text: "Honig", betrag: 500, steuer: "ermaessigt" as const };
+  await erfasse(actor, { kasseId: kasse.id, vorgangId, position: { id: crypto.randomUUID(), was } });
+  await brichAb(actor.id, vorgangId);
+  zurueck();
+  await gehe(page, "/ladenkasse");
+  await expect(page.getByRole("alert")).toContainText("ausgefallen: fiskaly ist gerade überlastet");
+
+  // Der nächste Verkauf beendet ihn
+  await gehe(page, "/ladenkasse/verkaufen");
+  await page.getByRole("button", { name: /^Kerze/ }).click();
+  await page.getByRole("button", { name: "Bar", exact: true }).click();
+  await page.getByRole("dialog", { name: "Bar bezahlen" }).getByRole("button", { name: "Passend" }).click();
+  await expect(nachher()).toContainText("Beleg 11: 9,90");
+  await pruefeSeite("/ladenkasse");
+  const hinweis = page.getByRole("status").filter({ hasText: "1 Beleg trägt deshalb keine Signatur." });
+  await expect(hinweis.getByRole("link", { name: "Liste der Ausfälle" })).toHaveAttribute("href", "/ladenkasse/finanzamt#lk-ausfaelle");
+  await hinweis.getByRole("button", { name: "Gesehen" }).click();
+  await expect(hinweis).toBeHidden();
+});
+
 test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async () => {
   await gehe(page, "/ladenkasse/verkaufen");
   await page.getByRole("link", { name: "Abschließen" }).click();
   await expect(page.getByRole("heading", { name: /^Kassentag/ })).toBeVisible();
   await pruefeSeite();
-  await page.getByLabel("Gezähltes Bargeld (€)").fill("45,90");
+  await page.getByLabel("Gezähltes Bargeld (€)").fill("55,80");
   await expect(page.getByText("Differenz +1,00")).toBeVisible();
   await mitServerAufrufen(page, () => page.getByRole("button", { name: "Tag abschließen" }).click());
   await expect(page.getByRole("heading", { name: "Letzte Abschlüsse" })).toBeVisible();
   await expect(page.getByText("Seit dem letzten Abschluss war nichts an dieser Kasse.")).toBeVisible();
+  await expect(page.getByText("Abschluss 1 ist fertig.")).toBeVisible();
+  await pruefeSeite();
+
+  // Gleich nach dem Abschluss und in der Liste: das Blatt zum Drucken und als PDF
+  const drucken = page.getByRole("button", { name: "Abschluss 1 drucken" });
+  await expect(drucken).toHaveCount(2);
+  await drucken.last().click();
+  const blatt = page.locator(".lk-bon-druck");
+  for (const text of [
+    "TEST, kein Beleg",
+    "Tagesabschluss 1",
+    "Belege1 bis 12",
+    "Laut Kasse54,80",
+    "Gezählt55,80",
+    "Differenz+1,00",
+    "Belege ohne Signatur der TSE1",
+  ])
+    await expect(blatt).toContainText(text);
+  const pdf = await page.request.get((await page.getByRole("link", { name: "Abschluss 1 als PDF" }).last().getAttribute("href"))!);
+  expect([pdf.status(), pdf.headers()["content-type"], (await pdf.body()).subarray(0, 5).toString()]).toEqual([200, "application/pdf", "%PDF-"]);
 
   await pruefeSeite("/ladenkasse/finanzamt");
   await page.getByRole("button", { name: "Vorbereiten" }).click();
   const datei = page.getByRole("link", { name: "Herunterladen" });
   await expect(datei).toBeVisible();
   // Was auffällt, steht vor dem Herunterladen da und genauso in der Datei
-  await expect(page.getByRole("region", { name: /^Probesignaturen ohne Verkauf/ }).getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("region", { name: "Testkassen in dieser Firma" })).toContainText("„Tresen“");
+  await expect(page.getByRole("group", { name: /^Probesignaturen ohne Verkauf/ }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Testkassen in dieser Firma" })).toContainText("„Tresen“");
   await pruefeSeite();
   const antwort = await page.request.get((await datei.getAttribute("href"))!);
   expect(antwort.status()).toBe(200);

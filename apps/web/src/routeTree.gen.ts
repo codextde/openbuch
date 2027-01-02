@@ -338,6 +338,7 @@ import { Route as ApiKTokenSummeRouteImport } from './routes/api/k/$token.summe'
 import { Route as ApiKTokenWiderrufenRouteImport } from './routes/api/k/$token.widerrufen'
 import { Route as ApiKanzleiDatevCallbackRouteImport } from './routes/api/kanzlei/datev/callback'
 import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontaktkonto/$id.$format'
+import { Route as ApiLadenkasseAbschlussIdRouteImport } from './routes/api/ladenkasse/abschluss.$id'
 import { Route as ApiLadenkasseBelegIdRouteImport } from './routes/api/ladenkasse/beleg.$id'
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
 import { Route as ApiLohnArbeitsbescheinigungIdRouteImport } from './routes/api/lohn/arbeitsbescheinigung.$id'
@@ -2078,6 +2079,12 @@ const ApiKontaktkontoIdFormatRoute = ApiKontaktkontoIdFormatRouteImport.update({
   path: '/api/kontaktkonto/$id/$format',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLadenkasseAbschlussIdRoute =
+  ApiLadenkasseAbschlussIdRouteImport.update({
+    id: '/api/ladenkasse/abschluss/$id',
+    path: '/api/ladenkasse/abschluss/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiLadenkasseBelegIdRoute = ApiLadenkasseBelegIdRouteImport.update({
   id: '/api/ladenkasse/beleg/$id',
   path: '/api/ladenkasse/beleg/$id',
@@ -2570,6 +2577,7 @@ export interface FileRoutesByFullPath {
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kanzlei/datev/callback': typeof ApiKanzleiDatevCallbackRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
+  '/api/ladenkasse/abschluss/$id': typeof ApiLadenkasseAbschlussIdRoute
   '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
@@ -2930,6 +2938,7 @@ export interface FileRoutesByTo {
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kanzlei/datev/callback': typeof ApiKanzleiDatevCallbackRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
+  '/api/ladenkasse/abschluss/$id': typeof ApiLadenkasseAbschlussIdRoute
   '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
@@ -3292,6 +3301,7 @@ export interface FileRoutesById {
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kanzlei/datev/callback': typeof ApiKanzleiDatevCallbackRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
+  '/api/ladenkasse/abschluss/$id': typeof ApiLadenkasseAbschlussIdRoute
   '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
@@ -3654,6 +3664,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/widerrufen'
     | '/api/kanzlei/datev/callback'
     | '/api/kontaktkonto/$id/$format'
+    | '/api/ladenkasse/abschluss/$id'
     | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
@@ -4014,6 +4025,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/widerrufen'
     | '/api/kanzlei/datev/callback'
     | '/api/kontaktkonto/$id/$format'
+    | '/api/ladenkasse/abschluss/$id'
     | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
@@ -4375,6 +4387,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/widerrufen'
     | '/api/kanzlei/datev/callback'
     | '/api/kontaktkonto/$id/$format'
+    | '/api/ladenkasse/abschluss/$id'
     | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
@@ -4572,6 +4585,7 @@ export interface RootRouteChildren {
   ApiKTokenWiderrufenRoute: typeof ApiKTokenWiderrufenRoute
   ApiKanzleiDatevCallbackRoute: typeof ApiKanzleiDatevCallbackRoute
   ApiKontaktkontoIdFormatRoute: typeof ApiKontaktkontoIdFormatRoute
+  ApiLadenkasseAbschlussIdRoute: typeof ApiLadenkasseAbschlussIdRoute
   ApiLadenkasseBelegIdRoute: typeof ApiLadenkasseBelegIdRoute
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
   ApiLohnArbeitsbescheinigungIdRoute: typeof ApiLohnArbeitsbescheinigungIdRoute
@@ -6909,6 +6923,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKontaktkontoIdFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ladenkasse/abschluss/$id': {
+      id: '/api/ladenkasse/abschluss/$id'
+      path: '/api/ladenkasse/abschluss/$id'
+      fullPath: '/api/ladenkasse/abschluss/$id'
+      preLoaderRoute: typeof ApiLadenkasseAbschlussIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ladenkasse/beleg/$id': {
       id: '/api/ladenkasse/beleg/$id'
       path: '/api/ladenkasse/beleg/$id'
@@ -7654,6 +7675,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKTokenWiderrufenRoute: ApiKTokenWiderrufenRoute,
   ApiKanzleiDatevCallbackRoute: ApiKanzleiDatevCallbackRoute,
   ApiKontaktkontoIdFormatRoute: ApiKontaktkontoIdFormatRoute,
+  ApiLadenkasseAbschlussIdRoute: ApiLadenkasseAbschlussIdRoute,
   ApiLadenkasseBelegIdRoute: ApiLadenkasseBelegIdRoute,
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
   ApiLohnArbeitsbescheinigungIdRoute: ApiLohnArbeitsbescheinigungIdRoute,

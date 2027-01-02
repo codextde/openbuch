@@ -188,6 +188,7 @@ const STEUERBERATUNG_LAEDT = [
   "kategorien/$format.ts",
   "kennzeichen.ts",
   "konten/$jahr.ts",
+  "ladenkasse/abschluss.$id.ts",
   "ladenkasse/beleg.$id.ts",
   "ladenkasse/finanzamt.ts",
   "mahnung/$id.ts",

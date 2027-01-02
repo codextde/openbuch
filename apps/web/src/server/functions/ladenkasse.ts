@@ -1,4 +1,4 @@
-import { kassenbonZeilen, kleinbetragHinweis } from "@haben/core";
+import { kassenbonZeilen, kleinbetragHinweis, tagesabschlussZeilen } from "@haben/core";
 import { qrSvg } from "@haben/dokumente";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -29,6 +29,7 @@ import {
   kurzbeleg,
   ladeBelegangaben,
   ladeKassenbon,
+  ladeTagesabschluss,
   laufenderVerkauf,
   letzteAbschluesse,
   letzteKartenOhneGeraet,
@@ -161,6 +162,16 @@ export const schliesseKassentagFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(abschliessenSchema)
   .handler(({ data, context }) => schliesseAb(bediener(context.user), data));
+
+/** Ein Abschluss als Blatt zum Drucken. Wer nur verkauft, bekommt die, die er selbst gemacht hat */
+export const getTagesabschluss = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(detailId)
+  .handler(async ({ data, context }) => {
+    const abschluss = await ladeTagesabschluss(data, siehtSummen(context.user) ? undefined : context.user.id);
+    if (!abschluss) throw new UserError("Diesen Abschluss gibt es nicht.");
+    return { titel: `Tagesabschluss ${abschluss.zNummer}`, zeilen: tagesabschlussZeilen(abschluss).filter((z) => z.art !== "qr") };
+  });
 
 const belegFilter = z.object({
   kasseId: z.uuid().optional(),

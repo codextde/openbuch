@@ -99,6 +99,7 @@
   "kontaktkonto/$id/$format": "kontakte",
   "konten/$jahr": "buchhaltung",
   "kontenplan/$format": "buchhaltung",
+  "ladenkasse/abschluss/$id": "ladenkasse",
   "ladenkasse/beleg/$id": "ladenkasse",
   "ladenkasse/finanzamt": "steuern",
   "lastschrift/$id": "zahlungen",
