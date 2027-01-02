@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
@@ -57,6 +58,43 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     ]);
   });
 
+  it("lässt das Menü einer Firma von vor der Ladenkasse, wie es war; eine neue wird gefragt", async () => {
+    const migration = readFileSync(new URL("../../../../drizzle-openbuch/kasse_0001_ladenkasse.sql", import.meta.url), "utf8");
+    const menue = /INSERT INTO einrichtung [\s\S]*?;/.exec(migration)![0];
+    const danach = async (davor: string[] | null, firma = "Hofladen Muster") => {
+      await l.sql`delete from einrichtung`;
+      if (davor) await l.sql`insert into einrichtung (ausgeblendete_bereiche) values (${JSON.stringify(davor)}::jsonb)`;
+      await l.sql`update company set name = ${firma}`;
+      for (const _ of [1, 2]) await l.sql.unsafe(menue);
+      return (await l.sql<{ aus: string[] }[]>`select ausgeblendete_bereiche as aus from einrichtung`)[0]?.aus;
+    };
+    expect(await danach(["/kasse"])).toEqual(["/kasse", "/ladenkasse"]);
+    expect(await danach(null)).toEqual(["/ladenkasse"]);
+    expect(await danach(null, "")).toBeUndefined();
+  });
+
+  it("verkauft einen Artikel mit 0 % erst, wenn feststeht, ob das der Nullsteuersatz oder eine Steuerbefreiung ist", async () => {
+    const { createArticle, patchArticle } = await import("../stammdaten/index.ts");
+    const artikel = await createArticle(lea.id, { description: "Briefmarke", unit: "Stk.", unitPrice: 95, taxRate: 0, priceIncludesTax: true });
+    await expect(erfasse(l, [{ artikelId: artikel.id }])).rejects.toThrow("Gib beim Artikel an, ob das der Nullsteuersatz oder eine Steuerbefreiung ist");
+    expect((await l.kasse.kassenArtikel()).map((a) => a.text)).not.toContain("Briefmarke");
+    expect(await l.kasse.artikelOhneNullsteuer()).toEqual([{ id: artikel.id, text: "Briefmarke" }]);
+    await patchArticle(lea.id, artikel.id, { zeroTax: "steuerfrei" });
+    expect(await l.kasse.artikelOhneNullsteuer()).toEqual([]);
+    const solar = await createArticle(lea.id, { description: "Solarmodul", unit: "Stk.", unitPrice: 99_00, taxRate: 0, zeroTax: "nullsatz" });
+    const bon = await echterBeleg(l, await verkaufe(l, [{ artikelId: artikel.id }, { artikelId: solar.id }]));
+    expect(bon.steuern.map(({ steuer, brutto }) => [steuer, brutto])).toEqual([
+      ["nullsatz", 99_00],
+      ["steuerfrei", 95],
+    ]);
+    await l.kasse.schliesseAb(lea, { kasseId: l.kasseId, gezaehlt: null }, l.jetzt);
+    // Nullsteuersatz und steuerfreie Umsätze stehen auf verschiedenen Konten und in verschiedenen Zeilen der Voranmeldung
+    expect(await l.sql`select account, credit::int as haben from journal_lines where credit > 0 order by account`).toMatchObject([
+      { account: "8100", haben: 95 },
+      { account: "8290", haben: 99_00 },
+    ]);
+  });
+
   it("zählt zum Umsatz nur Verkäufe ohne Stornos und behält die Abschlüsse", async () => {
     await l.kasse.bewege(lea, { id: crypto.randomUUID(), kasseId: l.kasseId, art: "einlage", betrag: 100_00, notiz: "" }, l.jetzt);
     await verkaufe(l, [{ artikelId: l.brot }]);
@@ -75,6 +113,17 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
       storniertMit: { id: storno.vorgangId },
     });
     expect(await l.kasse.ladeBelegangaben(storno.vorgangId)).toMatchObject({ notiz: "Vertippt", storniert: { id: karte }, storniertMit: null });
+  });
+
+  it("zeigt dem Kassierer den laufenden Kassentag, ältere Belege nur zur genauen Nummer", async () => {
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    await l.kasse.schliesseAb(lea, { kasseId: l.kasseId, gezaehlt: null }, l.jetzt);
+    await verkaufe(l, [{ artikelId: l.kerze }]);
+    const nummern = async (suche?: string) => (await l.kasse.listeBelege({ seite: 0, nurOffenerTag: true, suche })).belege.map((b) => b.nummer);
+    expect(await nummern()).toEqual([2]);
+    expect(await nummern("Roggenbrot")).toEqual([]);
+    expect(await nummern("1")).toEqual([1]);
+    expect((await l.kasse.listeBelege({ seite: 0 })).belege).toHaveLength(2);
   });
 
   it("legt die Angaben für Mein ELSTER bereit, erinnert mit Frist und hält die Mitteilung fest", async () => {

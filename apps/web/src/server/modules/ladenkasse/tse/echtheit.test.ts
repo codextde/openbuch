@@ -51,7 +51,7 @@ describe("Echte TSE", () => {
       const gefunden = await epsonVerbindung(
         { host: "127.0.0.1", port: epson.port, geraet: "local_TSE" },
         { timeAdminPin: "22222" },
-        { zeitgeber: { uhr: () => new Date("2027-01-04T10:00:00Z"), letzteZeit: () => Promise.resolve(null) } },
+        { erwartet: null, zeitgeber: { uhr: () => new Date("2027-01-04T10:00:00Z"), letzteZeit: () => Promise.resolve(null) } },
       ).stand();
       expect(gefunden.umgebung).toBe("echt");
       expect(() => pruefeEchtheit(gefunden, HEUTE)).toThrow("Den Aussteller dieses Zertifikats kennt OpenBuch nicht");

@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
+import { gesamteUmgebung } from "../../env.ts";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { testEpson } from "./test/epson.ts";
 import { bekannteCa, beiFiskaly, echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
@@ -80,10 +82,12 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
       const epson = await testEpson({ beschreibung: "BSI-K-TR-0999-2026", aussteller: bekannteCa, zustand: "INITIALIZED" });
       epson.stelle(() => l.jetzt);
       const geraet = { host: "127.0.0.1", port: epson.port, geraet: "local_TSE", name: "Drucker", umgebung: "echt" as const };
-      // Die PIN für die Uhr stimmt nicht: Beim Einrichten fällt es auf, nicht erst beim Verkaufen
-      const falsch = { adminPin: "11111", timeAdminPin: "33333" };
-      await expect(l.kasse.legeEpsonTseAn(lea.id, { ...geraet, pins: falsch })).rejects.toThrow("PIN der TSE stimmt nicht");
-      const { id } = await l.kasse.legeEpsonTseAn(lea.id, { ...geraet, pins: { adminPin: "11111", timeAdminPin: "22222" } });
+      // Die PIN für die Uhr stimmt nicht: Es fällt auf, bevor die Kasse an dieser TSE hängt, und nicht erst beim Verkaufen
+      const { id } = await l.kasse.legeEpsonTseAn(lea.id, { ...geraet, pins: { adminPin: "11111", timeAdminPin: "33333" } });
+      const falsch = l.kasse.wechsleTse(lea.id, { id: l.kasseId, tseId: id, adminPin: "11111" }, l.jetzt);
+      await expect(falsch).rejects.toThrow("PIN der TSE stimmt nicht");
+      const { host, port, geraet: name } = geraet;
+      await l.kasse.aendereTseZugang(lea.id, { id, neu: { host, port, geraet: name, timeAdminPin: "22222" } }, l.jetzt);
       epson.stoere((f) => (f === "StartTransaction" ? "TSE1_ERROR_CLIENT_NOT_REGISTERED" : undefined));
       await expect(l.kasse.wechsleTse(lea.id, { id: l.kasseId, tseId: id, adminPin: "11111" }, l.jetzt)).rejects.toThrow();
       const [kasse] = await l.kasse.alleKassen();
@@ -91,6 +95,7 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
       expect(await zahl("ausfaelle")).toBe(0);
       // Der Versuch steht fest, und die Kasse verkauft an der alten TSE weiter
       expect(await l.sql`select anlass, gelungen from openbuch_ladenkasse_tse_pruefungen where tse_id = ${id}`).toMatchObject([
+        { anlass: "wechsel", gelungen: false },
         { anlass: "wechsel", gelungen: false },
       ]);
       expect((await echterBeleg(l, await verkaufe(l, [{ artikelId: l.brot }]))).nummer).toBe((await l.kasse.ladeKassenbon(davor)).nummer + 1);
@@ -164,6 +169,38 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
       Object.assign(tss!, { schluessel: andere, zertifikat: testzertifikat(andere.oeffentlich, bekannteCa) });
       await expect(aendere(zugang())).rejects.toThrow("Dahinter steckt eine andere TSE");
     });
+  });
+
+  it("verkauft mit einem anderen HABEN_ENCRYPTION_KEY nichts, und ein Ausfall ist das nicht", async () => {
+    const umgebung = gesamteUmgebung();
+    const id = await erfasse(l, [{ artikelId: l.brot }]);
+    const schluessel = umgebung.HABEN_ENCRYPTION_KEY;
+    try {
+      umgebung.HABEN_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+      await expect(bar(id)).rejects.toThrow("Zugang nicht mehr lesen");
+      expect([await zahl("bons"), await zahl("ausfaelle"), await zahl("zahlversuche")]).toEqual([0, 0, 0]);
+    } finally {
+      umgebung.HABEN_ENCRYPTION_KEY = schluessel;
+    }
+    await bar(id);
+    await echterBeleg(l, id);
+  });
+
+  it("nimmt keine zurückgestellte Uhr: kein Verkauf an einem Tag vor dem letzten, und am selben Tag steht die Zeit der TSE daneben", async () => {
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    const tseUhr = new Date(l.jetzt);
+    l.fiskaly.stelle(() => tseUhr);
+    stelle(l, "2027-01-04", "08:00");
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    expect(await l.kasse.kassenHinweise(tseUhr)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining("lagen die Uhren") })]),
+    );
+    stelle(l, "2027-01-03");
+    await expect(erfasse(l, [{ artikelId: l.brot }])).rejects.toThrow("Die Uhr des Servers geht nach");
+    stelle(l, "2027-01-05");
+    await l.kasse.schliesseVergessene(l.jetzt);
+    stelle(l, "2027-01-03");
+    await expect(erfasse(l, [{ artikelId: l.brot }])).rejects.toThrow("Die Uhr des Servers geht nach");
   });
 
   it("verkauft neben einer echten Kasse nichts an einer Testkasse", async () => {

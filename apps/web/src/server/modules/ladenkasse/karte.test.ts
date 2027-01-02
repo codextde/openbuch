@@ -100,7 +100,7 @@ describe.each(["SumUp", "Stripe"] as const)("%s", (anbieter) => {
     const k = await starte(verkauf);
     expect(k.stand).toBe("gescheitert");
     expect(k.hinweis).toContain(`${anbieter} lehnt ab`);
-    await l.kasse.bezahle(lea.id, { vorgangId: verkauf, zahlart: "karte", summe: 4_20 }, l.jetzt);
+    await l.kasse.bezahle(lea.id, { vorgangId: verkauf, zahlart: "karte", summe: 4_20, ohneGeraet: "Gerät aus, Ersatzgerät benutzt" }, l.jetzt);
     await echterBeleg(l, verkauf);
   });
 

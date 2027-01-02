@@ -2,6 +2,7 @@ import { ACCOUNTS, type Kontenrahmen } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
+import { rechnung } from "./test/rechnung.ts";
 
 describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)", { timeout: 180_000 }, () => {
   const l = laden();
@@ -66,38 +67,6 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
       expect(await saldo(k.kasse)).toBe(0);
     });
   });
-
-  /** Eine festgeschriebene Rechnung über 119 € brutto zu 19 % */
-  async function rechnung(): Promise<string> {
-    const stammdaten = await import("../stammdaten/index.ts");
-    const rechnungen = await import("../rechnungen/index.ts");
-    const { kleinunternehmerStand } = await import("../auswertungen/test-umsatz-stand.ts");
-    const kontakt = await stammdaten.createContact(lea.id, {
-      kundennummer: "10001",
-      name: "Gasthof Muster",
-      strasse: "Am Markt 2",
-      plz: "12345",
-      ort: "Musterstadt",
-      land: "DE",
-      email: "",
-      ustId: "",
-      iban: "",
-      leitwegId: "",
-      defaultFormat: null,
-    });
-    const entwurf = await rechnungen.createDraft(lea.id, {
-      contactId: kontakt.id,
-      issueDate: "2027-01-02",
-      serviceFrom: "2027-01-02",
-      serviceTo: null,
-      paymentTermDays: 14,
-      format: "zugferd",
-      note: "",
-      lines: [{ description: "Brote für das Fest", quantity: 1000, unit: "Psch.", unitPrice: 100_00, taxRate: 1900 }],
-    });
-    await rechnungen.finalizeInvoice(lea.id, entwurf.id, kleinunternehmerStand);
-    return entwurf.id;
-  }
 
   it("nimmt Bargeld von Kunden nicht mehr an der Kasse vorbei an", async () => {
     await eroeffne(l);

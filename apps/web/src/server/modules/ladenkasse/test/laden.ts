@@ -1,4 +1,4 @@
-import { type Kassenbon, KASSEN_STEUERN, type Kontenrahmen, type Rechtsform } from "@haben/core";
+import { type Kassenbon, KASSEN_STEUERN, type Kontenrahmen, type Rechtsform, type VerkaufsSteuer } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 import { leeren, setupTestDb } from "../../../test-db.ts";
@@ -46,7 +46,9 @@ export function laden(umgebung: "LIVE" | "TEST" = "LIVE"): Laden {
     l.fiskaly = testFiskaly({ umgebung, exportSofort: true, aussteller: bekannteCa });
     l.fiskaly.stelle(() => l.jetzt);
     offen.zurueck = fangeFiskalyAb(l.fiskaly);
-    await leeren(l.sql)`truncate openbuch_ladenkassen, openbuch_ladenkasse_tse, openbuch_tageseinnahmen, journal_lines, journal_entries, allocations,
+    await leeren(
+      l.sql,
+    )`truncate openbuch_ladenkassen, openbuch_ladenkasse_tse, openbuch_tageseinnahmen, journal_lines, journal_entries, allocations, bank_transactions,
       cash_entries, invoice_taxes, invoice_lines, invoices, invoice_number_counters, vat_returns, contacts, articles, company cascade`;
   }, 60_000);
   afterEach(() => offen.zurueck());
@@ -90,7 +92,7 @@ export const stelle = (l: Laden, tag: string, uhr?: string) => {
   l.jetzt = zeit(tag, uhr);
 };
 
-type Ware = { artikelId: string } | { text: string; betrag: number; steuer: "voll" | "ermaessigt" | "steuerfrei" | "kleinunternehmer" };
+type Ware = { artikelId: string } | { text: string; betrag: number; steuer: VerkaufsSteuer };
 
 export async function erfasse(l: Laden, waren: readonly Ware[], vorgangId: string = crypto.randomUUID()): Promise<string> {
   for (const ware of waren) {

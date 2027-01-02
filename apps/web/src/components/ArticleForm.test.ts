@@ -24,6 +24,16 @@ describe("Neuer Artikel aus einer Position (#3620)", () => {
   });
 });
 
+describe("Artikel mit 0 % Umsatzsteuer", () => {
+  it("fragt nur bei 0 %, warum, und gibt nichts vor", () => {
+    expect(formular({ taxRate: 1900 })).not.toContain("Warum 0 %?");
+    const html = formular({ taxRate: 0 });
+    expect(html).toContain("Warum 0 %?");
+    expect(html).toContain('<option value="" selected="">Nicht angegeben</option>');
+    expect(formular({ taxRate: 0, zeroTax: "steuerfrei" })).toContain('<option value="steuerfrei" selected="">');
+  });
+});
+
 describe("Bild des Artikels beim Speichern (#3342)", () => {
   it("löscht nur nach „Bild entfernen“ und ersetzt nur mit einem neuen Bild", () => {
     expect(imageInput({ entfernt: false, fehler: null })).toBeUndefined();

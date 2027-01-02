@@ -155,11 +155,11 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
   });
 
   it("sichert nachts nur, was neu ist, und lückenlos", async () => {
-    const morgen = new Date(Date.now() + 24 * 60 * 60_000);
+    const morgen = new Date(l.jetzt.getTime() + 24 * 60 * 60_000);
     const stand = () => l.sql`select von::int as von, bis::int as bis from openbuch_ladenkasse_sicherungen order by von`;
     await verkaufe(l, [{ artikelId: l.brot }]);
     // Am selben Tag und während eines Verkaufs nicht
-    expect(await l.kasse.sichereFaellige("system")).toEqual({ gesichert: 0, fehler: [] });
+    expect(await l.kasse.sichereFaellige("system", l.jetzt)).toEqual({ gesichert: 0, fehler: [] });
     const offen = await erfasse(l, [{ artikelId: l.brot }]);
     expect(await l.kasse.sichereFaellige("system", morgen)).toEqual({ gesichert: 0, fehler: [] });
     await l.kasse.brichAb(lea.id, offen, l.jetzt);
@@ -171,9 +171,10 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
     expect(await l.kasse.ungesichert()).toMatchObject([{ id: l.tseId }]);
     l.fiskaly.stoere(null);
     expect((await l.kasse.sichereFaellige("system", morgen)).gesichert).toBe(1);
+    // Probesignatur der Kasse, Verkauf und Abbruch sind je zwei Signaturen
     expect(await stand()).toEqual([
-      { von: 1, bis: 4 },
-      { von: 5, bis: 6 },
+      { von: 1, bis: 6 },
+      { von: 7, bis: 8 },
     ]);
   });
 });

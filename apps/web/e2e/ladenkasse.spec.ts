@@ -29,6 +29,7 @@ test.beforeAll(async ({ browser }) => {
   const artikel = { unit: "Stk.", priceIncludesTax: true };
   await createArticle("system:ladenkasse-e2e", { ...artikel, number: "1", description: "Roggenbrot", unitPrice: 420, taxRate: 700, gtin: "4006381333931" });
   await createArticle("system:ladenkasse-e2e", { ...artikel, number: "2", description: "Kerze", unitPrice: 990, taxRate: 1900 });
+  await createArticle("system:ladenkasse-e2e", { ...artikel, number: "3", description: "Briefmarke", unitPrice: 95, taxRate: 0 });
 });
 
 test.afterAll(async () => {
@@ -84,6 +85,8 @@ test("richtet TSE, Kasse und Kartengerät ein", async () => {
   await expect(geraet.getByText("Solo Tresen")).toBeVisible();
   await geraet.getByRole("button", { name: "Verbinden", exact: true }).click();
   await expect(page.getByText("Kartengerät „Solo Tresen“")).toBeVisible();
+  // Ohne die Angabe am Artikel verkauft die Kasse ihn nicht, sie sagt es hier und lässt ihn am Tresen weg
+  await expect(page.getByText(/verkauft einen Artikel mit 0 % Umsatzsteuer noch nicht: Briefmarke/)).toBeVisible();
   await pruefeSeite("/ladenkasse/einrichten");
 });
 
@@ -157,6 +160,10 @@ test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async (
   await page.getByRole("button", { name: "Vorbereiten" }).click();
   const datei = page.getByRole("link", { name: "Herunterladen" });
   await expect(datei).toBeVisible();
+  // Was auffällt, steht vor dem Herunterladen da und genauso in der Datei
+  await expect(page.getByRole("region", { name: /^Probesignaturen ohne Verkauf/ }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Testkassen in dieser Firma" })).toContainText("„Tresen“");
+  await pruefeSeite();
   const antwort = await page.request.get((await datei.getAttribute("href"))!);
   expect(antwort.status()).toBe(200);
   expect((await antwort.body()).subarray(0, 2).toString()).toBe("PK");

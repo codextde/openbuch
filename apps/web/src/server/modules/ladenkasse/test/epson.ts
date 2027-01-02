@@ -270,7 +270,9 @@ export async function testEpson({
     } else operiere(socket, nachricht);
   }
 
+  const verbunden = new Set<Socket>();
   const server: Server = createServer((socket) => {
+    verbunden.add(socket);
     const puffer = { rest: "" };
     socket.setEncoding("utf8");
     socket.on("error", () => {});
@@ -301,6 +303,10 @@ export async function testEpson({
     stoere: (wahl) => {
       stoerung.wahl = wahl;
     },
-    schliesse: () => new Promise((fertig) => void server.close(() => fertig())),
+    schliesse: () =>
+      new Promise((fertig) => {
+        server.close(() => fertig());
+        for (const socket of verbunden) socket.destroy();
+      }),
   };
 }

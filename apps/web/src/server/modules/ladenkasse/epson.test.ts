@@ -1,3 +1,4 @@
+import { type AddressInfo, createServer } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { bekannteCa, echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
@@ -19,8 +20,27 @@ describe("TSE im Epson-Drucker: Angaben", () => {
   });
 
   it("verbindet nur im eigenen Netz", async () => {
-    const geraet = { host: "203.0.113.5", port: 8009, geraet: "local_TSE" };
-    await expect(mitEpson(geraet, AbortSignal.timeout(5_000), () => Promise.resolve())).rejects.toThrow("im selben Netz");
+    const geraet = { port: 8009, geraet: "local_TSE" };
+    for (const host of ["203.0.113.5", "169.254.169.254", "100.64.0.1", "::ffff:8.8.8.8", "0.0.0.0"])
+      await expect(
+        mitEpson({ ...geraet, host }, AbortSignal.timeout(5_000), () => Promise.resolve()),
+        host,
+      ).rejects.toThrow("im selben Netz");
+  });
+
+  it("schickt an eine fremde Adresse keine eigenen Zeilen: Der Gerätename hat keine Zeilenumbrüche, und vor dem Gruß geht nichts hinaus", async () => {
+    const { epsonGeraetSchema } = await import("./index.ts");
+    const geraet = { host: "192.168.1.20", port: 8009, geraet: "local_TSE" };
+    expect(epsonGeraetSchema.safeParse(geraet).success).toBe(true);
+    for (const name of ["x\nFLUSHALL", "x y", "<x>", "", "a".repeat(61)])
+      expect(epsonGeraetSchema.safeParse({ ...geraet, geraet: name }).success, name).toBe(false);
+    const gehoert: string[] = [];
+    const lauscher = createServer((socket) => socket.on("data", (daten) => gehoert.push(daten.toString())).on("error", () => {}));
+    await new Promise<void>((bereit) => lauscher.listen(0, "127.0.0.1", bereit));
+    const { port } = lauscher.address() as AddressInfo;
+    await expect(mitEpson({ ...geraet, host: "127.0.0.1", port }, AbortSignal.timeout(1_000), () => Promise.resolve())).rejects.toThrow("nicht rechtzeitig");
+    expect(gehoert).toEqual([]);
+    lauscher.close();
   });
 });
 
@@ -137,6 +157,23 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     expect(e.epson.tse.logs).toHaveLength(6);
     const vorschau = await l.kasse.bereiteExportVor(lea.id, { kasseId: e.kasseId, von: "2027-01-01", bis: "2027-01-31" }, l.jetzt);
     expect(vorschau).toMatchObject({ abschluesse: 2, belege: 2 });
+  });
+
+  it("hält während der eigenen Sicherung den Verkauf an, statt daraus einen Ausfall zu machen", async () => {
+    await richteEin();
+    const adminPin = e.epson.tse.pins!.admin;
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    await l.kasse.schliesseAb(lea, { kasseId: e.kasseId, gezaehlt: null }, l.jetzt);
+    e.epson.stoere((f) => (f === "GetExportData" ? "verschluckt" : undefined));
+    const sicherung = l.kasse.sichereTse(lea.id, e.tseId, adminPin, l.jetzt).catch((error: unknown) => error);
+    await expect.poll(() => e.epson.aufrufe.includes("GetExportData")).toBe(true);
+    const id = await erfasse(l, [{ artikelId: l.brot }]);
+    await expect(l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt)).rejects.toThrow("gibt gerade ihre Aufzeichnungen aus");
+    expect(await l.kasse.listeAusfaelle()).toEqual([]);
+    expect(await l.sql`select 1 from openbuch_ladenkasse_bons`).toHaveLength(1);
+    await e.epson.schliesse();
+    await sicherung;
+    e.epson = await testEpson();
   });
 
   it("nimmt die TSE eines anderen Programms nur mit deren PINs, eine für Entwickler nur für eine Testkasse", async () => {

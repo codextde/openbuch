@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kassenbelegV1Problem, TSE_ABBRUCH_DATEN, tseBetrag, tseQrText, tseVorgangsdaten } from "./belegdaten.ts";
-import { kassenSteuerFuer, kassenSteuerSummen, verkaufsSteuern } from "./steuern.ts";
+import { kassenSteuerFuer, kassenSteuerSummen, NULLSTEUER, verkaufsSteuern } from "./steuern.ts";
 
 // Erwartungswerte: DSFinV-K 2.4, Anhang I, Seiten 117 bis 121 und 124
 describe("Datensatz für die TSE", () => {
@@ -90,7 +90,8 @@ describe("Steuer an der Kasse", () => {
 
   it("gibt Kleinunternehmern nur die Steuerbefreiung und kennt keine anderen Sätze", () => {
     expect(verkaufsSteuern(true)).toEqual(["kleinunternehmer"]);
-    expect(kassenSteuerFuer(1900, true)).toBe("kleinunternehmer");
-    expect([1900, 700, 0, 1600].map((satz) => kassenSteuerFuer(satz, false))).toEqual(["voll", "ermaessigt", "nullsatz", null]);
+    expect(kassenSteuerFuer(1900, null, true)).toBe("kleinunternehmer");
+    expect([1900, 700, 0, 1600].map((satz) => kassenSteuerFuer(satz, null, false))).toEqual(["voll", "ermaessigt", null, null]);
+    expect(NULLSTEUER.map((art) => kassenSteuerFuer(0, art, false))).toEqual(["nullsatz", "steuerfrei"]);
   });
 });
