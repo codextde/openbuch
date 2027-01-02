@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
-import { cashInvoiceCandidates, ladenbuch } from "../modules/bank/index.ts";
+import { ladenbuch } from "../modules/bank/index.ts";
 import {
   abschliessenSchema,
   aendereMenge,
@@ -36,12 +36,15 @@ import {
   listeBelege,
   mengeSchema,
   rechnungSchema,
+  rechnungSucheSchema,
   schliesseAb,
   setzeFort,
   storniere,
   stornierenSchema,
   streiche,
   streichenSchema,
+  sucheRechnung,
+  umsatzgrenze,
   zaehlstand,
   zeitraumSchema,
 } from "../modules/ladenkasse/index.ts";
@@ -62,6 +65,7 @@ export const getLadenkasse = createServerFn({ method: "GET" })
     const row = gewaehlt && (await alleKassen()).find((k) => k.kasse.id === gewaehlt.id);
     return {
       kassen: wahl.map(({ id, name, umgebung }) => ({ id, name, test: umgebung !== "echt" })),
+      grenze: row?.tse.umgebung === "echt" ? await umsatzgrenze() : null,
       stand: row ? await kassenStand(row.kasse, row.tse.umgebung) : null,
       artikel: row ? await kassenArtikel() : [],
     };
@@ -128,15 +132,10 @@ export const bewegeKassengeldFn = createServerFn({ method: "POST" })
   .validator(bewegungSchema)
   .handler(async ({ data, context }) => kurzbeleg((await bewege(bediener(context.user), data)).vorgangId));
 
-/** Die Rechnung, die ein Kunde bar bezahlen will, mit genau der Nummer, die er mitbringt. Eine Liste bekommt der Kassierer nicht */
 export const sucheRechnungFuerKasse = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.string().trim().min(1, "Trag die Nummer ein, die auf der Rechnung steht.").max(50))
-  .handler(async ({ data }) => {
-    const row = (await cashInvoiceCandidates()).find(({ number }) => number.toLowerCase() === data.toLowerCase());
-    if (!row) throw new UserError(`Zu „${data}“ gibt es keine offene Rechnung.`);
-    return { id: row.id, nummer: row.number, kunde: row.customer, offen: row.open };
-  });
+  .validator(rechnungSucheSchema)
+  .handler(({ data }) => sucheRechnung(data));
 
 export const kassiereRechnungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

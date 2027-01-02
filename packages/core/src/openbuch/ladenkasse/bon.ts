@@ -79,14 +79,15 @@ export function bonPositionenZusammen<P extends KassenbonPosition>(positionen: r
   return [...gruppen.values()];
 }
 
-function positionsZeilen(p: KassenbonPosition): Bonzeile[] {
+/** Zu jeder Ware gehört ihre Menge, auch die Eins (§ 6 Satz 1 Nr. 3 KassenSichV); eine Zahlung oder Bewegung hat keine */
+function positionsZeilen(p: KassenbonPosition, verkauf: boolean): Bonzeile[] {
   const zeichen = KASSEN_STEUERN[p.steuer].zeichen;
   const betrag = `${formatDecimal(p.betrag)}${zeichen ? ` ${zeichen}` : ""}`;
-  const einzeln: Bonzeile[] =
-    Math.abs(p.menge) === 1000
-      ? []
-      : [{ art: "text", text: `   ${formatQuantityWithUnit(p.menge, p.einheit)} × ${formatDecimal(p.einzelpreis)}`, stil: "klein" }];
-  return [{ art: "paar", links: p.text, rechts: betrag }, ...einzeln];
+  const menge: Bonzeile[] =
+    verkauf && p.steuer !== "nicht_steuerbar"
+      ? [{ art: "text", text: `   ${formatQuantityWithUnit(p.menge, p.einheit)} × ${formatDecimal(p.einzelpreis)}`, stil: "klein" }]
+      : [];
+  return [{ art: "paar", links: p.text, rechts: betrag }, ...menge];
 }
 
 const HINWEIS: Partial<Record<KassenSteuer, string>> = {
@@ -153,7 +154,7 @@ export function kassenbonZeilen(bon: Kassenbon): Bonzeile[] {
   const inhalt: Bonzeile[] = bon.abgebrochen
     ? [{ art: "text", text: "Vorgang abgebrochen, nichts verkauft" }]
     : [
-        ...bonPositionenZusammen(bon.positionen).flatMap(positionsZeilen),
+        ...bonPositionenZusammen(bon.positionen).flatMap((p) => positionsZeilen(p, bon.rechnung === null)),
         strich,
         { art: "paar", links: "Summe", rechts: formatEuro(bon.summe), stil: "summe" },
         ...zahlungsZeilen(bon),
@@ -166,7 +167,7 @@ export function kassenbonZeilen(bon: Kassenbon): Bonzeile[] {
     ...mitte(`${firma.plz} ${firma.ort}`),
     ...mitte(firma.ustId ? `USt-IdNr. ${firma.ustId}` : firma.steuernummer ? `Steuernummer ${firma.steuernummer}` : ""),
     strich,
-    { art: "paar", links: `${TITEL[bon.art]} ${bon.nummer}`, rechts: kassenZeit(bon.ende) },
+    { art: "paar", links: `${bon.art === "rechnung" && bon.summe < 0 ? "Erstattung" : TITEL[bon.art]} ${bon.nummer}`, rechts: kassenZeit(bon.ende) },
     { art: "paar", links: kasse.name, rechts: `Abschluss ${bon.zNummer}`, stil: "klein" },
     ...bezug,
     strich,

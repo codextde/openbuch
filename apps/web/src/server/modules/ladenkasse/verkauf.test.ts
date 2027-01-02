@@ -87,14 +87,14 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
 
   describe("Ausfall der TSE", () => {
     it("lässt den Verkauf weitergehen, hält den Ausfall fest und signiert den nächsten wieder", async () => {
-      l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 423, code: "E_TSS_DISABLED" } : undefined));
+      l.fiskaly.stoere((a) => (nurTx(a.pfad) ? { art: "status", status: 423, code: "E_TSS_DEFECTIVE" } : undefined));
       const ohne = await erfasse(l, [{ artikelId: l.brot }]);
       await l.kasse.bezahle(lea.id, { vorgangId: ohne, zahlart: "bar", summe: 4_20 }, l.jetzt);
       const bon = await l.kasse.ladeKassenbon(ohne);
       expect(bon).toMatchObject({ tse: null, summe: 4_20 });
       expect(await stand()).toEqual({ bons: 1, ausfaelle: 1, offen: 1 });
       const [ausfall] = await l.sql`select grund from openbuch_ladenkasse_ausfaelle`;
-      expect(ausfall!.grund).toBe("Die TSE ist bei fiskaly abgeschaltet.");
+      expect(ausfall!.grund).toBe("Die TSE ist bei fiskaly als defekt gemeldet.");
       l.fiskaly.stoere(null);
       await verkaufe(l, [{ artikelId: l.brot }]);
       expect(await stand()).toEqual({ bons: 2, ausfaelle: 1, offen: 0 });

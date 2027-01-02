@@ -179,6 +179,9 @@ export async function kassenArtikel(): Promise<KassenArtikel[]> {
   return waren.some((w) => w.taste !== null) ? waren : waren.map((w, i) => ({ ...w, taste: i < OHNE_TASTEN ? i : null }));
 }
 
+/** Ob es auf die Angabe ankommt, warum ein Artikel 0 % hat: nur mit einer Kasse und nur, wenn die Firma Umsatzsteuer berechnet */
+export const brauchtNullsteuer = async (): Promise<boolean> => (await kassenWahl()).length > 0 && !(await kleinunternehmerAm(today()));
+
 /** Artikel mit 0 %, an denen noch steht, was das heißt: Nullsteuersatz oder Steuerbefreiung. Die Kasse verkauft sie nicht */
 export async function artikelOhneNullsteuer(): Promise<{ id: string; text: string }[]> {
   if (await kleinunternehmerAm(today())) return [];

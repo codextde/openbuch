@@ -58,6 +58,8 @@ describe("Inhalt des Kassenbelegs (§ 6 KassenSichV)", () => {
       "Roggenbrot | 8,40 B",
       "2 Stk × 4,20",
       "Papiertüte | 0,30 A",
+      // Auch die Menge 1 steht da (§ 6 Satz 1 Nr. 3 KassenSichV)
+      "1 Stk × 0,30",
       "Summe | 8,70 €",
       "Bar | 8,70",
       "Rückgeld | 1,30",

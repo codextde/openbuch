@@ -41,14 +41,17 @@ export const laufendeLadenkasse = async (q: Db | Tx = db): Promise<{ name: strin
 export const BAR_UEBER_LADENKASSE = (name: string) =>
   `Bargeld von Kunden kassierst du über die Ladenkasse „${name}“, damit die TSE es aufzeichnet. Eine Rechnung findest du dort unter „Rechnung kassieren“. Die Summe einer anderen Kasse trägst du als Tageseinnahme ein.`;
 
+export const ERSTATTUNG_UEBER_LADENKASSE = (name: string) =>
+  `Bargeld an Kunden zahlst du über die Ladenkasse „${name}“ zurück, damit die TSE es aufzeichnet. Die Stornorechnung oder Korrektur findest du dort unter „Rechnung kassieren“.`;
+
 /**
  * Ob Bargeld von Kunden mit diesem Datum ins Kassenbuch darf. Aus der Zeit vor der Ladenkasse nur mit einem Grund; er kommt
  * zurück und gehört mit `merkeNachtrag` an die Zeile. Ohne laufende Ladenkasse ist nichts zu tun: null
  */
-export async function pruefeLadenkasse(tx: Tx, datum: string, grund = ""): Promise<string | null> {
+export async function pruefeLadenkasse(tx: Tx, datum: string, grund = "", nurDort = BAR_UEBER_LADENKASSE): Promise<string | null> {
   const kassen = await echteKassen(tx);
   const betrieb = kassen.find(amTag(datum));
-  if (betrieb) throw new UserError(BAR_UEBER_LADENKASSE(betrieb.name));
+  if (betrieb) throw new UserError(nurDort(betrieb.name));
   const laeuft = kassen.find(({ bis }) => bis === null);
   if (!laeuft) return null;
   if (grund.trim().length >= 3) return grund.trim();

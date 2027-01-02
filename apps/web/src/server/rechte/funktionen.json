@@ -73,6 +73,7 @@
   "articles:getArticleDiscounts": "kontakte verkauf",
   "articles:saveArticle": "kontakte",
   "articles:getArticleNumber": "kontakte",
+  "articles:getBrauchtNullsteuer": "kontakte",
   "articles:archiveArticles": "kontakte",
   "articles:removeArticles": "kontakte",
   "assets:getAssets": "anlagen",

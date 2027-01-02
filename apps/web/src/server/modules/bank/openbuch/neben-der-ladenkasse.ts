@@ -64,15 +64,14 @@ export async function nebenDerLadenkasse(zeitraum: { von: string; bis: string } 
     .leftJoin(posten, eq(posten.id, postenBewegungen.postenId))
     .where(
       and(
-        gt(c.amount, 0),
         nichtStorniert,
         imZeitraum(c.date, c.createdAt),
         isNull(ladenkasseBuchungen.id),
         or(
           isNotNull(ladenkasseNachtraege.grund),
           // Ein früherer Tag einer anderen Kasse hat seinen Grund als Nachtrag
-          and(eq(c.kind, "einnahme"), isNotNull(tageseinnahmen.zNummer), amTag(c.date)),
-          and(eq(c.kind, "posten"), or(amTag(c.date), eingetragenImBetrieb(c.createdAt))),
+          and(gt(c.amount, 0), eq(c.kind, "einnahme"), isNotNull(tageseinnahmen.zNummer), amTag(c.date)),
+          and(gt(c.amount, 0), eq(c.kind, "posten"), or(amTag(c.date), eingetragenImBetrieb(c.createdAt))),
         ),
       ),
     )

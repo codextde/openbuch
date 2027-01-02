@@ -1,7 +1,7 @@
 import { type BareinnahmeAngabe, CASH_BOOKINGS, type CashBooking, type Cents, kaeuferAnzeige, type KassenSteuer } from "@haben/core";
 import { and, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
-import type { Tx } from "../../../db/index.ts";
+import { schema, type Tx } from "../../../db/index.ts";
 import { tageseinnahmen, tageseinnahmeZeilen } from "../../../db/openbuch/kasse.ts";
 import { openBooks } from "../../buchhaltung/index.ts";
 import { invoiceTotalsById, paymentProcedure } from "../../rechnungen/index.ts";
@@ -11,6 +11,7 @@ import { type bareinnahmeKostenSchema, bareinnahmeKostenstellen, bookCashIncome 
 import { createCashInvoiceEntry, lockCashInvoice } from "../cash-invoice.ts";
 import { lockCash } from "../cash-lock.ts";
 import { bucheKassenArt } from "../kasse-arten.ts";
+import { erstatteBar, pruefeErstattung } from "../kasse-erstattung.ts";
 import { tageseinnahmeGilt } from "../tageseinnahme-lesen.ts";
 import { pruefeRechnungFrei } from "./ladenkasse-pflicht.ts";
 
@@ -124,7 +125,27 @@ const ABGELEHNT = "Lass sie überweisen.";
 export async function rechnungAnDerKasse(tx: Tx, invoiceId: string, betrag: Cents, datum: string): Promise<RechnungAnDerKasse> {
   await lockCash(tx);
   const { invoice } = await lockCashInvoice(tx, { invoiceId, date: datum, amount: betrag, text: "", nachtrag: "", skonto: false });
-  await pruefeRechnungFrei(tx, invoiceId, invoice.number!);
+  return aufgeteilt(tx, invoice, betrag, datum, async () => {
+    const totals = (await invoiceTotalsById([invoiceId], tx)).get(invoiceId)!;
+    return (await zahlungMitAusbuchung(tx, invoiceId, totals, betrag)).shares;
+  });
+}
+
+/** Geld bar zurück auf eine Stornorechnung oder Korrektur: geprüft wie im Kassenbuch, aufgeteilt wie eine Zahlung, mit Minus */
+export async function erstattungAnDerKasse(tx: Tx, invoiceId: string, betrag: Cents, datum: string): Promise<RechnungAnDerKasse> {
+  const { target } = await pruefeErstattung(tx, { invoiceId, date: datum, amount: betrag, offen: undefined });
+  const [invoice] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, invoiceId));
+  return aufgeteilt(tx, invoice!, -betrag, datum, () => Promise.resolve(target.taxShares ?? []));
+}
+
+async function aufgeteilt(
+  tx: Tx,
+  invoice: typeof schema.invoices.$inferSelect,
+  betrag: Cents,
+  datum: string,
+  ladeAnteile: () => Promise<readonly { rate: number; base: Cents; tax: Cents }[]>,
+): Promise<RechnungAnDerKasse> {
+  await pruefeRechnungFrei(tx, invoice.id, invoice.number!);
   const angaben = { nummer: invoice.number!, kunde: kaeuferAnzeige(invoice.buyer) };
   const leistung = invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate;
   if (invoice.variant === "abschlag" || leistung > datum)
@@ -134,9 +155,7 @@ export async function rechnungAnDerKasse(tx: Tx, invoiceId: string, betrag: Cent
   const { versteuerung } = await paymentProcedure(invoice, tx);
   if (versteuerung === "soll") return { ...angaben, anteile: [{ steuer: "nicht_steuerbar", betrag }] };
   if (invoice.taxTreatment !== "regulaer") return { ...angaben, anteile: [{ steuer: invoice.taxTreatment as "kleinunternehmer" | "steuerfrei", betrag }] };
-  const totals = (await invoiceTotalsById([invoiceId], tx)).get(invoiceId)!;
-  const { shares } = await zahlungMitAusbuchung(tx, invoiceId, totals, betrag);
-  const anteile = shares.filter((s) => s.base + s.tax !== 0).map((s) => ({ steuer: SATZ[s.rate], betrag: s.base + s.tax }));
+  const anteile = (await ladeAnteile()).filter((s) => s.base + s.tax !== 0).map((s) => ({ steuer: SATZ[s.rate], betrag: s.base + s.tax }));
   if (anteile.some((a) => !a.steuer) || anteile.reduce((summe, a) => summe + a.betrag, 0) !== betrag)
     throw new CashError(`Rechnung ${invoice.number} hat einen Steuersatz, den die Ladenkasse nicht kennt. ${ABGELEHNT}`);
   return { ...angaben, anteile: anteile as RechnungAnDerKasse["anteile"] };
@@ -145,6 +164,10 @@ export async function rechnungAnDerKasse(tx: Tx, invoiceId: string, betrag: Cent
 /** Bucht die Zahlung einer Rechnung, die die Ladenkasse schon signiert hat */
 export const bucheRechnungszahlung = (tx: Tx, input: { invoiceId: string; betrag: Cents; datum: string; text: string }, today: string): Promise<CashEntry> =>
   createCashInvoiceEntry(tx, { invoiceId: input.invoiceId, date: input.datum, amount: input.betrag, text: input.text }, today);
+
+/** Bucht eine Erstattung, die die Ladenkasse schon signiert hat */
+export const bucheRechnungserstattung = (tx: Tx, input: { invoiceId: string; betrag: Cents; datum: string; text: string }, today: string): Promise<CashEntry> =>
+  erstatteBar(tx, { invoiceId: input.invoiceId, date: input.datum, amount: input.betrag, text: input.text }, today);
 
 /** Nimmt die Zahlung nach einem Storno an der Ladenkasse zurück */
 export async function storniereRechnungszahlung(tx: Tx, cashEntryId: string, datum: string, grund: string): Promise<CashEntry> {

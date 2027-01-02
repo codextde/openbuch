@@ -175,6 +175,13 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
           darauf hin. Sag dem Inhaber sofort Bescheid.
         </p>
       )}
+      {daten.grenze && verkauf.summe > 0 && verkauf.summe > daten.grenze.frei && (
+        <p className="banner banner-danger" role="alert">
+          Mit diesem Verkauf liegst du über {formatEuro(daten.grenze.grenze)} Umsatz in diesem Jahr. Schon er ist mit Umsatzsteuer (§ 19 Abs. 1 UStG), die Kasse
+          würde ihn steuerfrei verkaufen. Brich ihn ab. Der Inhaber nimmt zuerst unter Einstellungen den Haken „Kleinunternehmer“ heraus, mit dem heutigen Tag
+          bei „Regelbesteuerung ab“. Dann schließt du den Kassentag ab und verkaufst mit Umsatzsteuer weiter.
+        </p>
+      )}
       {meldung && (
         <p className="banner banner-danger" role="alert">
           {meldung}

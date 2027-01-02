@@ -98,6 +98,15 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     ]);
   });
 
+  it("fragt beim Artikel nur mit einer Kasse, warum er 0 % hat, und nie einen Kleinunternehmer", async () => {
+    expect(await l.kasse.brauchtNullsteuer()).toBe(true);
+    await l.sql`update company set kleinunternehmer = true`;
+    expect(await l.kasse.brauchtNullsteuer()).toBe(false);
+    await l.sql`update company set kleinunternehmer = false`;
+    await l.kasse.nimmAusserBetrieb(lea.id, { id: l.kasseId, grund: "Laden zu" }, l.jetzt);
+    expect(await l.kasse.brauchtNullsteuer()).toBe(false);
+  });
+
   it("zählt zum Umsatz nur Verkäufe ohne Stornos und behält die Abschlüsse", async () => {
     await l.kasse.bewege(lea, { id: crypto.randomUUID(), kasseId: l.kasseId, art: "einlage", betrag: 100_00, notiz: "" }, l.jetzt);
     await verkaufe(l, [{ artikelId: l.brot }]);
@@ -154,7 +163,7 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
   });
 
   it("meldet einen Ausfall, zählt seine Belege und nennt danach sein Ende", async () => {
-    l.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status: 423, code: "E_TSS_DISABLED" } : undefined));
+    l.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status: 423, code: "E_TSS_DEFECTIVE" } : undefined));
     const vorgangId = await erfasse(l, [{ artikelId: l.brot }]);
     await l.kasse.bezahle(lea.id, { vorgangId, zahlart: "bar", summe: 4_20 }, l.jetzt);
     expect((await l.kasse.kassenHinweise(l.jetzt)).filter((h) => h.art === "ausfall")).toMatchObject([{ dringend: true }]);

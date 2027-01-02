@@ -6,6 +6,7 @@
  */
 export {
   artikelOhneNullsteuer,
+  brauchtNullsteuer,
   type KassenArtikel,
   kassenArtikel,
   type KassenStand,
@@ -47,6 +48,8 @@ export {
 export { aendereTseZugang, tseZugangSchema } from "./zugang.ts";
 export { type Ausfall, listeAusfaelle } from "./ausfaelle.ts";
 export { LadenkasseError } from "./fehler.ts";
+export { type Kassenrechnung, rechnungSucheSchema, sucheRechnung } from "./rechnung-suchen.ts";
+export { umsatzgrenze } from "./umsatzgrenze.ts";
 export { runDueLadenkassen } from "./faellig.ts";
 export { type Kassenhinweis, kassenHinweise } from "./hinweise.ts";
 export { type Angabe, type Meldepflicht, meldepflichten, mitgeteiltSchema, merkeMitteilung, mitteilungsDaten } from "./mitteilung.ts";

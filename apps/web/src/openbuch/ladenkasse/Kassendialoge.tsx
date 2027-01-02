@@ -160,11 +160,18 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
 
 type OffeneRechnung = Awaited<ReturnType<typeof sucheRechnungFuerKasse>>;
 
-/** Ein Kunde bezahlt eine Rechnung bar. Verkauft wird dabei nichts, die Rechnung gilt danach als bezahlt. Gesucht wird mit der Nummer, die der Kunde mitbringt */
+function knopf(rechnung: OffeneRechnung | null, busy: boolean): string {
+  if (!rechnung) return busy ? "Wird gesucht …" : "Rechnung suchen";
+  if (rechnung.auszahlen) return busy ? "Wird erstattet …" : "Erstatten";
+  return busy ? "Wird kassiert …" : "Kassieren";
+}
+
+/** Ein Kunde bezahlt eine Rechnung bar oder bekommt zu einer Stornorechnung sein Geld zurück. Verkauft wird dabei nichts. Gesucht wird mit Nummer und Betrag der Rechnung, die der Kunde mitbringt */
 export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigProps & { heute: string }) {
   const suche = useServerFn(sucheRechnungFuerKasse);
   const kassiere = useServerFn(kassiereRechnungFn);
   const [nummer, setNummer] = useState("");
+  const [brutto, setBrutto] = useState("");
   const [rechnung, setRechnung] = useState<OffeneRechnung | null>(null);
   const [betrag, setBetrag] = useState("");
   const [id] = useState(() => crypto.randomUUID());
@@ -173,20 +180,23 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
   const cents = parseEuro(betrag);
   const pruefung = useSubmitCheck({
     nummer: nummer.trim() ? null : "Trag die Nummer ein, die auf der Rechnung steht.",
-    betrag: rechnung ? (betragFehler(betrag) ?? (cents! > rechnung.offen ? `Offen sind nur ${formatEuro(rechnung.offen)}.` : null)) : null,
+    brutto: betragFehler(brutto),
+    betrag: rechnung
+      ? (betragFehler(betrag) ?? (cents! > rechnung.offen ? `${rechnung.auszahlen ? "Zu erstatten" : "Offen"} sind nur ${formatEuro(rechnung.offen)}.` : null))
+      : null,
   });
   const absenden = async () => {
     setBusy(true);
     setFehler(null);
     try {
       if (!rechnung) {
-        const gefunden = await suche({ data: nummer });
+        const gefunden = await suche({ data: { nummer, betrag: parseEuro(brutto)! } });
         setRechnung(gefunden);
         setBetrag(formatDecimal(gefunden.offen));
         setBusy(false);
         return;
       }
-      onFertig(await kassiere({ data: { id, kasseId, invoiceId: rechnung.id, betrag: cents! } }));
+      onFertig(await kassiere({ data: { id, kasseId, invoiceId: rechnung.id, betrag: cents!, auszahlen: rechnung.auszahlen } }));
       onClose();
     } catch (error) {
       setFehler(errorMessage(error));
@@ -204,7 +214,7 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
         }}
       >
         <fieldset className="fieldset-plain stack" disabled={busy}>
-          <Field label="Rechnungsnummer" hint="Sie steht auf der Rechnung des Kunden." error={pruefung.error("nummer")}>
+          <Field label="Rechnungsnummer" error={pruefung.error("nummer")}>
             {(feld) => (
               <input
                 {...feld}
@@ -220,12 +230,28 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
               />
             )}
           </Field>
+          <Field label="Rechnungsbetrag (€)" hint="Beides steht auf der Rechnung des Kunden." error={pruefung.error("brutto")}>
+            {(feld) => (
+              <input
+                {...feld}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                required
+                value={brutto}
+                onChange={(event) => {
+                  setBrutto(event.target.value);
+                  setRechnung(null);
+                }}
+              />
+            )}
+          </Field>
           {rechnung && (
             <>
               <p role="status">
-                {rechnung.kunde}, offen sind {formatEuro(rechnung.offen)}.
+                {rechnung.kunde}, {rechnung.auszahlen ? "zu erstatten" : "offen"} sind {formatEuro(rechnung.offen)}.
               </p>
-              <Field label="Bar bezahlt (€)" error={pruefung.error("betrag")}>
+              <Field label={rechnung.auszahlen ? "Bar erstattet (€)" : "Bar bezahlt (€)"} error={pruefung.error("betrag")}>
                 {(feld) => (
                   <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
                 )}
@@ -244,7 +270,7 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
             Abbrechen
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {rechnung ? (busy ? "Wird kassiert …" : "Kassieren") : busy ? "Wird gesucht …" : "Rechnung suchen"}
+            {knopf(rechnung, busy)}
           </button>
         </div>
       </form>

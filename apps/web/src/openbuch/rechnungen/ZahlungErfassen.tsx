@@ -69,7 +69,10 @@ function wegeVon({ offen, gegenbelege, bauabzug }: Stand, kasse: boolean) {
 
 /** Bargeld von Kunden nimmt die laufende Ladenkasse an; „Privat erhalten“ fragt deshalb, ob es welches war */
 const ueberLadenkasse = (weg: Weg, womit: Womit | null, { offen, ladenkasse }: Stand, datum: string) =>
-  offen > 0 && ladenkasse !== null && (weg === "privat" ? womit === "bar" : weg === "kasse" && datum >= ladenkasse.seit);
+  ladenkasse !== null && (weg === "privat" ? offen > 0 && womit === "bar" : weg === "kasse" && datum >= ladenkasse.seit);
+
+const nurDort = ({ offen, ladenkasse }: Stand) =>
+  `Bargeld ${offen > 0 ? "von Kunden nimmt die Ladenkasse" : "an Kunden zahlt die Ladenkasse"} „${ladenkasse!.name}“ ${offen > 0 ? "an" : "zurück"}, dort unter „Rechnung kassieren“.`;
 
 function erklaerung(weg: Weg, { offen, rechtsform }: Stand): string {
   const gesellschaft = isKapitalgesellschaft(rechtsform);
@@ -158,7 +161,7 @@ function Formular({
         describedBy="zahlung-weg"
       />
       <p id="zahlung-weg" className="small muted" style={{ margin: 0 }}>
-        {anDerKasse ? `Bargeld von Kunden nimmt die Ladenkasse „${stand.ladenkasse!.name}“ an, dort unter „Rechnung kassieren“.` : erklaerung(weg, stand)}{" "}
+        {anDerKasse ? nurDort(stand) : erklaerung(weg, stand)}{" "}
         {weg === "kasse" && stand.offen > 0 && !anDerKasse && (
           <Link to="/kasse" search={{ rechnung: invoiceId }}>
             Mit Skonto oder Trinkgeld im Kassenbuch erfassen
@@ -202,7 +205,7 @@ function Formular({
         </Field>
       </div>
       {partner.feld}
-      {weg === "kasse" && stand.offen > 0 && <NachtragFeld ladenkasse={stand.ladenkasse} datum={datum} />}
+      {weg === "kasse" && <NachtragFeld ladenkasse={stand.ladenkasse} datum={datum} />}
       {fehler.server && (
         <p className="error" role="alert" style={{ margin: 0 }}>
           {fehler.server}
@@ -241,6 +244,6 @@ function useBuchen() {
     if (weg === "bauabzug") return bauabzug({ data: zahlung });
     if (weg === "privat") return privat({ data: { ...zahlung, partnerNumber, ...(womit ? { womit } : {}) } });
     const bar = { invoiceId: zahlung.invoiceId, date: zahlung.datum, amount: zahlung.betrag };
-    return offen > 0 ? einnehmen({ data: { ...bar, nachtrag } }) : erstatten({ data: { ...bar, offen: -offen } });
+    return offen > 0 ? einnehmen({ data: { ...bar, nachtrag } }) : erstatten({ data: { ...bar, offen: -offen, nachtrag } });
   };
 }
