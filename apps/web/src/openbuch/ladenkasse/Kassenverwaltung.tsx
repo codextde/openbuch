@@ -210,7 +210,9 @@ export function Tseliste({ tsen }: { tsen: readonly Tse[] }) {
       </div>
       {neu && (
         <FormDialog open title="Weitere TSE" onClose={() => setNeu(false)}>
-          <TseWahl onFertig={() => setNeu(false)} />
+          <div className="form-dialog-message" style={{ overflow: "auto", paddingTop: 0 }}>
+            <TseWahl onFertig={() => setNeu(false)} />
+          </div>
         </FormDialog>
       )}
     </section>
