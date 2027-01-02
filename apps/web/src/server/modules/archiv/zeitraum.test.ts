@@ -129,6 +129,7 @@ describe.skipIf(!testDatabaseUrl)("Exporte für einen Zeitraum (Postgres)", () =
     expect(Object.keys(quartal.dateien).sort()).toEqual([
       "LIESMICH.txt",
       "belege/belege.csv",
+      "belege/positionen.csv",
       "buchungen/journal.csv",
       "buchungen/salden.csv",
       "gdpdu-01-03-2019.dtd",

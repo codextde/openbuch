@@ -43,6 +43,9 @@ export const draftFields = {
     "Lieferdatum; fehlt beim Anlegen = Ende des Leistungszeitraums der Bestätigung (ohne Zeitraum heute), zur Rechnung das Ende ihres Leistungszeitraums (sonst Leistungsbeginn oder Rechnungsdatum), ohne beides das Datum des Lieferscheins",
   ),
   issueDate: deliveryNoteDraftSchema.shape.issueDate.describe("Datum des Lieferscheins; fehlt beim Anlegen = heute"),
+  intro: deliveryNoteDraftSchema.shape.intro.describe(
+    "Kopftext über den Positionen, etwa ein Bezug auf Abruf und Rahmenbestellung; fehlt beim Anlegen = der Standard-Textbaustein",
+  ),
   note: deliveryNoteDraftSchema.shape.note.describe("Fußtext des Lieferscheins; fehlt beim Anlegen = der Standard-Textbaustein"),
   letterheadProfileId: freeDeliveryNoteDraftSchema.shape.letterheadProfileId.describe(
     "Nur ohne Auftragsbestätigung, Rechnung und Angebot, sonst gilt deren Profil: Markenprofil aus /markenprofile, Vorgabe das des Kunden, sonst das Standardprofil; null = Standardprofil",
@@ -67,6 +70,7 @@ export const createSchema = z
     lines: draftFields.lines.optional(),
     deliveryDate: draftFields.deliveryDate.optional(),
     issueDate: draftFields.issueDate.optional(),
+    intro: draftFields.intro,
     note: draftFields.note.optional(),
     title: draftFields.title,
     letterheadProfileId: draftFields.letterheadProfileId,
@@ -87,6 +91,7 @@ export const patchSchema = z
     lines: draftFields.lines.optional().describe("Ersetzt alle Positionen; nicht genannte stehen nicht darauf"),
     deliveryDate: draftFields.deliveryDate.optional(),
     issueDate: draftFields.issueDate.optional(),
+    intro: draftFields.intro,
     note: draftFields.note.optional(),
     title: draftFields.title,
     letterheadProfileId: draftFields.letterheadProfileId,
@@ -125,6 +130,7 @@ export const deliveryNoteSchema = z
     recipient: deliveryAddressOut.describe("Nur im Entwurf ohne Auftragsbestätigung: der eingetippte Empfänger; sonst null"),
     issueDate: isoDate,
     deliveryDate: isoDate,
+    intro: z.string().describe("Kopftext über den Positionen; leer = keiner"),
     note: z.string(),
     deliveryAddress: deliveryAddressOut,
     externalSource: z.string().nullable(),

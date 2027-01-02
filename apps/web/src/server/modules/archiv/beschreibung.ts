@@ -37,6 +37,7 @@ const TYPEN: { pfad: RegExp; zahlen: string[]; daten: string[]; mengen?: string[
     zahlen: ["Netto 19 %", "Vorsteuer 19 %", "Netto 7 %", "Vorsteuer 7 %", "Netto 0 %", "Netto", "Vorsteuer", "Brutto"],
     daten: ["Datum", "Fällig"],
   },
+  { pfad: /^belege\/positionen\.csv$/, zahlen: ["Steuersatz %", "Netto", "Steuer", "Netto in Währung"], daten: ["Datum"] },
   { pfad: /^belege\/bewirtung\.csv$/, zahlen: ["Höhe", "Trinkgeld"], daten: ["Tag"] },
   { pfad: /^buchungen\/journal\.csv$/, zahlen: ["Soll", "Haben", "Bemessungsgrundlage"], daten: ["Datum"] },
   { pfad: /^buchungen\/salden\.csv$/, zahlen: ["Eröffnung", "Soll", "Haben", "Saldo"], daten: [] },
@@ -145,7 +146,7 @@ export function indexXml(info: IndexInfo & { tabellen: Tabelle[] }): string {
 const ORIGINALE = [
   /^lexoffice\/(originale|belege)\//,
   /^(sevdesk|fastbill|moco|papierkram|lexoffice)\/auftraege\//,
-  /^belege\/(?!(belege|bewirtung|verrechnungen)\.csv$)/,
+  /^belege\/(?!(belege|bewirtung|positionen|verrechnungen)\.csv$)/,
 ];
 
 const istEigeneCsv = (path: string) => path.endsWith(".csv") && !ORIGINALE.some((muster) => muster.test(path));

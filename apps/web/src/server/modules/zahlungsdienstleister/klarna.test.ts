@@ -83,6 +83,19 @@ describe.skipIf(!testDatabaseUrl)("Klarna (Postgres)", () => {
     expect(await umsaetze()).toEqual(vorher);
   });
 
+  it("nimmt kurz nach Mitternacht eine Auszahlung des neuen Tages an", async () => {
+    const vorher = await umsaetze();
+    const gestern = vor(1).slice(0, 10);
+    auszahlungen = [auszahlung("900004", `${gestern}T23:10:00Z`, 3_000, 90)];
+    const { id } = await verbindung();
+    expect((await psp.abrufen("test-user", id, new Date(`${gestern}T23:30:00Z`))).error).toBeNull();
+    expect((await umsaetze()).toSorted((a, b) => a - b)).toEqual([...vorher, 3_000, -90, -2_910].toSorted((a, b) => a - b));
+    // Noch einer in derselben Sekunde ist eine eigene Lieferung
+    auszahlungen = [auszahlung("900005", `${gestern}T23:20:00Z`, 1_000, 30)];
+    expect((await psp.abrufen("test-user", id, new Date(`${gestern}T23:30:00.500Z`))).error).toBeNull();
+    expect(await umsaetze()).toHaveLength(vorher.length + 6);
+  });
+
   it("steht mit bekannten Feldern in der Einrichtung", () => {
     expect((psp.adapterFuer("klarna") as PspAdapter).felder.map((f) => f.name)).toEqual(["schluessel", "benutzer"]);
   });

@@ -97,7 +97,29 @@ lieferscheine/           Nur wenn vorhanden: festgeschriebene Lieferscheine als
 belege/                  Eingangsrechnungen und Quittungen als Originaldatei,
                          Name: Datum_Lieferant_Kurz-ID; belege.csv mit Beträgen je
                          Steuersatz, Status, Storno (Datum und Grund), SHA-256 und
-                         ursprünglichem Dateinamen.
+                         ursprünglichem Dateinamen. „Privatanteil %“ ist leer, wenn
+                         neben betrieblichen Positionen ein Privatanteil als Betrag
+                         in positionen.csv steht, und 100, wenn der ganze Beleg
+                         privat ist.
+belege/positionen.csv    Je Position eines Belegs eine Zeile: Kategorie, eigenes
+                         Konto, Beschreibung, Steuersatz, Netto, Steuer, Währung,
+                         Netto in Währung und Kostenstellen; die Beleg-ID ist die ID
+                         in belege.csv. Ein Privatanteil hat die Kategorie
+                         „privatentnahme“ und nennt die Position, von der er
+                         abgeteilt ist. „Gehört zu Position“ bleibt leer bei einer
+                         eigenen privaten Position und wo ein älterer Beleg den
+                         Bezug nicht speichert.
+                         Belege von vor den Positionen haben eine Zeile je Steuersatz
+                         mit dem ganzen Betrag, ihr Privatanteil steht als
+                         Prozentsatz in belege.csv. „Abrechnung“ steht auf ja bei
+                         einer Abrechnung über einen Zeitraum: Dort sind die
+                         Positionen die Aufstellung der Kosten, gebucht ist nur die
+                         Differenz zu den Vorauszahlungen aus belege.csv. Ein
+                         Privatanteil gilt dort im selben Verhältnis für die
+                         Differenz. Fehlt die Aufstellung am Beleg, steht als
+                         Position nur die Differenz. „Netto in Währung“ ist leer,
+                         wenn ein älterer Beleg es nur für mehrere Positionen
+                         zusammen nennt.
 belege/bewirtung/        Nur wenn vorhanden: Bewirtungsbelege als PDF, Angaben und
                          Rechnung zusammen, beim Export erzeugt.
 belege/bewirtung.csv     Nur wenn vorhanden: jede Fassung der Angaben zur Bewirtung

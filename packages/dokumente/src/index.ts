@@ -22,8 +22,8 @@ export {
 export { bedingungAufAngebot, bedingungAufRechnung, bedingungBeispiel } from "./zahlungsbedingung.ts";
 export { companyFilename, invoiceFilename, namePart, type InvoiceFileFacts } from "./dateiname.ts";
 export { xmlBytes } from "./xml-bytes.ts";
-export { GlypheFehltError, embedsInPdf, mitMeldung } from "./satz.ts";
-export { glypheFehlt } from "./ersatzzeichen.ts";
+export { embedsInPdf, mitMeldung } from "./satz.ts";
+export { codepunkte, fehlendesZeichen, ZeichenFehler, zeichenFehler, zeichenName } from "./zeichen-fehler.ts";
 export { isPrintable, unprintableCharacter } from "./printable-text.ts";
 export { briefpapierUnterlegen, pruefeBriefpapierPdf, type BriefpapierPruefung, type BriefpapierSeiten } from "./briefpapier-pdf.ts";
 export {

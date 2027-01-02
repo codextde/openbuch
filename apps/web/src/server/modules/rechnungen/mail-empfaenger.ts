@@ -23,7 +23,7 @@ export interface Empfaenger {
 
 /**
  * Empfänger beim Kunden nach Versandart (#912): die erste Stufe der Kontaktwege, zu der Adressen da sind; die
- * allgemeineren bekommen dann nichts. Beim Angebot geht die Mail zuerst an den Ansprechpartner am Beleg. Ohne Kontakt
+ * allgemeineren bekommen dann nichts. Bei Angebot und Auftragsbestätigung geht die Mail zuerst an den Ansprechpartner am Beleg. Ohne Kontakt
  * oder ohne passende Adresse gilt die Adresse auf dem Beleg. Die eines eigenen Empfängers ersetzt alle anderen.
  */
 export async function empfaengerMitQuelle(invoice: { buyer: unknown; contactId: string | null }, versand: Versandart = "rechnung"): Promise<Empfaenger> {
@@ -44,7 +44,7 @@ export function empfaengerAus(
   const fromInvoice = (buyer as { email?: string } | null)?.email?.trim() ?? "";
   if (fromInvoice && (buyer as { eigenerEmpfaenger?: true }).eigenerEmpfaenger) return { to: fromInvoice, quelle: "vom Beleg", ...ohneKontakt };
   if (versand === "angebot" && ansprechpartnerEmailOf(buyer))
-    return { to: ansprechpartnerEmailOf(buyer), quelle: "vom Ansprechpartner am Angebot", ...ohneKontakt };
+    return { to: ansprechpartnerEmailOf(buyer), quelle: "vom Ansprechpartner am Beleg", ...ohneKontakt };
   if (!contact) return { to: fromInvoice, quelle: fromInvoice ? "vom Beleg" : "", ...ohneKontakt };
   const liste = kontaktwege(contact);
   const stufe = empfaengerStufe(liste, versand);

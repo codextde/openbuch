@@ -30,6 +30,7 @@ export function pspLieferung({
   dateFrom,
   dateTo,
   fetchedAt,
+  fetchId = `${provider}-${dateFrom}-${fetchedAt}`,
   bewegungen,
   unklar,
 }: {
@@ -39,6 +40,8 @@ export function pspLieferung({
   dateFrom: string;
   dateTo: string;
   fetchedAt: string;
+  /** Kennung der Lieferung; zwei Abrufe in derselben Sekunde brauchen verschiedene */
+  fetchId?: string;
   bewegungen: readonly PspBewegung[];
   unklar: ImportBatch["unsupported"];
 }) {
@@ -74,7 +77,6 @@ export function pspLieferung({
     if (b.betrag !== 0) dazu(b, "main", b.betrag, b.kind === "fee" ? `Gebühr · ${b.text}` : b.text, b.name || name);
     if (b.gebuehr !== 0) dazu(b, "fee", b.gebuehr, `Gebühr · ${b.text}`, name);
   }
-  const fetchId = `${provider}-${dateFrom}-${fetchedAt}`;
   const batch: ImportBatch = {
     contractVersion: IMPORT_CONTRACT_VERSION,
     provider,

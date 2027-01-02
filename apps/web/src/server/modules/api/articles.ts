@@ -17,10 +17,11 @@ import {
 } from "../stammdaten/index.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import type { ApiRoute } from "./routes.ts";
+import { UNIT_PRICE_EXACT } from "./openbuch/belegangaben.ts";
 import { createUnits, mitNeuenEinheiten } from "./openbuch/einheiten.ts";
 import { naechsteSeite, stammdatenFilter } from "./openbuch/listen.ts";
 import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
-import { page, pageQuery, requestSchemas, responseSchemas, timestamp, UNIT_PRICE_EXACT } from "./schemas.ts";
+import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 // Ohne Pflicht-Zeilenumbrüche nach UAX #14 (BK, CR, LF, NL), an denen Typst im PDF umbricht
 const articleDescription = articleInputSchema.shape.description.regex(/^[^\n\v\f\r\u0085\u2028\u2029]+$/, "Die Bezeichnung muss in einer Zeile stehen.");

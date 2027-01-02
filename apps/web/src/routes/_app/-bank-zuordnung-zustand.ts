@@ -18,7 +18,7 @@ import { useAusfuehren } from "./-bank-zuordnung-ausfuehren.ts";
 import { zuordnung } from "./-bank-zuordnung-buchung.ts";
 import { usePostenWahl } from "./-bank-posten-zustand.ts";
 import { reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
-import { darlehenVorgabe, gelernteKostenwahl, sichtbareKostenwahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
+import { darlehenVorgabe, gelernteKostenwahl, kostenGruppe, sichtbareKostenwahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 /*
  * Zustand und Abläufe der Zuordnung eines Bankumsatzes (AllocationPanel in -bank-zuordnung.tsx): was gewählt ist, was
@@ -80,7 +80,9 @@ function useWahl(
       : kategorieWahlFuer(kategorieOptionen, tx.amount);
   });
   const [amount, setAmount] = useState(formatDecimal(Math.abs(best?.amount ?? tx.open)));
-  const [kostenwahl, setKostenwahl] = useState<BankKostenwahl>(() => gelernteKostenwahl(direct?.kost1Ids, kostenstellen));
+  const [kostenwahl, setKostenwahl] = useState<BankKostenwahl>(() => gelernteKostenwahl(direct?.kosten, kostenstellen));
+  // Eigene Wahl ohne Vorgabe (#4523): KOST1 und KOST2 an Privatem sind freiwillig
+  const [privatKosten, setPrivatKosten] = useState<BankKostenwahl>({});
   /** Notiz zur Direktbuchung (#2438) */
   const [note, setNote] = useState("");
   /** Eigenes Zins- oder Privatkonto (#3593); ein gelernter Vorschlag bringt es mit */
@@ -91,10 +93,11 @@ function useWahl(
   const [gesucht, setGesucht] = useState<Detail["candidates"][number]>();
   const selectedCandidate =
     candidates.find((c) => `${c.type}:${c.id}` === candidate) ?? (`${gesucht?.type}:${gesucht?.id}` === candidate ? gesucht : undefined);
-  const kosten =
-    directKind === "darlehen"
-      ? { wert: darlehenKosten, vorgabe: darlehenVorgabe(kostenstellen, darlehenOptionen.loans, darlehen.loanId), onChange: setDarlehenKosten }
-      : { wert: kostenwahl, vorgabe: kostenVorgabe, onChange: setKostenwahl };
+  const kosten = {
+    darlehen: { wert: darlehenKosten, vorgabe: darlehenVorgabe(kostenstellen, darlehenOptionen.loans, darlehen.loanId), onChange: setDarlehenKosten },
+    privat: { wert: privatKosten, vorgabe: {}, onChange: setPrivatKosten },
+    konto: { wert: kostenwahl, vorgabe: kostenVorgabe, onChange: setKostenwahl },
+  }[kostenGruppe(directKind)];
   return {
     best,
     mode,
@@ -116,6 +119,8 @@ function useWahl(
     setOverpaymentId,
     kategorie,
     setKategorie,
+    /** Vorschlag einer eigenen Buchungsregel, der die Kategorie vorbelegt hat (#4497) */
+    regelId: direct?.regel?.id,
     amount,
     setAmount,
     note,

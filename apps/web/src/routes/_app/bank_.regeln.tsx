@@ -48,7 +48,11 @@ function RegelnPage() {
       </div>
       <p className="muted" style={{ margin: 0, maxWidth: 760 }}>
         Für Umsätze, zu denen keine Rechnung kommt, etwa Kontoführung oder Beiträge. OpenBuch schlägt die Buchung vor. Eine passende Rechnung oder ein passender
-        Beleg geht immer vor.
+        Beleg geht immer vor. Danach kommen die{" "}
+        <Link to="/einstellungen" search={{ bereich: "buchungsregeln" }}>
+          Buchungsregeln in den Einstellungen
+        </Link>{" "}
+        mit eigener Reihenfolge, die nur vorschlagen.
       </p>
       <div className="stack" style={{ gap: 16 }}>
         <RegelListe data={data} onBearbeiten={setEntwurf} />

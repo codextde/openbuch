@@ -209,6 +209,7 @@ describe.skipIf(!testDatabaseUrl)("Standard-Textbaustein je Belegart (Postgres, 
     const mitText = await angenommen("Einleitung des Angebots");
     const ohneText = await angenommen("");
     await baustein("kopf", "Vielen Dank für Ihren Auftrag {nummer}.", "auftragsbestaetigung");
+    await baustein("kopf", "Wie besprochen liefern wir:", "lieferschein");
     await baustein("fuss", "Ware vollständig erhalten:", "lieferschein");
     const eigene = pdfText((await docs.confirmationPdf(mitText.id)).pdf);
     const standard = pdfText((await docs.confirmationPdf(ohneText.id)).pdf);
@@ -218,6 +219,7 @@ describe.skipIf(!testDatabaseUrl)("Standard-Textbaustein je Belegart (Postgres, 
     expect(eigene).toContain("Einleitung des Angebots");
     expect(eigene).not.toContain(`Vielen Dank für Ihren Auftrag ${mitText.number}.`);
     expect(standard).toContain(`Vielen Dank für Ihren Auftrag ${ohneText.number}.`);
+    expect(lieferschein).toContain("Wie besprochen liefern wir:");
     expect(lieferschein).toContain("Ware vollständig erhalten:");
   }, 60_000);
 

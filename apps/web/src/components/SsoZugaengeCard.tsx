@@ -3,7 +3,7 @@ import type { Rolle } from "../lib/rollen.ts";
 import { zugangLabel } from "../openbuch/rechte/auswahl.ts";
 import type { Rechte } from "../openbuch/rechte/bereiche.ts";
 import { STEUERBERATUNG_DOCS } from "./ZugaengeCard.tsx";
-import { Status, Trait } from "./Status.tsx";
+import { Status, Badge } from "./Status.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
 
 interface SsoAccount {
@@ -41,7 +41,7 @@ export function SsoZugaengeCard({
             <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
               {account.name}{" "}
               {account.role ? (
-                <Trait>{zugangLabel(account.role, rechte.konten[account.id])}</Trait>
+                <Badge>{zugangLabel(account.role, rechte.konten[account.id])}</Badge>
               ) : (
                 <Status tone="warn" emphasis="notice" inline>
                   Kein Zugang

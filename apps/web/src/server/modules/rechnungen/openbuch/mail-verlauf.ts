@@ -59,9 +59,9 @@ export async function mailsForQuote(quoteId: string) {
     .orderBy(desc(schema.mailLog.createdAt));
 }
 
-/** Versand einer Auftragsbestätigung, eines Lieferscheins oder eines Entwurfs, neueste zuerst; der Entwurf behält ihn nach dem Festschreiben */
-export async function mailsForBeleg(beleg: "auftragsbestaetigung" | "lieferschein" | "entwurf", id: string) {
-  const spalte = { auftragsbestaetigung: mailContents.orderConfirmationId, lieferschein: mailContents.deliveryNoteId, entwurf: mailContents.draftId }[beleg];
+/** Versand eines Lieferscheins oder eines Entwurfs, neueste zuerst; der Entwurf behält ihn nach dem Festschreiben */
+export async function mailsForBeleg(beleg: "lieferschein" | "entwurf", id: string) {
+  const spalte = { lieferschein: mailContents.deliveryNoteId, entwurf: mailContents.draftId }[beleg];
   const { kind, recipient, subject, ok, error, sentFolder, sentFolderError, attachments, createdAt } = schema.mailLog;
   return db
     .select({ id: schema.mailLog.id, kind, recipient, subject, ok, error, sentFolder, sentFolderError, attachments, createdAt, inhalt: INHALT })

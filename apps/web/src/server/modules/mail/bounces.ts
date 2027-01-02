@@ -67,7 +67,9 @@ async function record(tx: Tx, { messageId, failed }: DeliveryReport, reportedAt:
   const mails = await tx
     .select({ id: mailLog.id, recipient: mailLog.recipient, cc: mailLog.cc, bcc: mailLog.bcc })
     .from(mailLog)
-    .where(and(eq(mailLog.messageId, messageId), inArray(mailLog.kind, ["rechnung", "mahnung", "ratenzahlung", "angebot", "nachfassen"])));
+    .where(
+      and(eq(mailLog.messageId, messageId), inArray(mailLog.kind, ["rechnung", "mahnung", "ratenzahlung", "angebot", "nachfassen", "auftragsbestaetigung"])),
+    );
   const bounces = mails.flatMap((mail) => failedRecipients(mail, failed).map((recipient) => ({ mailLogId: mail.id, recipient, reportedAt })));
   if (bounces.length === 0) return 0;
   const added = await tx.insert(mailBounces).values(bounces).onConflictDoNothing().returning({ id: mailBounces.id });
