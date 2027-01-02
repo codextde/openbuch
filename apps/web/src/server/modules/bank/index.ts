@@ -395,3 +395,4 @@ export {
   summeSetzen,
 } from "./bankwechsel.ts";
 export { fintsZielGeaendert } from "./openbuch/fints-ziel.ts";
+export { berlinTimestamp } from "./vertrag-abruf.ts";
