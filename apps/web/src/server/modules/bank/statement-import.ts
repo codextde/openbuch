@@ -18,7 +18,7 @@ import { glaeubigerKennung } from "@haben/core";
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
-import { umsatzGlaeubiger } from "../../db/openbuch/bankabgleich.ts";
+import { auszugVorBericht, umsatzGlaeubiger } from "../../db/openbuch/bankabgleich.ts";
 import { exchangeRateLookup } from "../stammdaten/index.ts";
 import { importAccount, kartenIbanUebernehmen } from "./import-konto.ts";
 import { zuordnenNachImport } from "./auto-zuordnung.ts";
@@ -216,7 +216,7 @@ async function statementContinuity(tx: Tx, accountId: string, statement: ParsedS
         nextStart ? lte(sql`coalesce(${schema.bankImports.periodFrom}, ${schema.bankImports.periodTo})`, nextStart) : sql`true`,
       ),
     )
-    .orderBy(desc(schema.bankImports.periodTo), desc(schema.bankImports.createdAt))
+    .orderBy(desc(schema.bankImports.periodTo), auszugVorBericht, desc(schema.bankImports.createdAt))
     .limit(1);
   return checkBalanceContinuity(previous ? { closingBalance: previous.closingBalance ?? undefined, periodTo: previous.periodTo ?? undefined } : null, {
     openingBalance: statement.openingBalance,

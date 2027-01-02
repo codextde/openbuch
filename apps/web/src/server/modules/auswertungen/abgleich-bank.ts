@@ -2,7 +2,7 @@ import { geldkonto, type Cents, type Kontenrahmen } from "@haben/core";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { abgleichBeginn, importGilt } from "../../db/openbuch/bankabgleich.ts";
+import { abgleichBeginn, auszugVorBericht, importGilt } from "../../db/openbuch/bankabgleich.ts";
 
 /*
  * Bank gegen Kontoauszug (#1116): je Bankkonto der Endsaldo des letzten Kontoauszugs gegen das Journal. Ein Bankkonto
@@ -47,7 +47,7 @@ export async function bankZeilen(q: Db | Tx = db): Promise<BankZeile[]> {
       .select({ id: bi.id, periodTo: bi.periodTo, closingBalance: bi.closingBalance })
       .from(bi)
       .where(and(eq(bi.bankAccountId, account.id), isNotNull(bi.periodTo), isNotNull(bi.closingBalance), importGilt))
-      .orderBy(desc(bi.periodTo), desc(bi.createdAt))
+      .orderBy(desc(bi.periodTo), auszugVorBericht, desc(bi.createdAt))
       .limit(1);
     if (erster?.openingBalance == null || !erster.periodFrom || letzter?.closingBalance == null || !letzter.periodTo) continue;
     // Nur Umsätze, die beim letzten Auszug schon da waren: Ein späterer Import (etwa eine einzelne Zahlung als CSV) mit

@@ -3,6 +3,7 @@ import { addDays } from "@haben/core";
 import { PspApiError, qontoAbruf, qontoClient, type QontoClient, type QontoKonto } from "@haben/import";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { dateiVomAnbieter } from "../../../ausgehend.ts";
 import { decrypt, encrypt } from "../../../crypto.ts";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Tx } from "../../../db/index.ts";
@@ -30,7 +31,10 @@ export type QontoVerbindung = typeof qonto.$inferSelect;
 
 /** Für Tests austauschbar */
 export const qontoClients = {
-  neu: (login: string, zugang: string): QontoClient => qontoClient({ login, zugang, baseUrl: env().QONTO_API_URL }),
+  neu: (login: string, zugang: string): QontoClient => {
+    const baseUrl = env().QONTO_API_URL;
+    return qontoClient({ login, zugang, baseUrl, ...(baseUrl ? {} : { dateiFetch: dateiVomAnbieter }) });
+  },
 };
 
 const zugangSchema = z.object({ login: z.string(), schluessel: z.string() });

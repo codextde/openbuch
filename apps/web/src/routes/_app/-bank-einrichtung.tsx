@@ -24,6 +24,7 @@ import { quelleZuAnbieter } from "../../lib/import-quelle.ts";
 import { abrufText, kontoText, SCHRITT_TITEL } from "../../lib/psp-einrichtung.ts";
 import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { KartenBereich } from "../../openbuch/karten/KartenBereich.tsx";
 import { checkPspAccessFn, savePspConnectionFn, syncPspNow } from "../../server/functions/zahlungsdienstleister.ts";
 
 /*
@@ -315,7 +316,12 @@ export function AbrufSchritt({
 
   const laeuft = ergebnis === null && fehler === null;
   const fehlgeschlagen = fehler ?? ergebnis?.error ?? null;
-  const zusatz = laeuft ? null : fehlgeschlagen ? (
+  const anbieter = daten.anbieter.find((a) => a.provider === verbindung?.provider)?.name ?? "";
+  const zusatz = laeuft ? null : verbindung?.karte?.wartend.length ? (
+    <Status tone="warn" inline>
+      Wartet auf dich
+    </Status>
+  ) : fehlgeschlagen ? (
     <Status tone="danger" emphasis="urgent" inline>
       Fehlgeschlagen
     </Status>
@@ -345,6 +351,17 @@ export function AbrufSchritt({
         )}
       </div>
       <NoticeBanner notice={geklaert} />
+      {!laeuft && verbindung?.karte && (
+        <KartenBereich
+          imSchritt
+          verbindung={verbindung}
+          anbieter={anbieter}
+          onAbgerufen={async (r) => {
+            await router.invalidate({ sync: true });
+            setErgebnis(r);
+          }}
+        />
+      )}
       {!laeuft && (
         <div className="actions">
           {verbindung && verbindung.konflikte.length > 0 && (

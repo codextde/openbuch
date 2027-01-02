@@ -272,6 +272,8 @@
   "kanzleiversand:getKanzleiversand": "inhaber",
   "kanzleiversand:saveKanzleiversandFn": "inhaber",
   "kanzleiversand:sendeAnKanzleiFn": "inhaber",
+  "karten:entscheideKartenBuchungenFn": "bank",
+  "karten:trageKartenBetragEinFn": "bank",
   "datev-verbindung:getDatevVerbindung": "inhaber",
   "datev-verbindung:connectDatev": "inhaber",
   "datev-verbindung:disconnectDatev": "inhaber",

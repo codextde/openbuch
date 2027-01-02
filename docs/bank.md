@@ -57,7 +57,7 @@ Unter **Bank** holst du Kontoumsätze und ordnest jeden einer Rechnung, einem Be
 
 - :material-account-cash-outline: **[Zahlungsdienstleister](bank-zahlungsdienstleister.md)**
 
-    PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, Mollie, SumUp, GoCardless, Google Play und App Store.
+    PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, Mollie, SumUp, GoCardless, Pleo, Pliant, Google Play und App Store.
 
 - :material-file-certificate-outline: **[Steuerzahlungen](bank-steuern-darlehen.md)**
 

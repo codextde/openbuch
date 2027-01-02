@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { qontoAbruf, qontoBetrag, qontoClient, QontoDateiZuGross, type QontoUmsatz } from "./qonto.ts";
+import { BelegdateiZuGross } from "./belegdatei.ts";
+import { qontoAbruf, qontoBetrag, qontoClient, type QontoUmsatz } from "./qonto.ts";
 
 /* Antworten nach der Beschreibung der Schnittstelle, Kennungen und Namen erfunden */
 
@@ -53,7 +54,7 @@ describe("Qonto-Client", () => {
     const { aufrufe, client } = api(() => ({ body: new Uint8Array([1, 2, 3]) }));
     expect(await client.datei("https://dateien.example/1", 10)).toEqual(new Uint8Array([1, 2, 3]));
     expect(aufrufe[0]!.init.headers).toBeUndefined();
-    await expect(client.datei("https://dateien.example/1", 2)).rejects.toBeInstanceOf(QontoDateiZuGross);
+    await expect(client.datei("https://dateien.example/1", 2)).rejects.toBeInstanceOf(BelegdateiZuGross);
     await expect(client.datei("http://dateien.example/1", 10)).rejects.toThrow("sichere Adresse");
   });
 });

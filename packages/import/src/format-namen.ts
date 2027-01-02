@@ -20,6 +20,7 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   "deutsche-bank-group-csv": "Deutsche Bank",
   "csv-zuordnung": "CSV mit eigener Zuordnung",
   camt053: "CAMT.053",
+  camt052: "CAMT.052",
   enablebanking: "Bankabruf",
   fints: "FinTS-Abruf",
   vivid: "Vivid-Abruf",
@@ -41,6 +42,8 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   "gocardless-api": "GoCardless (Abruf)",
   "klarna-csv": "Klarna",
   "klarna-api": "Klarna (Abruf)",
+  "pleo-api": "Pleo (Abruf)",
+  "pliant-api": "Pliant (Abruf)",
   "amazon-settlement": "Amazon",
   "etsy-csv": "Etsy",
   // Bewusst ein anderer Name als beim CSV-Import: Wer von der CSV auf den Abruf wechselt, wechselt die Quelle

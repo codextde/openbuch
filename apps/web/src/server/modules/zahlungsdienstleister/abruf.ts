@@ -66,6 +66,11 @@ export function abrufen(actor: string, id: string, now = new Date(), ausloeser: 
   return lauf;
 }
 
+/** Wartet einen laufenden Abruf ab: Danach zählt für den nächsten, was sich inzwischen geändert hat */
+export async function laufendenAbwarten(id: string): Promise<void> {
+  await laufend.get(id)?.catch(() => undefined);
+}
+
 /**
  * Den Fehler von vor dem Abruf löschen, der noch steht, weil sich „Abruf ab“ währenddessen änderte. Ohne Fehler gälte last_sync_at
  * als erfolgreicher Abruf ab dem neuen Tag, deshalb leer: Der Zeitplan ruft dann gleich ab (wie in speichereVerbindung).
@@ -180,8 +185,14 @@ async function uebernehmen(actor: string, verbindung: Verbindung, lieferung: Lie
   result.accountName = konto.name;
   result.messages.push(...lieferung.meldungen);
   const stand = await standVorAbruf(row);
+  const { vorSpeichern } = lieferung;
+  if (lieferung.leer && vorSpeichern) result.messages.push(...(await withActor(actor, (tx) => vorSpeichern(tx, actor, konto.id))));
   const abgerufen = lieferung.leer ? leerAbgerufen(stand, fenster) : await speichern(actor, verbindung, konto.id, mitStand(lieferung, stand.bis), now, result);
-  await lieferung.gespeichert?.();
+  result.messages.push(...((await lieferung.gespeichert?.(actor, konto.id)) ?? []));
+  if (lieferung.leer && lieferung.wartet) {
+    result.complete = false;
+    return undefined;
+  }
   return {
     ...nachAbruf(stand, abgerufen, fenster, now),
     ...(lieferung.unfertig ? { lastSyncAt: row.lastSyncAt } : {}),
@@ -193,13 +204,16 @@ const mitStand = (lieferung: Lieferung, coveredTo: string): Lieferung => ({ ...l
 
 /** Die Lieferung ins Konto übernehmen, gibt ihren Abrufstand zurück */
 async function speichern(actor: string, { row }: Verbindung, kontoId: string, lieferung: Lieferung, now: Date, result: AbrufErgebnis): Promise<Abgerufen> {
-  const imported = await lieferungSpeichern(actor, row, kontoId, lieferung, { now, art: "abruf" }, storeBatch);
+  const { meldungen, ...imported } = await lieferungSpeichern(actor, row, kontoId, lieferung, { now, art: "abruf" }, async (tx, input, konto) => ({
+    meldungen: (await lieferung.vorSpeichern?.(tx, actor, konto)) ?? [],
+    ...(await storeBatch(tx, input, konto)),
+  }));
   result.added = imported.added;
   result.accountId = imported.accountId;
   result.periodFrom = imported.periodFrom;
   result.periodTo = imported.periodTo;
   result.complete = imported.complete;
-  result.messages.push(...imported.warnings);
+  result.messages.push(...meldungen, ...imported.warnings);
   if (imported.quelle) result.messages.push(imported.quelle);
   if (imported.gap) result.messages.push(imported.gap);
   return { bis: imported.checkpoint, vollstaendig: imported.complete };

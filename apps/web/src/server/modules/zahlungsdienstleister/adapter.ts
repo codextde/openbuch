@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Tx } from "../../db/index.ts";
 import type { StoreBatchInput } from "../bank/index.ts";
 
 /*
@@ -62,8 +63,15 @@ export interface Lieferung {
   offenSeit?: string | null;
   /** Nur ein Teil des Fensters: Der Abruf gilt noch nicht als gelungen, und der Zeitplan macht in der nächsten Stunde weiter */
   unfertig?: boolean;
-  /** Läuft, sobald die Umsätze im Konto stehen: Der Adapter merkt sich, was er nicht noch einmal lesen muss */
-  gespeichert?: () => Promise<void>;
+  /** In der Transaktion, die speichert, vor den Umsätzen; ohne Umsätze in einer eigenen. Gibt Meldungen für das Ergebnis zurück */
+  vorSpeichern?: (tx: Tx, actor: string, bankAccountId: string) => Promise<string[]>;
+  /** Ohne Umsätze, weil alles auf einen Menschen wartet: Der nächste Abruf beginnt wieder am selben Tag */
+  wartet?: boolean;
+  /**
+   * Läuft, sobald die Umsätze im Konto stehen: Der Adapter merkt sich, was er nicht noch einmal lesen muss, oder holt Belege dazu.
+   * Gibt Meldungen für das Ergebnis zurück
+   */
+  gespeichert?: (actor: string, bankAccountId: string) => Promise<string[]>;
 }
 
 export interface Fenster {

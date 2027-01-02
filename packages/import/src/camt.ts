@@ -34,7 +34,7 @@ function child(node: unknown, ...path: string[]): unknown {
 }
 
 /** Text am Ende des Pfads; ein leeres Element gilt wie ein fehlendes */
-function text(node: unknown, ...path: string[]): string | undefined {
+export function text(node: unknown, ...path: string[]): string | undefined {
   const value = child(node, ...path);
   if (typeof value === "string") return value.trim() || undefined;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
@@ -233,15 +233,31 @@ function umsaetzeAus(entry: unknown, where: string, currency: string): { txs: Tx
   return { txs: [purposes.length > 0 ? { ...tx, purpose: purposes.join(" ") } : tx], warnings: [] };
 }
 
-/** ISO 20022 camt.053 (Versionen .001.02 bis .001.08). Nur ein Konto pro Datei. */
-export function parseCamt053(xml: string): ParsedStatement {
-  const doc = parseXml(xml);
-  const root = child(doc, "Document", "BkToCstmrStmt") ?? child(doc, "BkToCstmrStmt");
-  const statements = all(root, "Stmt");
-  if (statements.length === 0) throw new StatementParseError("Die CAMT-Datei enthält keinen Kontoauszug (Stmt).");
+export interface CamtSaldo {
+  code: string | undefined;
+  betrag: Cents;
+}
 
-  const result: ParsedStatement = { format: "camt053", currency: "EUR", transactions: [], warnings: [] };
-  const txs: Tx[] = [];
+/** Ein Auszug der Datei mit seinen gebuchten Umsätzen */
+export interface CamtTeil {
+  knoten: unknown;
+  salden: CamtSaldo[];
+  umsaetze: Tx[];
+}
+
+/** Was der Bericht über den Tag (openbuch/camt052.ts) anders liest als der Auszug: setzt Salden und Hinweise, gibt die Umsätze der Datei zurück */
+export type CamtBericht = (teile: CamtTeil[], result: ParsedStatement) => Tx[];
+
+/** ISO 20022 camt.053 (Versionen .001.02 bis .001.08), mit `bericht` camt.052. Nur ein Konto pro Datei. */
+export function parseCamt053(xml: string, bericht?: CamtBericht): ParsedStatement {
+  const doc = parseXml(xml);
+  const [nachricht, element] = bericht ? ["BkToCstmrAcctRpt", "Rpt"] : ["BkToCstmrStmt", "Stmt"];
+  const root = child(doc, "Document", nachricht!) ?? child(doc, nachricht!);
+  const statements = all(root, element!);
+  if (statements.length === 0) throw new StatementParseError(`Die CAMT-Datei enthält keinen Kontoauszug (${element}).`);
+
+  const result: ParsedStatement = { format: bericht ? "camt052" : "camt053", currency: "EUR", transactions: [], warnings: [] };
+  const teile: CamtTeil[] = [];
   let pending = 0;
   let currency: string | undefined;
   const fromDates: string[] = [];
@@ -262,10 +278,13 @@ export function parseCamt053(xml: string): ParsedStatement {
     if (from) fromDates.push(from);
     if (to) toDates.push(to);
 
+    const teil: CamtTeil = { knoten: stmt, salden: [], umsaetze: [] };
+    teile.push(teil);
     for (const bal of all(stmt, "Bal")) {
       const code = text(bal, "Tp", "CdOrPrtry", "Cd");
       const amount = signedAmount(child(bal, "Amt"), text(bal, "CdtDbtInd"), `Saldo ${code ?? ""}`);
       currency ??= attr(bal, "Ccy", "Amt");
+      teil.salden.push({ code, betrag: amount });
       // Bei mehreren Auszügen zählt der erste Anfangs- und der letzte Endsaldo
       if ((code === "OPBD" || code === "PRCD") && result.openingBalance === undefined) {
         result.openingBalance = amount;
@@ -286,11 +305,12 @@ export function parseCamt053(xml: string): ParsedStatement {
       }
       const umsaetze = umsaetzeAus(entry, where, currency ?? "EUR");
       // Nicht als Argumente (...): Ein Umsatz kann Hunderttausende Posten haben
-      for (const tx of umsaetze.txs) txs.push(tx);
+      for (const tx of umsaetze.txs) teil.umsaetze.push(tx);
       result.warnings.push(...umsaetze.warnings);
     });
   });
 
+  const txs = bericht ? bericht(teile, result) : teile.flatMap((t) => t.umsaetze);
   result.currency = currency ?? txs[0]?.currency ?? "EUR";
   result.transactions = indexed(txs);
   result.warnings = [...begrenzteHinweise(result.warnings), ...pendingWarning(pending)];

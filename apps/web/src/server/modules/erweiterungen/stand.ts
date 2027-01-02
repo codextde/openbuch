@@ -53,7 +53,7 @@ interface Quelle {
 /** Jeder Dienst mit Adapter ist auch eine Erweiterung (erweiterungen.test.ts) */
 type DienstleisterId = Extract<
   ErweiterungId,
-  "paypal" | "stripe" | "ebay" | "shopify" | "woocommerce" | "shopware" | "epages" | "mollie" | "sumup" | "gocardless" | "klarna"
+  "paypal" | "stripe" | "ebay" | "shopify" | "woocommerce" | "shopware" | "epages" | "mollie" | "sumup" | "gocardless" | "klarna" | "pleo" | "pliant"
 >;
 
 const UMSAETZE = "Umsätze abrufen";

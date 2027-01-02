@@ -15,6 +15,8 @@ export const ABRUF_ANBIETER = [
   "sumup",
   "gocardless",
   "klarna",
+  "pleo",
+  "pliant",
 ] as const;
 export type AbrufAnbieter = (typeof ABRUF_ANBIETER)[number];
 
@@ -61,6 +63,8 @@ export const ANBIETER_LABEL: Record<AbrufAnbieter, string> = {
   sumup: "SumUp",
   gocardless: "GoCardless",
   klarna: "Klarna",
+  pleo: "Pleo",
+  pliant: "Pliant",
 };
 
 export const AUSLOESER_LABEL: Record<AbrufAusloeser, string> = {
