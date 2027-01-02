@@ -1,7 +1,7 @@
 ---
 title: "Firmenkarten: Pleo und Pliant verbinden"
 description: >-
-  Umsätze und Guthaben von Pleo und Pliant mit eigenem Zugang abrufen, bei Pleo auch Belege: Zugang, die Frage nach der Richtung der Beträge und Grenzen.
+  Umsätze und Guthaben von Pleo und Pliant mit eigenem Zugang abrufen, bei Pleo auch Belege: Zugang, woran OpenBuch die Richtung der Beträge erkennt und Grenzen.
 ---
 
 # Firmenkarten
@@ -25,14 +25,14 @@ Der Schlüssel läuft bei Pleo an dem Tag ab, den du beim Anlegen wählst. Danac
 - **Erstattungen und Rückbelastungen**, erstattete Auslagen, bezahlte Rechnungen, Cashback, die Rechnung von Pleo selbst und die Kosten des Überziehungsrahmens.
 - **Aufladungen und Auszahlungen.** Am Bankkonto schlägt OpenBuch dafür den Geldtransit zum Konto Pleo vor.
 
-Auslagen, Kilometergeld und Tagespauschalen bewegen das Guthaben erst mit ihrer Erstattung und stehen vorher nicht im Konto. Buchungen in anderer Währung als Euro und Arten, die OpenBuch nicht kennt, nennt der Abruf, übernimmt sie aber nicht.
+Auslagen, Kilometergeld und Tagespauschalen bewegen das Guthaben erst mit ihrer Erstattung und stehen vorher nicht im Konto. Nennt Pleo keinen Betrag in Euro, [wartet die Buchung](#wenn-buchungen-warten) auf dich.
 
 ### Belege
 
 Nach den Umsätzen holt OpenBuch die Dateien, die seit dem letzten Abruf bei Pleo dazukamen, und legt sie unter [Belege](belege.md) zum Prüfen ab.
 
 - **Mit Umsatz verbunden:** **Buchen und zuordnen** am Beleg erledigt beides. Belege zu Auslagen kommen ohne Umsatz.
-- **Nichts doppelt:** Jede Datei kommt einmal. Liegt dieselbe schon in OpenBuch, entsteht kein zweiter Beleg, und eine gelöschte kommt nicht wieder.
+- **Nichts doppelt:** Jede Datei kommt einmal. Liegt dieselbe schon in OpenBuch, entsteht kein zweiter Beleg, und eine gelöschte kommt nicht wieder. Hängt dieselbe Datei an zwei Käufen, bleibt sie beim ersten, und der Abruf nennt den zweiten.
 - **Ersatzbeleg:** Schreibt Pleo für einen verlorenen Beleg einen Ersatz, bucht OpenBuch ihn ohne Vorsteuer.
 - **E-Rechnungen** kommen als XML, wie sie hochgeladen wurden.
 - Ein Abruf holt höchstens 100 Dateien, den Rest der nächste.
@@ -49,21 +49,41 @@ Ins Konto kommt jede Buchung, die Pliant endgültig gebucht hat, am Buchungstag:
 - **Bezahlte Abrechnungen, Aufladungen und Auszahlungen.** Am Bankkonto schlägt OpenBuch dafür den Geldtransit zum Konto Pliant vor.
 - **Währungsgebühren** als eigener Umsatz, wenn sie zusätzlich vom Guthaben abgehen. Stecken sie schon im Betrag, stehen sie im Text.
 
-Löst Pliant ein Kartenkonto durch ein neues ab, liest OpenBuch beide als eines weiter. Belege aus Pliant holt OpenBuch nicht. Kartenkonten in anderer Währung als Euro und Arten, die OpenBuch nicht kennt, übernimmt es nicht; letztere nennt der Abruf.
+Löst Pliant ein Kartenkonto durch ein neues ab, liest OpenBuch beide als eines weiter. Belege aus Pliant holt OpenBuch nicht. Ein Kartenkonto in anderer Währung als Euro lässt sich nicht verbinden.
 
 ## Der erste Abruf
 
-- **Pleo** beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. OpenBuch rät das nicht: Es zeigt deine neuesten Buchungen mit **Geld raus** oder **Geld rein** und fragt, ob das stimmt.
-- **Pliant** nennt nach jeder Buchung das Guthaben. OpenBuch rechnet nach, ob es sich um den Betrag und in die richtige Richtung geändert hat, und fragt nur, wenn das bei einer Buchung nicht aufgeht.
+OpenBuch rät keine Richtung. Jede Buchung braucht dafür einen Beleg: die Art, die der Anbieter beschreibt (eine Aufladung kann nicht hinausgehen), das Guthaben davor und danach oder deine Antwort. Fehlt er, wartet diese Buchung und fragt; alles andere kommt ins Konto.
 
-Fragt OpenBuch, kommt bis zu deiner Antwort kein Umsatz ins Konto.
+- **Pleo** beschreibt nicht, woran eine Ausgabe zu erkennen ist. OpenBuch zeigt deine neuesten Buchungen und fragt einmal, ob das Geld raus oder rein ging.
+- **Pliant** nennt nach jeder Buchung das Guthaben. Hat es sich um den Betrag verändert, steht die Richtung fest, auch bei einer Gutschrift auf einen Kauf. Gefragt wird nur nach Buchungen, bei denen das nicht aufgeht.
 
 1. Fang beim ersten Tag mit der letzten Woche an.
-2. Vergleiche die gezeigten Buchungen mit dem Anbieter: Ein Kauf ist **Geld raus**, eine Erstattung und eine Aufladung sind **Geld rein**.
-3. Stimmt alles, wähle **Richtung stimmt**, sonst **Es ist andersherum**. Übernommene Umsätze lassen sich später nicht mehr drehen.
-4. Vergleiche den Saldo des Kontos mit dem Guthaben beim Anbieter. Beide stehen auch an der Verbindung unter **Bearbeiten**. Den Anfangsbestand hat OpenBuch aus dem Guthaben und den Umsätzen errechnet; ändern kannst du ihn am [Konto](bank-konten.md).
-5. Soll es weiter zurückgehen, wähle unter **Bearbeiten** einen früheren ersten Tag und pass den Anfangsbestand an.
+2. Vergleiche die gezeigten Buchungen mit dem Anbieter: Ein Kauf ist **Geld raus**, eine Erstattung und eine Aufladung sind **Geld rein**. Wähle, was stimmt, und dann **So übernehmen**.
+3. Vergleiche den Saldo des Kontos mit dem Guthaben beim Anbieter. Beide stehen auch an der Verbindung unter **Bearbeiten**. Den Anfangsbestand hat OpenBuch aus dem Guthaben und den Umsätzen errechnet; ändern kannst du ihn am [Konto](bank-konten.md).
+4. Stimmt beides, wähle unter **Bearbeiten** einen früheren ersten Tag. Der nächste Abruf holt die älteren Umsätze und Belege und zieht den Anfangsbestand mit, solange du ihn nicht selbst geändert hast. Steht davor schon etwas aus einer Datei oder von Hand im Konto, beginnt der Abruf am Tag danach.
 
-Danach prüft OpenBuch jeden Abruf gegen zwei Angaben: die Art der Buchung (eine Aufladung kann nicht hinausgehen) und die Veränderung des Guthabens. Sprechen sie gegen deine Antwort, übernimmt es nichts und fragt noch einmal.
+### Wenn Buchungen warten
+
+Sie stehen auf der Seite **Bank** mit ihrem Grund, bis du antwortest:
+
+| Grund | Was du antwortest |
+| --- | --- |
+| OpenBuch kennt die Art nicht, oder der Anbieter beschreibt ihre Richtung nicht | **Geld raus** oder **Geld rein**; das gilt auch für spätere Buchungen dieser Art |
+| Der Anbieter schreibt nie ein Minus, oder das Guthaben lief bei Pleo andersherum | Dasselbe für die angekreuzten Buchungen |
+| Bei Pliant änderte sich das Guthaben um einen anderen Betrag als genannt | **Wie im Guthaben übernehmen** |
+| Der Betrag ist nicht in Euro, oder der Tag fehlt | Von Hand am Konto eintragen |
+
+**Nicht übernehmen** lässt eine Buchung aus. Keine Antwort schaltet die Probe am Guthaben ab: Passt sie nicht dazu, wartet die Buchung weiter und sagt es. Eine Änderung, die keine Buchung erklärt, nennt der Abruf mit ihrem Betrag.
+
+### Eine Antwort ändern
+
+Solange das Guthaben deine Antwort noch nicht belegt hat, steht sie auf der Seite **Bank** mit dem Knopf **Alles umdrehen**. Später findest du alle Antworten unter **Einstellungen › Bank** im Menü der Verbindung unter **Richtung der Beträge**.
+
+OpenBuch dreht dann die Umsätze um, die danach gelesen sind: Der alte bleibt mit einer Gegenzeile verrechnet stehen, der neue tritt an seine Stelle, und der errechnete Anfangsbestand passt sich an. Ist einer davon schon zugeordnet oder verrechnet, ändert sich nichts, und OpenBuch nennt jeden Umsatz, den du zuerst lösen musst.
+
+### Was später noch kommt
+
+Schließt der Anbieter eine Buchung nachträglich ab, trägt sie manchmal einen Tag, der schon abgerufen ist. Pliant nummeriert seine Buchungen, dort fällt jede auf. Bei Pleo merkt OpenBuch es am Guthaben und liest dann 90 Tage zurück. Eine Datei, die sich nicht laden lässt, hält die übrigen Belege nicht auf; der nächste Abruf versucht sie wieder.
 
 [Zurück zu den Zahlungsdienstleistern](bank-zahlungsdienstleister.md)
