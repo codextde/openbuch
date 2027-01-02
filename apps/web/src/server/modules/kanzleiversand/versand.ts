@@ -5,12 +5,12 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { kanzleisendungen } from "../../db/openbuch/kanzleiversand.ts";
 import { UserError } from "../../errors.ts";
-import { seitenSchlange } from "../../seiten-schlange.ts";
 import { today } from "../../today.ts";
 import { belegquellen, type PaketBeleg, paketBelege, safeName } from "../archiv/index.ts";
 import { gestoertSeit, merkeAbruf } from "../belege/index.ts";
 import { escapeHtml, graphSizeProblem, loadMailSettings, MailError, MailUnresolvedError, send } from "../mail/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { BILDER, bildAlsPdf, GehtNichtError } from "./bild-als-pdf.ts";
 import { adressSchluessel, type Kanzleiversand, ladeKanzleiversand } from "./einstellungen.ts";
 import { schonUebergeben } from "./schon-uebergeben.ts";
 
@@ -37,13 +37,6 @@ const ART: Record<PaketBeleg["art"], string> = {
   direktbuchung: "Beleg zur Bankbuchung",
   kasse: "Kassenbeleg",
 };
-
-/** Ein Beleg, der so nicht als E-Mail geht; ein zweiter Versuch hilft nicht */
-class GehtNichtError extends Error {}
-
-const umwandeln = seitenSchlange(Number.POSITIVE_INFINITY, 60_000, (meldung, voruebergehend) =>
-  voruebergehend ? new Error(meldung) : new GehtNichtError(meldung),
-);
 
 const adresseFuer = (e: Kanzleiversand, art: PaketBeleg["art"]) => (art === "rechnung" ? e.adresseAusgang : e.adresseEingang);
 const schluessel = (id: string, adresse: string) => `${id} ${adressSchluessel(adresse)}`;
@@ -94,8 +87,6 @@ interface Weg {
   graph: boolean;
 }
 
-const BILDER = ["jpg", "png", "webp", "heic"];
-
 async function anhaenge(beleg: PaketBeleg, { mitXml, graph }: Weg) {
   const stamm = `${beleg.datum}_${safeName(beleg.nummer || beleg.name, 40, "Beleg")}_${beleg.id.slice(0, 8)}`;
   const dateien = beleg.dateien.filter((d) => d.endung !== "xml" || mitXml);
@@ -109,13 +100,7 @@ async function anhaenge(beleg: PaketBeleg, { mitXml, graph }: Weg) {
     const bild = BILDER.includes(endung);
     if (!bild && endung !== "pdf" && endung !== "xml")
       throw new GehtNichtError(`Eine Datei im Format ${endung.toUpperCase()} nehmen die Upload-Adressen nicht an.`);
-    const content = bild
-      ? await umwandeln({
-          aktion: "zusammenstellen",
-          quellen: [{ art: "bild", bytes: Buffer.from(roh).toString("base64") }],
-          seiten: [{ quelle: 0, seite: 1, drehung: 0 }],
-        })
-      : roh;
+    const content = bild ? await bildAlsPdf(roh) : roh;
     const xml = endung === "xml";
     fertig.push({
       filename: `${stamm}${i === 0 ? "" : `_${i + 1}`}.${xml ? "xml" : "pdf"}`,

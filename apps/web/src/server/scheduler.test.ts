@@ -59,7 +59,10 @@ vi.mock(import("./modules/mail/index.ts"), async (importOriginal) => ({ ...(awai
 vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () => ({ synced: 0, added: 0, errors: [] })) }));
 vi.mock("./modules/api/index.ts", () => ({ schluesselAufraeumen: vi.fn(async () => 0) }));
 vi.mock("./modules/austausch/index.ts", () => ({ versendeAusstehende: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
-vi.mock("./modules/kanzleiversand/index.ts", () => ({ runDueKanzleiversand: vi.fn(async () => null) }));
+vi.mock("./modules/kanzleiversand/index.ts", () => ({
+  runDueKanzleiversand: vi.fn(async () => null),
+  runDueDatev: vi.fn(async () => ({ bearbeitet: 0, fehler: [] })),
+}));
 vi.mock("./modules/konto/index.ts", () => ({ sicherheitshinweise: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
 vi.mock("./modules/ablage/index.ts", () => ({ runDueArchiveDeliveries: vi.fn(async () => null) }));
 vi.mock("./modules/etsy/index.ts", () => ({ runDueEtsySyncs: vi.fn(async () => ({ added: 0, errors: [] })) }));
@@ -70,6 +73,7 @@ vi.mock("./modules/umsatzsteuer/index.ts", () => ({
 vi.mock("./modules/online-zahlung/index.ts", () => ({ runDueOnlineZahlungen: vi.fn(async () => ({ bezahlt: 0, gebucht: 0, fehler: [] })) }));
 vi.mock("./modules/benachrichtigung/index.ts", () => ({
   meldeBetrieb: vi.fn(async () => {}),
+  meldeDatev: vi.fn(async () => {}),
   meldeGeld: vi.fn(async () => {}),
   raeumeAuf: vi.fn(async () => {}),
   versendeMails: vi.fn(async () => ({ mails: 0, fehler: [] })),
@@ -183,8 +187,8 @@ describe("Scheduler", () => {
     }
     const ende = debug.lines.filter((z) => z.level === "debug" && typeof z.durationMs === "number");
     const { JOBS } = await import("./metriken.ts");
-    // Geplanter Versand, Sicherheitshinweise, Benachrichtigungen, Belegordner und Amazon-Einkäufe laufen im eigenen Minutentakt
-    const minuetlich = ["scheduled_mails", "security_mails", "notifications", "receipt_folders", "amazon_purchases"];
+    // Geplanter Versand, Sicherheitshinweise, Benachrichtigungen, Belegordner, Amazon-Einkäufe und DATEV laufen im eigenen Minutentakt
+    const minuetlich = ["scheduled_mails", "security_mails", "notifications", "receipt_folders", "amazon_purchases", "datev_transfers"];
     expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => !minuetlich.includes(task))));
     // Der Kontoabruf ohne fällige Verbindung hat nichts zu melden, läuft aber sichtbar
     expect(ende.find((z) => z.component === "bank_sync")).toMatchObject({ msg: "Kontoabruf: fertig", ok: true });

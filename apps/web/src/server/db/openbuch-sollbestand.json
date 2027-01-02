@@ -820,6 +820,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_datev_belege",
+        "name": "openbuch_datev_belege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_belege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_belege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_belege",
+        "name": "openbuch_datev_belege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_belege_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_belege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_datev_buchungstexte",
         "name": "openbuch_datev_buchungstexte_audit",
         "enabled": "O",
@@ -859,6 +873,48 @@
         "name": "openbuch_datev_optionen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_datev_optionen_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_optionen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_datev_stapelbuchungen",
+        "name": "openbuch_datev_stapelbuchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_stapelbuchungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_stapelbuchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_stapelbuchungen",
+        "name": "openbuch_datev_stapelbuchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_stapelbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_stapelbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_datev_uebertragungen",
+        "name": "openbuch_datev_uebertragungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_uebertragungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_uebertragungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_uebertragungen",
+        "name": "openbuch_datev_uebertragungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_uebertragungen_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_uebertragungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_datev_verbindungen",
+        "name": "openbuch_datev_verbindungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_verbindungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_datev_verbindungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_datev_verbindungen",
+        "name": "openbuch_datev_verbindungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_datev_verbindungen_no_truncate BEFORE TRUNCATE ON public.openbuch_datev_verbindungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

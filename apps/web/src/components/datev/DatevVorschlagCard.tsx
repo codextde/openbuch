@@ -1,4 +1,4 @@
-import { useRouteContext } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 import { jahrText, laufendesJahr } from "../../lib/jahre.ts";
 import { ZeitraumFeld } from "../DatevDownload.tsx";
@@ -18,6 +18,14 @@ export function DatevVorschlagCard({ years, aktuellesJahr }: { years: number[]; 
       <p className="small muted" style={{ margin: 0 }}>
         Bucht deine Steuerberatung selbst, bekommt sie hier Rechnungen und Belege als ZIP, je Beleg mit Datum, Nummer, Beträgen und einem Vorschlag für das
         Konto. Auch noch nicht gebuchte Belege sind dabei.
+      </p>
+      <p className="small" style={{ margin: 0 }}>
+        Mit der neuen Version von DATEV Belege online kann sie dieses ZIP nicht einlesen, das plant DATEV ab Ende 2027. Frag vorher nach, welche sie nutzt, und
+        gib die Belege sonst{" "}
+        <Link to="/einstellungen" search={{ bereich: "steuerberatung" }}>
+          per E-Mail weiter
+        </Link>
+        .
       </p>
       <div className="form-grid">
         <Field label="Jahr">

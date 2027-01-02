@@ -8,6 +8,7 @@ import { type ExportSuche, exportSuche, exportWahl } from "../../lib/export-ausw
 import { artZuCode, codeZuArt, HOECHSTENS_JAHRE, laufendesJahr, naheJahre, zeitraumSchritt } from "../../lib/jahre.ts";
 import { siehtSeite } from "../../lib/rollen.ts";
 import { ExportInAustausch } from "../../openbuch/austausch/ExportInAustausch.tsx";
+import { DatevHinweis } from "../../openbuch/datev/DatevHinweis.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 
 /* Alle Downloads für Kanzlei, Prüfung und eigene Auswertung mit einem gemeinsamen Zeitraum (SB-043, SB-111 bis SB-119, SB-126) */
@@ -56,6 +57,7 @@ function ExportePage() {
         </div>
       </div>
       {frei && <FreierZeitraum zeitraum={zeitraum} hoechstensJahre={HOECHSTENS_JAHRE} folgtAdresse onChange={(z) => neu({ zeitraum: "frei", ...z })} />}
+      <DatevHinweis />
       <div className="exporte-karten">
         <DatevKarte wahl={wahl}>
           {siehtSeite(user.role, "/einstellungen") && (

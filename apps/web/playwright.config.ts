@@ -37,6 +37,7 @@ import {
   VIVID_PORT,
   SHOP_PORT,
   CLOUD_PORT,
+  DATEV_PORT,
   BELEGORDNER,
 } from "./e2e/durchlaeufe.ts";
 import { gruppiere, ladeLaufzeiten, projekteFuerTeil, rang } from "./e2e/zuschnitt.ts";
@@ -114,7 +115,8 @@ function webServer(durchlauf?: Durchlauf) {
       HABEN_ENCRYPTION_KEY: process.env.HABEN_ENCRYPTION_KEY ?? Buffer.alloc(32, 7).toString("base64"),
       DOCUMENTS_DIR: `${process.env.E2E_DOCUMENTS_DIR ?? "test-results/e2e-belege"}${suffix}`,
       ERIC_DIR: `test-results/e2e-eric${suffix}`,
-      HABEN_SCHEDULER: "off",
+      // Nur „datev-direkt“ braucht den Minutenlauf: Er fragt den Auftrag bei DATEV ab
+      HABEN_SCHEDULER: durchlauf === "datev-direkt" ? "" : "off",
       // Die Specs lesen die Texte, wie sie im Quelltext stehen; für den gebauten Server gilt es beim Bauen (bun run e2e:build)
       OPENBUCH_MARKE: "aus",
       // Der Hauptserver und der Durchlauf durch die Oberfläche (app.spec.ts) samt Abschnitten erzwingen die CSP wie im Betrieb
@@ -191,6 +193,7 @@ function webServer(durchlauf?: Durchlauf) {
       ...(durchlauf === "erweiterungen"
         ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, BELEGORDNER_CLOUD_URL: `http://127.0.0.1:${CLOUD_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER }
         : {}),
+      ...(durchlauf === "datev-direkt" ? { DATEV_API_URL: `http://127.0.0.1:${DATEV_PORT}` } : {}),
       // Firma wechseln (#504) nur im Durchlauf „firmen“: diese Instanz und zwei andere
       HABEN_FIRMEN: durchlauf === "firmen" ? habenFirmen(serverURL) : "",
       // Betreiber-Angaben (#949) nur im Durchlauf „firmen“, dem einer gehosteten Instanz; sonst wie ohne die Variablen

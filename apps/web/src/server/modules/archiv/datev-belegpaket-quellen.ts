@@ -21,6 +21,8 @@ import { groupBy } from "./group-by.ts";
 export interface PaketBelegDatei {
   endung: string;
   bytes: number;
+  /** Fehlt, wenn OpenBuch die Datei aus der Rechnung erzeugt */
+  sha256?: string;
   laden: () => Promise<Uint8Array>;
 }
 
@@ -37,6 +39,7 @@ const nachArt = (quellen: readonly BelegbildQuelle[], art: BelegbildQuelle["art"
 const datei = (mimeType: string, sha256: string, bytes: number): PaketBelegDatei => ({
   endung: EXTENSIONS[mimeType] ?? "bin",
   bytes,
+  sha256,
   laden: async () => new Uint8Array(await loadFile(sha256)),
 });
 

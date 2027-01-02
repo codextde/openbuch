@@ -51,7 +51,8 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 
 | Nicht selbst | Warum | Stattdessen |
 | --- | --- | --- |
-| Belege und Buchungen direkt in DATEV Unternehmen online, ADDISON oder Agenda legen | Schnittstellen nur mit Vertrag des Herstellers | Belege [von selbst per E-Mail](kanzlei-belegversand.md) an die Upload-Adresse, [Buchungsstapel mit Belegbildern](exporte-datev-belegbilder.md), oder ein [Zugang für die Kanzlei](steuerberatung.md) |
+| Belege und Buchungen ohne eigene App direkt an DATEV geben | Die Schnittstelle ist öffentlich beschrieben und in OpenBuch [gebaut](datev-direkt.md). Mit echten Daten lässt DATEV aber nur geprüfte Apps zu, und OpenBuch hat noch keine Freigabe | Client-ID einer eigenen freigegebenen App eintragen; sonst Belege [von selbst per E-Mail](kanzlei-belegversand.md) an die Upload-Adresse, [Buchungsstapel mit Belegbildern](exporte-datev-belegbilder.md), oder ein [Zugang für die Kanzlei](steuerberatung.md) |
+| Belege und Buchungen direkt in ADDISON oder Agenda legen | Beide beschreiben ihre Schnittstelle nicht öffentlich | [Buchungsstapel und Belegbilder](kanzlei-belegversand.md#als-paket-einmal-im-monat) als Datei, oder ein [Zugang für die Kanzlei](steuerberatung.md) |
 | Rechnungen über Peppol oder direkt in ein Behördenportal | Zugelassener Zugangspunkt, Konto des Absenders | [XRechnung hochladen oder per E-Mail](rechnungen-versenden.md#an-behörden) an die Plattform |
 | Jahresabschluss beim Unternehmensregister einreichen | Schema und Zugang gibt der Verlag nur einzeln frei | [PDF und Werte](gmbh-abschluss-hinterlegung.md) zum Hochladen oder Eintragen |
 | Meldung zum One-Stop-Shop senden | Das BZSt nimmt sie nur in seinem Portal an | [Datei für den Import](one-stop-shop.md) je Quartal, oder die Zeilen zum Abschreiben |
@@ -65,6 +66,7 @@ Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nach
 | [Webshops](webshops.md): WooCommerce, Shopify, Shopware 6, ePages | Bei **Bestellungen ab** mit gestern anfangen und die ersten Rechnungen mit dem Shop vergleichen. OpenBuch liest nur, im Shop ändert es nichts |
 | [Belegordner](belegordner.md) in OneDrive, Google Drive, Dropbox und Nextcloud | Mit einem eigenen Ordner und zwei Dateien. OpenBuch verschiebt sie, gelöscht wird nichts |
 | [Amazon Business](amazon-business.md) | Die ersten Belege mit der Bestellübersicht bei Amazon vergleichen |
+| [Direkt an DATEV übertragen](datev-direkt.md) | In der Testumgebung, dann mit einem kleinen Monat. Lass die Kanzlei nachsehen, ob Buchungen und Bilder da sind, bevor du den nächsten sendest |
 | [Überweisungen an die Bank senden](ueberweisungen-senden.md) | Eine Überweisung mit kleinem Betrag auf ein eigenes Konto. Die [SEPA-Datei](ueberweisungen.md) geht ohne diese Anbindung |
 | [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md) und [Qonto](bank-qonto.md) | Nach dem ersten Abruf Summe und Stand mit dem Anbieter vergleichen |
 | [Online bezahlen](kundenportal-bezahlen.md) im Kundenportal | Eine eigene Rechnung über einen kleinen Betrag bezahlen und ansehen, ob die Zahlung gebucht wird. Testschlüssel nimmt OpenBuch nicht an |
