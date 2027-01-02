@@ -5,6 +5,7 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export {
+  artikelOhneNullsteuer,
   type KassenArtikel,
   kassenArtikel,
   type KassenStand,

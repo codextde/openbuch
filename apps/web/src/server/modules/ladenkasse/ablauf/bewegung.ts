@@ -1,6 +1,7 @@
 import { type Cents, inCents, isEinzelunternehmen, KASSEN_BEWEGUNG_KEYS, KASSEN_BEWEGUNGEN, kassenBewegungen } from "@haben/core";
 import { z } from "zod";
 import type { Tx } from "../../../db/index.ts";
+import { fehlertext } from "../../../fehlertext.ts";
 import { today } from "../../../today.ts";
 import { ladenbuch } from "../../bank/index.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
@@ -8,7 +9,7 @@ import { LadenkasseError } from "../fehler.ts";
 import { schliesseVortag } from "./abschluss.ts";
 import { bucheRechnungsbon, freiesKassenbuch } from "./buchen.ts";
 import { type Einzelvorgang, fuehreAus } from "./einzelvorgang.ts";
-import type { Bediener } from "./lesen.ts";
+import { type Bediener, ladeVorgang } from "./lesen.ts";
 
 /* Geld ohne Verkauf und die Barzahlung einer Rechnung. Beides ist ein Beleg der Kasse und wird signiert */
 
@@ -73,6 +74,11 @@ export async function kassiereRechnung(bediener: Bediener, input: z.input<typeof
     };
   };
   const ergebnis = await fuehreAus(bediener, kasseId, id, vorbereite, jetzt);
-  await bucheRechnungsbon(bediener.id, id, jetzt);
+  await bucheRechnungsbon(bediener.id, id, jetzt).catch(async (error: unknown) => {
+    const vorgang = await ladeVorgang(id);
+    throw new LadenkasseError(
+      `Beleg ${vorgang!.nummer} ist fertig, steht aber noch nicht im Kassenbuch: ${fehlertext(error)} Stimmt der Beleg nicht, storniere ihn.`,
+    );
+  });
   return ergebnis;
 }

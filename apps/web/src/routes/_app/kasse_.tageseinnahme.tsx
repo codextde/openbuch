@@ -23,6 +23,7 @@ import { VerlassenNachfragen } from "../../components/VerlassenNachfragen.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { nachtragAus, NachtragFeld } from "../../openbuch/ladenkasse/NachtragFeld.tsx";
 import { bucheTageseinnahmeFn, getBestandAm, getTagesformular } from "../../server/functions/kasse.ts";
 import styles from "../../styles/kasse.css?url";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
@@ -127,6 +128,8 @@ function TageseinnahmeSeite() {
   const bestand = useBestand(daten, tag.datum);
   const pruefung = useSubmitCheck<string>(fehler, { feldregeln: true });
   const kasse = daten.kassen.find((k) => k.kasse.toLowerCase() === tag.kasse.toLowerCase());
+  // Neben der laufenden Ladenkasse zählt nur der Z-Bon einer anderen Kasse, mit Name und Nummer
+  const neben = daten.ladenkasse && tag.datum >= daten.ladenkasse.seit ? daten.ladenkasse : null;
   const erwartet = kasse?.letzte ? kasse.letzte + 1 : null;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -137,7 +140,10 @@ function TageseinnahmeSeite() {
     const form = new FormData(event.currentTarget);
     const upload = new FormData();
     const gezaehlt = felder.gezaehlt.trim() === "" ? null : betragAus(felder.gezaehlt);
-    upload.set("angaben", JSON.stringify({ ...tag, gezaehlt, partnerNumber: Number(form.get("partnerNumber")) || undefined, ...kosten }));
+    upload.set(
+      "angaben",
+      JSON.stringify({ ...tag, gezaehlt, partnerNumber: Number(form.get("partnerNumber")) || undefined, nachtrag: nachtragAus(form), ...kosten }),
+    );
     const file = form.get("file");
     if (file instanceof File && file.name) upload.set("file", file);
     void run(async () => {
@@ -180,7 +186,7 @@ function TageseinnahmeSeite() {
               <div className="form-grid">
                 <Field label="Tag">{(control) => <DatumFeld {...control} value={z.datum} onChange={z.setDatum} max={daten.today} required />}</Field>
                 <Field
-                  label="Z-Nummer (optional)"
+                  label={neben ? "Z-Nummer" : "Z-Nummer (optional)"}
                   error={pruefung.error("zNummer")}
                   hint={
                     erwartet !== null &&
@@ -191,7 +197,14 @@ function TageseinnahmeSeite() {
                 >
                   {(control) => <input {...control} inputMode="numeric" value={felder.zNummer} onChange={(e) => setze({ zNummer: e.target.value })} />}
                 </Field>
-                <Field label="Kasse (optional)" hint="Nur bei mehreren Kassen: Jede zählt ihre Z-Bons selbst.">
+                <Field
+                  label={neben ? "Kasse" : "Kasse (optional)"}
+                  hint={
+                    neben
+                      ? `Name der anderen Kasse. Die Tage deiner Ladenkasse „${neben.name}“ bucht OpenBuch selbst.`
+                      : "Nur bei mehreren Kassen: Jede zählt ihre Z-Bons selbst."
+                  }
+                >
                   {(control) => (
                     <>
                       <input
@@ -212,6 +225,7 @@ function TageseinnahmeSeite() {
                 <Field label="Z-Bon als Datei (optional)" hint="PDF, JPG oder PNG, höchstens 20 MB.">
                   {(control) => <FilePicker {...control} name="file" accept="application/pdf,image/jpeg,image/png" />}
                 </Field>
+                {!(tag.kasse && tag.zNummer) && <NachtragFeld ladenkasse={daten.ladenkasse} datum={tag.datum} />}
               </div>
               <Luecken daten={daten} />
               <OhneUmsatz tage={daten.ohneUmsatz} onNotice={setNotice} />

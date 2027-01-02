@@ -564,6 +564,20 @@ CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON cash_entri
   WHEN (NEW.reverses_id IS NULL AND NEW.amount > 0 AND NEW.kind IN ('einnahme', 'rechnung', 'import') AND haben_openbuch_ladenkasse_pflichtig(NEW.date))
   EXECUTE FUNCTION haben_openbuch_ladenkasse_pflicht();
 
+-- ─── Artikel mit 0 % ─────────────────────────────────────────────────────────
+
+-- Nullsteuersatz (§ 12 Abs. 3 UStG) oder Steuerbefreiung (§ 4 UStG): Die DSFinV-K trennt beides (Anlage 2, Schlüssel 8 und 6).
+-- Leer bei vorhandenen Artikeln, die Ladenkasse verkauft sie erst mit der Angabe
+ALTER TABLE articles ADD COLUMN zero_tax text CHECK (zero_tax IN ('nullsatz', 'steuerfrei'));
+
+-- ─── Menü ────────────────────────────────────────────────────────────────────
+
+-- Eine Firma von vor diesem Stand bekommt keinen neuen Menüpunkt; unter Einstellungen › Bereiche schaltet sie ihn ein
+INSERT INTO einrichtung (ausgeblendete_bereiche)
+SELECT '["/ladenkasse"]'::jsonb FROM company WHERE firmendaten_gespeichert_at IS NOT NULL OR btrim(name) <> ''
+ON CONFLICT (id) DO UPDATE SET ausgeblendete_bereiche = einrichtung.ausgeblendete_bereiche || excluded.ausgeblendete_bereiche, updated_at = now()
+WHERE NOT einrichtung.ausgeblendete_bereiche ? '/ladenkasse';
+
 -- ─── Nur anhängen, alles im Protokoll ────────────────────────────────────────
 
 DO $$

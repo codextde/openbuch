@@ -1,5 +1,5 @@
 import { datumDeutsch } from "@haben/core";
-import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../../db/index.ts";
 import { ladenkasseBuchungen, ladenkasseNachtraege, ladenkassen, ladenkasseTse, ladenkasseVorgaenge } from "../../../db/openbuch/ladenkasse.ts";
 import { UserError } from "../../../errors.ts";
@@ -32,7 +32,7 @@ const amTag =
     seit <= datum && (bis === null || datum <= bis);
 
 /** Name einer echten Ladenkasse, die an diesem Tag in Betrieb ist; null ohne eine */
-export const ladenkasseInBetrieb = async (datum: string, q: Db | Tx = db): Promise<string | null> => (await echteKassen(q)).find(amTag(datum))?.name ?? null;
+const ladenkasseInBetrieb = async (datum: string, q: Db | Tx): Promise<string | null> => (await echteKassen(q)).find(amTag(datum))?.name ?? null;
 
 /** Die erste echte Ladenkasse, die nicht außer Betrieb ist, und seit wann; null ohne eine */
 export const laufendeLadenkasse = async (q: Db | Tx = db): Promise<{ name: string; seit: string } | null> =>
@@ -79,6 +79,29 @@ export async function pruefeTageseinnahme(tx: Tx, tag: { datum: string; kasse: s
       { felder: ["kasse", "zNummer"] },
     );
   return pruefeLadenkasse(tx, tag.datum, grund);
+}
+
+/** Eine Zahlung, die eine andere Kasse schon aufzeichnet, aber noch nicht gebucht hat, kassiert niemand ein zweites Mal */
+export async function pruefeRechnungFrei(tx: Tx, invoiceId: string, nummer: string): Promise<void> {
+  const v = ladenkasseVorgaenge;
+  const [row] = await tx
+    .select({ beleg: v.nummer, kasse: ladenkassen.name })
+    .from(v)
+    .innerJoin(ladenkassen, eq(ladenkassen.id, v.kasseId))
+    .innerJoin(ladenkasseTse, and(eq(ladenkasseTse.id, v.tseId), eq(ladenkasseTse.umgebung, "echt")))
+    .leftJoin(ladenkasseBuchungen, eq(ladenkasseBuchungen.vorgangId, v.id))
+    .where(
+      and(
+        eq(v.rechnungId, invoiceId),
+        eq(v.art, "rechnung"),
+        isNull(ladenkasseBuchungen.id),
+        sql`not exists (select 1 from openbuch_ladenkasse_vorgaenge s where s.storniert_id = ${v.id})`,
+      ),
+    );
+  if (row)
+    throw new UserError(
+      `Rechnung ${nummer} kassiert schon die Kasse „${row.kasse}“ mit Beleg ${row.beleg}, er steht noch nicht im Kassenbuch. Stimmt er nicht, storniere ihn dort.`,
+    );
 }
 
 /** Die bar bezahlte Rechnung steht signiert an der Ladenkasse: Zurück geht sie nur dort, mit einem Storno-Beleg. Eine gebuchte Kassendifferenz darf weg */

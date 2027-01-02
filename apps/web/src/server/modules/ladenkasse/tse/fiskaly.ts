@@ -70,7 +70,11 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
         if (!(error instanceof FiskalyAbgelehntError) || error.status === 401) throw error;
         const gespeichert = await fiskalyAnfrage({ pfad, token, signal }).then(
           (antwort) => gelesen(antwort, vorgang),
-          () => null,
+          // Kennt fiskaly den Vorgang nicht, gilt die Ablehnung. Kommt auf die Nachfrage nichts, ist offen, ob es ihn gibt
+          (nachfrage: unknown) => {
+            if (nachfrage instanceof FiskalyAbgelehntError) return null;
+            throw nachfrage;
+          },
         );
         if (gespeichert?.state === body.state) return gespeichert;
         throw error;

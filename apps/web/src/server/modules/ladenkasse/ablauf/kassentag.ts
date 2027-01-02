@@ -60,18 +60,21 @@ async function stammdaten(tx: Tx, kasse: KasseRow, tag: string): Promise<KassenS
   };
 }
 
+const UHR_GEHT_NACH = "Die Uhr des Servers geht nach: Der letzte Kassentag liegt in der Zukunft.";
+
 /** Der offene Kassentag von heute; ohne einen beginnt er hier. Ein Tag von gestern muss vorher abgeschlossen sein */
 export async function heutigerTag(tx: Tx, kasse: KasseRow, jetzt: Date): Promise<TagRow> {
   const heute = today(jetzt);
   const offen = await offenerTag(kasse.id, tx);
   if (offen) {
+    if (offen.tag > heute) throw new LadenkasseError(UHR_GEHT_NACH);
     if (offen.tag !== heute) throw new LadenkasseError("Der vorige Kassentag ist noch offen. Lade die Seite neu, dann schließt ihn die Kasse ab.");
     return offen;
   }
   const veraltet = kassenbelegV1Problem(heute);
   if (veraltet) throw new LadenkasseError(veraltet);
   const davor = await letzterAbschluss(kasse.id, tx);
-  if (davor && davor.tag.tag > heute) throw new LadenkasseError("Die Uhr des Servers geht nach: Der letzte Kassentag liegt in der Zukunft.");
+  if (davor && davor.tag.tag > heute) throw new LadenkasseError(UHR_GEHT_NACH);
   const [tag] = await tx
     .insert(ladenkasseTage)
     .values({

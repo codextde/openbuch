@@ -5,6 +5,7 @@ import {
   exactOf,
   gtinProblem,
   kompakteGtin,
+  type Nullsteuer,
   parseUnitPrice,
   type UnitPrice,
   unitPriceFields,
@@ -18,16 +19,18 @@ export interface Stammwerte {
   unit?: string | undefined;
   gtin?: string | undefined;
   purchasePriceExact?: number | null | undefined;
+  zeroTax?: Nullsteuer | null | undefined;
 }
 
 const UEBLICHE_EINHEIT: Record<ArticleKind, string> = { produkt: "Stk.", dienstleistung: "Std." };
 
-/** Art, Einheit, GTIN und Einkaufspreis im Artikelformular. Die Einheit folgt der Art, solange sie niemand selbst gewählt hat. */
+/** Art, Einheit, GTIN, Einkaufspreis und die Angabe zu 0 % im Artikelformular. Die Einheit folgt der Art, solange sie niemand selbst gewählt hat. */
 export function useStammfelder(initial: Stammwerte | null | undefined) {
   const [kind, setKind] = useState<ArticleKind>(initial?.kind ?? (initial?.unit ? artikelartNachEinheit(initial.unit) : "dienstleistung"));
   const [eigeneEinheit, setEinheit] = useState(initial?.unit);
   const [gtin, setGtin] = useState(initial?.gtin ?? "");
   const [einkauf, setEinkauf] = useState(typeof initial?.purchasePriceExact === "number" ? unitPriceText(unitPriceFields(initial.purchasePriceExact)) : "");
+  const [zeroTax, setZeroTax] = useState(initial?.zeroTax ?? null);
   const einkaufspreis = einkauf.trim() ? parseUnitPrice(einkauf) : null;
   const einkaufFehlt = einkauf.trim() !== "" && (einkaufspreis === null || exactOf(einkaufspreis) < 0);
   return {
@@ -39,7 +42,9 @@ export function useStammfelder(initial: Stammwerte | null | undefined) {
     setGtin,
     einkauf,
     setEinkauf,
-    werte: { kind, gtin: kompakteGtin(gtin), purchasePriceExact: einkaufspreis && exactOf(einkaufspreis) },
+    zeroTax,
+    setZeroTax,
+    werte: { kind, zeroTax, gtin: kompakteGtin(gtin), purchasePriceExact: einkaufspreis && exactOf(einkaufspreis) },
     fehler: { gtin: gtinProblem(kompakteGtin(gtin)), einkauf: einkaufFehlt ? "Gib den Einkaufspreis als Betrag ein, etwa 12,50, oder lass ihn leer." : null },
   };
 }

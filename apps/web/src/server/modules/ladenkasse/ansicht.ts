@@ -12,7 +12,7 @@ import {
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
-import { artikelspalten } from "../../db/openbuch/artikel.ts";
+import { articleExtras, artikelspalten } from "../../db/openbuch/artikel.ts";
 import { ladenkasseBons, ladenkasseBonZahlungen, ladenkassen, ladenkasseTasten, ladenkasseTse, ladenkasseVorgaenge } from "../../db/openbuch/ladenkasse.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -175,6 +175,17 @@ export async function kassenArtikel(): Promise<KassenArtikel[]> {
     }
   });
   return waren.some((w) => w.taste !== null) ? waren : waren.map((w, i) => ({ ...w, taste: i < OHNE_TASTEN ? i : null }));
+}
+
+/** Artikel mit 0 %, an denen noch steht, was das heißt: Nullsteuersatz oder Steuerbefreiung. Die Kasse verkauft sie nicht */
+export async function artikelOhneNullsteuer(): Promise<{ id: string; text: string }[]> {
+  if (await kleinunternehmerAm(today())) return [];
+  const a = schema.articles;
+  return db
+    .select({ id: a.id, text: a.description })
+    .from(a)
+    .where(and(isNull(a.archivedAt), eq(a.taxRate, 0), isNull(articleExtras.zeroTax)))
+    .orderBy(asc(a.description), asc(a.number));
 }
 
 /** Legt fest, welche Artikel eine Taste haben, in dieser Reihenfolge */

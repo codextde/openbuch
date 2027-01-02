@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { schema, type Tx } from "../../../db/index.ts";
-import { articleExtras, artikelspalten } from "../../../db/openbuch/artikel.ts";
+import { type Article, articleExtras, artikelspalten } from "../../../db/openbuch/artikel.ts";
 import { ladenkassePositionen, ladenkasseStreichungen, ladenkasseTage } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { geltendeKartenzahlung, geraetDerKasse, pruefeOhneKarte } from "../karte/lesen.ts";
@@ -52,11 +52,13 @@ const position = z.object({
 export const erfassenSchema = z.object({ kasseId: z.uuid(), vorgangId: z.uuid(), position });
 export type ErfassenInput = z.input<typeof erfassenSchema>;
 
-type Artikel = typeof schema.articles.$inferSelect & { unitPriceExact: number | null; gtin: string };
-
 /** Preis und Steuer eines Artikels, wie ihn die Kasse verkauft: brutto je Stück */
-export function artikelWare(artikel: Artikel, kleinunternehmer: boolean): Ware {
-  const steuer = kassenSteuerFuer(artikel.taxRate, kleinunternehmer);
+export function artikelWare(artikel: Article, kleinunternehmer: boolean): Ware {
+  const steuer = kassenSteuerFuer(artikel.taxRate, artikel.zeroTax, kleinunternehmer);
+  if (!steuer && artikel.taxRate === 0)
+    throw new LadenkasseError(
+      `„${artikel.description}“ hat 0 % Umsatzsteuer. Gib beim Artikel an, ob das der Nullsteuersatz oder eine Steuerbefreiung ist, dann verkauft ihn die Kasse.`,
+    );
   if (!steuer) throw new LadenkasseError(`„${artikel.description}“ hat einen Steuersatz, den die Kasse nicht kennt.`);
   // Als Kleinunternehmer ist der Preis der Preis, im Artikel steht dann keine Steuer darauf
   const satz: BasisPoints = kleinunternehmer ? 0 : artikel.taxRate;
@@ -74,7 +76,7 @@ export function artikelWare(artikel: Artikel, kleinunternehmer: boolean): Ware {
   };
 }
 
-async function findeArtikel(tx: Tx, was: { artikelId: string } | { code: string }): Promise<Artikel> {
+async function findeArtikel(tx: Tx, was: { artikelId: string } | { code: string }): Promise<Article> {
   const a = schema.articles;
   const aktiv = isNull(a.archivedAt);
   if ("artikelId" in was) {
@@ -229,7 +231,8 @@ function pruefeWiederholung(vorgang: VorgangRow, versuch: ZahlversuchRow, { zahl
 /** An einer Kasse mit Kartengerät belastet das Gerät die Karte. Tippt jemand trotzdem nur „Karte“, steht der Grund dabei, und der Inhaber sieht ihn */
 async function pruefeKarteOhneGeraet(tx: Tx, vorgang: VorgangRow, grund: string): Promise<string> {
   const [geraet, zahlung] = [await geraetDerKasse(vorgang.kasseId, tx), await geltendeKartenzahlung(vorgang.id, tx)];
-  if (!geraet || zahlung?.stand === "bezahlt") return "";
+  // Läuft am Gerät noch eine Zahlung, lehnt merkeZahlversuch jede andere ab
+  if (!geraet || zahlung) return "";
   if (grund.length >= 3) return grund;
   throw new LadenkasseError(`Karten nimmt an dieser Kasse das Gerät „${geraet.name}“. Lief die Zahlung woanders, schreib dazu, warum.`, {
     felder: ["ohneGeraet"],

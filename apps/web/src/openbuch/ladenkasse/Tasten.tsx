@@ -1,5 +1,5 @@
 import { formatEuro } from "@haben/core";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Combobox } from "../../components/Combobox.tsx";
@@ -20,7 +20,7 @@ const verschoben = (ids: readonly string[], von: number, nach: number): string[]
 };
 
 /** Welche Artikel an der Kasse eine eigene Taste haben, in welcher Reihenfolge; alle anderen findet die Suche und der Scanner */
-export function Tasten({ artikel }: { artikel: Artikel }) {
+export function Tasten({ artikel, ohneNullsteuer }: { artikel: Artikel; ohneNullsteuer: Einrichtung["ohneNullsteuer"] }) {
   const router = useRouter();
   const setze = useServerFn(setzeKassentastenFn);
   const { busy, notice, run } = useAction();
@@ -43,6 +43,19 @@ export function Tasten({ artikel }: { artikel: Artikel }) {
         Was du oft verkaufst, bekommt eine Taste. Alle anderen Artikel findest du über die Suche und den Scanner, dafür trägst du beim Artikel die GTIN ein.
         Artikel ohne Preis, mit Nachlass oder mit einer Umsatzsteuer, die die Kasse nicht kennt, fehlen hier.
       </p>
+      {ohneNullsteuer.length > 0 && (
+        <p className="banner banner-warn" style={{ margin: 0 }}>
+          <span>
+            Die Kasse verkauft {ohneNullsteuer.length === 1 ? "einen Artikel" : `${ohneNullsteuer.length} Artikel`} mit 0 % Umsatzsteuer noch nicht:{" "}
+            {ohneNullsteuer
+              .slice(0, 5)
+              .map((a) => a.text)
+              .join(", ")}
+            {ohneNullsteuer.length > 5 && " und weitere"}. Wähle bei jedem unter „Warum 0 %?“ den Nullsteuersatz oder die Steuerbefreiung.{" "}
+            <Link to="/artikel">Zu den Artikeln</Link>
+          </span>
+        </p>
+      )}
       <ol className="lk-liste">
         {ids.map((id, i) => {
           const a = je.get(id);

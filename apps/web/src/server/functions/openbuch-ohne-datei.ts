@@ -113,7 +113,7 @@ export const getZahlungswege = createServerFn({ method: "GET" })
       verrechenbareBelege(beleg),
       bauabzugVorschlag(beleg),
       isPersonengesellschaft(rechtsform) ? listGbrPartners() : null,
-      ladenbuch.ladenkasseInBetrieb(today()),
+      ladenbuch.laufendeLadenkasse(),
     ]);
     return { offen: beleg.offen, heute: today(), rechtsform, partners, gegenbelege, bauabzug, ladenkasse };
   });

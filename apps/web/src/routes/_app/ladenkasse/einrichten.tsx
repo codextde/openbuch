@@ -43,7 +43,7 @@ function EinrichtenSeite() {
         <>
           <Kassenliste kassen={daten.kassen} tsen={daten.tsen} />
           <Tseliste tsen={daten.tsen.filter((t) => t.stand === "bereit")} />
-          <Tasten artikel={daten.artikel} />
+          <Tasten artikel={daten.artikel} ohneNullsteuer={daten.ohneNullsteuer} />
           <Digital an={daten.belegLinks} />
         </>
       )}

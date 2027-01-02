@@ -14,6 +14,7 @@ import {
   discountSchema,
   ITEM_NUMBER_MAX,
   LINE_DETAIL_MAX,
+  NULLSTEUER,
   UNIT_LABEL_MAX,
   exactOf,
   gtinProblem,
@@ -87,6 +88,8 @@ export const articleInputSchema = z.object({
   requiredFields: requiredFields.default([]),
   /** Einkaufspreis netto je Einheit in Zehntausendsteln (exact-price.ts); nur intern, für die Marge */
   purchasePriceExact: z.nullable(inExactPrice(z.int().min(0, "Der Einkaufspreis ist nie negativ"))).default(null),
+  /** Was 0 % hier heißt; zählt nur bei taxRate 0. Ohne Angabe verkauft die Ladenkasse den Artikel nicht */
+  zeroTax: z.nullable(z.enum(NULLSTEUER)).default(null),
   note: z.string().trim().max(1000).default(""),
 });
 
@@ -106,6 +109,7 @@ export const articlePatchSchema = articleInputSchema
     arbeitsanteil: articleFields.arbeitsanteil.unwrap(),
     requiredFields: articleFields.requiredFields.unwrap(),
     purchasePriceExact: articleFields.purchasePriceExact.unwrap(),
+    zeroTax: articleFields.zeroTax.unwrap(),
     note: articleFields.note.unwrap(),
   })
   .partial()
@@ -185,6 +189,10 @@ function priceValues<T extends { unitPrice?: number | undefined; unitPriceExact?
   return { ...values, ...unitPriceFields(unitPriceExact ?? unitPrice * 100) };
 }
 
+/** Was 0 % heißt, steht nur an einem Artikel mit 0 % */
+const nullsteuerSpalte = ({ zeroTax, taxRate }: z.output<typeof articlePatchSchema>, before?: Article) =>
+  (taxRate ?? before?.taxRate) === 0 ? { zeroTax } : { zeroTax: null };
+
 /** Spalten für Kennzeichen und Arbeitsanteil nach der Änderung. Der Anteil muss auch zu einem neuen Preis passen. */
 function kostenColumns(values: z.output<typeof articlePatchSchema>, before?: Article) {
   const arbeitskosten = values.arbeitskosten ?? before?.arbeitskosten ?? false;
@@ -209,7 +217,9 @@ export async function insertArticle(tx: Tx, input: ArticleInput, image: ImageCol
   const values = priceValues(eingabe);
   await assertKnownUnit(values.unit, tx);
   const kind = values.kind ?? artikelartNachEinheit(values.unit);
-  return checkRequiredFields(await legeArtikelAn(tx, { ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }), kind }));
+  return checkRequiredFields(
+    await legeArtikelAn(tx, { ...values, ...image, ...kostenColumns({ ...values, arbeitsanteil }), ...nullsteuerSpalte(values), kind }),
+  );
 }
 
 async function writeArticle(actor: string, id: string, values: z.output<typeof articlePatchSchema>): Promise<Article | null> {
@@ -227,7 +237,8 @@ async function writeArticleInTransaction(
   const [before] = await tx.select(artikelspalten).from(schema.articles).where(eq(schema.articles.id, id)).for("update");
   if (!before) return null;
   if (values.number !== undefined && !gleicheArtikelnummer(values.number, before.number)) await assertArtikelnummerFrei(tx, values.number, id);
-  const row = checkRequiredFields(await aendereArtikel(tx, id, { ...values, ...kostenColumns({ ...values, arbeitsanteil }, before) }));
+  const spalten = { ...kostenColumns({ ...values, arbeitsanteil }, before), ...nullsteuerSpalte(values, before) };
+  const row = checkRequiredFields(await aendereArtikel(tx, id, { ...values, ...spalten }));
   if (discounts) await saveDiscounts(tx, row, discounts);
   else if (values.unitPrice !== undefined) {
     // PATCH und CSV ändern keine Rabatte. Nach dem Sperren des Artikels die bisherigen Beträge prüfen.

@@ -43,7 +43,7 @@ export async function kasseDaten(letzteNummer: number | null) {
     offeneKartenzahlungen(),
     offeneDifferenz(letzteNummer),
     offenesTrinkgeld(undefined, today()),
-    ladenbuch.ladenkasseInBetrieb(today()),
+    ladenbuch.laufendeLadenkasse(),
   ]);
   return {
     kategorien: kategorien.filter((k) => k.art === "ausgabe"),
@@ -56,11 +56,11 @@ export async function kasseDaten(letzteNummer: number | null) {
     karten,
     differenz,
     trinkgeldOffen,
-    /** Name der Ladenkasse, die Bargeld von Kunden annimmt; null ohne eine */
+    /** Ladenkasse, die Bargeld von Kunden annimmt, und seit wann; null ohne eine */
     ladenkasse,
   };
 }
 
 export async function tagesformularDaten() {
-  return { ...(await tagesUebersicht()), bestand: await cashBalance(undefined, today()) };
+  return { ...(await tagesUebersicht()), bestand: await cashBalance(undefined, today()), ladenkasse: await ladenbuch.laufendeLadenkasse() };
 }

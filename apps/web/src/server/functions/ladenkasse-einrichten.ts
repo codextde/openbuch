@@ -16,6 +16,7 @@ import {
   geraetDerKasse,
   kasseAendernSchema,
   kasseAnlegenSchema,
+  artikelOhneNullsteuer,
   kassenArtikel,
   legeEpsonTseAn,
   legeFiskalyTseAn,
@@ -44,10 +45,18 @@ import { detailId } from "./schemas.ts";
 export const getKassenEinrichtung = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    const [tsen, kassen, problem, artikel, portal] = await Promise.all([alleTse(), alleKassen(), einrichtungsProblem(), kassenArtikel(), loadPortalSettings()]);
+    const [tsen, kassen, problem, artikel, ohneNullsteuer, portal] = await Promise.all([
+      alleTse(),
+      alleKassen(),
+      einrichtungsProblem(),
+      kassenArtikel(),
+      artikelOhneNullsteuer(),
+      loadPortalSettings(),
+    ]);
     return {
       problem,
       artikel,
+      ohneNullsteuer,
       belegLinks: portal.active,
       tsen: await Promise.all(
         tsen.map(async (tse) => {

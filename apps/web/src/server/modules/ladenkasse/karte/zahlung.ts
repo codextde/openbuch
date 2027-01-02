@@ -54,7 +54,11 @@ export async function starteKartenzahlung(actor: string, input: z.input<typeof s
   const vorgang = await ladeVorgang(daten.vorgangId);
   if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
   const versuch = await ladeZahlversuch(vorgang.id);
-  if (versuch) throw verkaufBeendet(vorgang, versuch);
+  if (versuch) {
+    // Dieselbe Zahlung noch einmal geschickt: Der Beleg dazu ist schon da
+    if (await ladeKartenzahlung(daten.id)) return pruefeKartenzahlung(actor, daten.id, jetzt);
+    throw verkaufBeendet(vorgang, versuch);
+  }
   const geraet = await geraetDerKasse(vorgang.kasseId);
   if (!geraet) throw new LadenkasseError("Zu dieser Kasse gehört kein Kartengerät.");
   const anbieter = anbieterZu(geraet);

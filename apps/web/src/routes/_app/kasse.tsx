@@ -23,6 +23,7 @@ import { BareinnahmeFelder, bareinnahmeWahl } from "../../components/Bareinnahme
 import { CashInvoiceFields } from "../../components/CashInvoiceFields.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import type { Notice } from "../../lib/use-action.ts";
+import { nachtragAus, NachtragFeld } from "../../openbuch/ladenkasse/NachtragFeld.tsx";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 import { KasseKostenstellen } from "./-kasse-kostenstellen.tsx";
 import { BelegFeld, bewegungMitBeleg } from "./-kasse-beleg.tsx";
@@ -241,8 +242,9 @@ function CashForm({
 
   async function book(values: FormData, amount: number): Promise<string> {
     const text = String(values.get("text") ?? "").trim();
+    const nachtrag = nachtragAus(values);
     if (kind === "einnahme") {
-      const result = await createIncome({ data: { date, amount, text, steuer, ...kostenwahl } });
+      const result = await createIncome({ data: { date, amount, text, steuer, nachtrag, ...kostenwahl } });
       return `Nr. ${result.number} gebucht: Bareinnahme über ${formatEuro(amount)}, ${bareinnahmeText(steuer)}.`;
     }
     if (kind !== "rechnung") {
@@ -261,13 +263,13 @@ function CashForm({
         text: String(values.get("extraText") ?? "").trim(),
         ...kostenwahl,
       };
-      const result = await createForInvoice({ data: { invoiceId, date, amount: invoice.open, text, extra } });
+      const result = await createForInvoice({ data: { invoiceId, date, amount: invoice.open, text, nachtrag, extra } });
       return `Nr. ${result.number} gebucht: Bareinnahme Rechnung ${number} über ${formatEuro(invoice.open)}, dazu ${formatEuro(extra.amount)} als weitere Einnahme (${bareinnahmeText(extra.steuer)}).`;
     }
     // Angehakt trägt das Kästchen den Rest, den es nennt (CashInvoiceFields)
     const rest = values.get("skonto");
     const skonto = rest === null ? {} : { skonto: true, restBetrag: Number(rest) };
-    const result = await createForInvoice({ data: { invoiceId, date, amount, text, ...skonto } });
+    const result = await createForInvoice({ data: { invoiceId, date, amount, text, nachtrag, ...skonto } });
     return `Nr. ${result.number} gebucht: Bareinnahme Rechnung ${number} über ${formatEuro(amount)}${rest === null ? "" : ", Rest als Skonto ausgebucht"}.`;
   }
 
@@ -345,6 +347,7 @@ function CashForm({
           {kindHint(kind, data.rechtsform, steuer.behandlung)}
         </p>
         <NotizFeld kind={kind} rechtsform={data.rechtsform} key={kind === "einnahme" ? "notiz" : "text"} />
+        {(kind === "einnahme" || kind === "rechnung") && <NachtragFeld ladenkasse={data.ladenkasse} datum={date} />}
         {kind !== "einnahme" && kind !== "rechnung" && <BelegFeld key={`beleg-${round}`} />}
       </div>
       <div className="actions">

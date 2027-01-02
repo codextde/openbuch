@@ -15,9 +15,11 @@ import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import { createCashInvoiceEntryFn } from "../../server/functions/cash.ts";
 import { erstatteBarFn } from "../../server/functions/kasse.ts";
 import { bauabzugBuchenFn, getZahlungswege, privatZahlenFn, verrechnenFn } from "../../server/functions/openbuch-ohne-datei.ts";
+import { nachtragAus, NachtragFeld } from "../ladenkasse/NachtragFeld.tsx";
 
 type Stand = NonNullable<Awaited<ReturnType<typeof getZahlungswege>>>;
 type Weg = "privat" | "kasse" | "verrechnung" | "bauabzug";
+type Womit = "bar" | "konto";
 
 /** Knopf an der Rechnung: Geld, das nicht über die Bank kam, und Guthaben, das du auszahlst oder verrechnest */
 export function ZahlungErfassen({ invoiceId, kasse }: { invoiceId: string; kasse: boolean }) {
@@ -65,9 +67,12 @@ function wegeVon({ offen, gegenbelege, bauabzug }: Stand, kasse: boolean) {
   ];
 }
 
-function erklaerung(weg: Weg, { offen, rechtsform, ladenkasse }: Stand): string {
+/** Bargeld von Kunden nimmt die laufende Ladenkasse an; „Privat erhalten“ fragt deshalb, ob es welches war */
+const ueberLadenkasse = (weg: Weg, womit: Womit | null, { offen, ladenkasse }: Stand, datum: string) =>
+  offen > 0 && ladenkasse !== null && (weg === "privat" ? womit === "bar" : weg === "kasse" && datum >= ladenkasse.seit);
+
+function erklaerung(weg: Weg, { offen, rechtsform }: Stand): string {
   const gesellschaft = isKapitalgesellschaft(rechtsform);
-  if (weg === "kasse" && offen > 0 && ladenkasse) return `Bargeld von Kunden nimmt die Ladenkasse „${ladenkasse}“ an, dort unter „Rechnung kassieren“.`;
   if (weg === "kasse") return offen > 0 ? "Die Einnahme steht danach im Kassenbuch." : "Die Auszahlung steht danach im Kassenbuch.";
   if (weg === "verrechnung") return "Kein Geld fließt: Rechnung und Guthaben gleichen sich in dieser Höhe aus.";
   if (weg === "bauabzug") {
@@ -111,12 +116,17 @@ function Formular({
     art === "verrechnung" ? Math.min(offen, Math.abs(stand.gegenbelege.find((b) => b.id === mit)?.offen ?? offen)) : offen;
   const vorschlag = (art: Weg, mit = gegenId) => formatDecimal(art === "bauabzug" ? (stand.bauabzug?.betrag ?? offen) : hoechstens(art, mit));
   const [betrag, setBetrag] = useState(vorschlag("privat"));
-  const [fehler, setFehler] = useState<{ betrag?: string; server?: string }>({});
+  const [fehler, setFehler] = useState<{ betrag?: string; womit?: string; server?: string }>({});
+  const [womit, setWomit] = useState<Womit | null>(null);
+  const fragtWomit = weg === "privat" && stand.offen > 0 && stand.ladenkasse !== null;
+  const anDerKasse = ueberLadenkasse(weg, womit, stand, datum);
   const partner = useGbrPartnerFeld(weg === "privat" ? stand.partners : null, { feldregeln: true });
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const nachtrag = nachtragAus(new FormData(event.currentTarget));
     if (!partner.check()) return;
+    if (fragtWomit && !womit) return setFehler({ womit: "Wähle, wie das Geld kam." });
     const cents = parseEuro(betrag);
     if (cents === null || cents <= 0) return setFehler({ betrag: amountError("den Betrag", 119_00) });
     if (cents > hoechstens(weg, gegenId))
@@ -124,7 +134,7 @@ function Formular({
     setBusy(true);
     setFehler({});
     try {
-      await buchen(weg, { id, invoiceId, datum, betrag: cents }, { offen: stand.offen, gegenId, partnerNumber: partner.partnerNumber });
+      await buchen(weg, { id, invoiceId, datum, betrag: cents }, { offen: stand.offen, gegenId, partnerNumber: partner.partnerNumber, womit, nachtrag });
       await router.invalidate();
       setBusy(false);
       onClose();
@@ -148,13 +158,25 @@ function Formular({
         describedBy="zahlung-weg"
       />
       <p id="zahlung-weg" className="small muted" style={{ margin: 0 }}>
-        {erklaerung(weg, stand)}{" "}
+        {anDerKasse ? `Bargeld von Kunden nimmt die Ladenkasse „${stand.ladenkasse!.name}“ an, dort unter „Rechnung kassieren“.` : erklaerung(weg, stand)}{" "}
         {weg === "kasse" && stand.offen > 0 && (
           <Link to="/kasse" search={{ rechnung: invoiceId }}>
             Mit Skonto oder Trinkgeld im Kassenbuch erfassen
           </Link>
         )}
       </p>
+      {fragtWomit && (
+        <Optionsfelder
+          label="Wie kam das Geld?"
+          options={[
+            { value: "konto", label: "Auf ein privates Konto" },
+            { value: "bar", label: "Bar" },
+          ]}
+          value={womit}
+          onChange={setWomit}
+          error={fehler.womit}
+        />
+      )}
       {weg === "verrechnung" && (
         <Field label={stand.offen > 0 ? "Mit dem Guthaben" : "Mit der Rechnung"}>
           {(control) => (
@@ -180,6 +202,7 @@ function Formular({
         </Field>
       </div>
       {partner.feld}
+      {weg === "kasse" && stand.offen > 0 && <NachtragFeld ladenkasse={stand.ladenkasse} datum={datum} />}
       {fehler.server && (
         <p className="error" role="alert" style={{ margin: 0 }}>
           {fehler.server}
@@ -189,7 +212,7 @@ function Formular({
         <button type="button" className="btn" onClick={onClose} disabled={busy}>
           Abbrechen
         </button>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy || anDerKasse}>
           {busy ? "Bucht …" : "Buchen"}
         </button>
       </div>
@@ -206,12 +229,18 @@ function useBuchen() {
   return async (
     weg: Weg,
     zahlung: { id: string; invoiceId: string; datum: string; betrag: number },
-    { offen, gegenId, partnerNumber }: { offen: number; gegenId: string; partnerNumber: number | undefined },
+    {
+      offen,
+      gegenId,
+      partnerNumber,
+      womit,
+      nachtrag,
+    }: { offen: number; gegenId: string; partnerNumber: number | undefined; womit: Womit | null; nachtrag: string },
   ): Promise<unknown> => {
     if (weg === "verrechnung") return verrechnen({ data: { ...zahlung, gegenId } });
     if (weg === "bauabzug") return bauabzug({ data: zahlung });
-    if (weg === "privat") return privat({ data: { ...zahlung, partnerNumber } });
+    if (weg === "privat") return privat({ data: { ...zahlung, partnerNumber, ...(womit ? { womit } : {}) } });
     const bar = { invoiceId: zahlung.invoiceId, date: zahlung.datum, amount: zahlung.betrag };
-    return offen > 0 ? einnehmen({ data: bar }) : erstatten({ data: { ...bar, offen: -offen } });
+    return offen > 0 ? einnehmen({ data: { ...bar, nachtrag } }) : erstatten({ data: { ...bar, offen: -offen } });
   };
 }

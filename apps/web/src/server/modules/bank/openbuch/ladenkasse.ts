@@ -12,8 +12,9 @@ import { createCashInvoiceEntry, lockCashInvoice } from "../cash-invoice.ts";
 import { lockCash } from "../cash-lock.ts";
 import { bucheKassenArt } from "../kasse-arten.ts";
 import { tageseinnahmeGilt } from "../tageseinnahme-lesen.ts";
+import { pruefeRechnungFrei } from "./ladenkasse-pflicht.ts";
 
-export { laufendeLadenkasse, ladenkasseInBetrieb } from "./ladenkasse-pflicht.ts";
+export { laufendeLadenkasse } from "./ladenkasse-pflicht.ts";
 export { bareinnahmeKostenSchema, bareinnahmeSteuerSchema } from "../cash-income.ts";
 export { nebenDerKasseText, nebenDerLadenkasse } from "./neben-der-ladenkasse.ts";
 
@@ -123,6 +124,7 @@ const ABGELEHNT = "Lass sie überweisen.";
 export async function rechnungAnDerKasse(tx: Tx, invoiceId: string, betrag: Cents, datum: string): Promise<RechnungAnDerKasse> {
   await lockCash(tx);
   const { invoice } = await lockCashInvoice(tx, { invoiceId, date: datum, amount: betrag, text: "", nachtrag: "", skonto: false });
+  await pruefeRechnungFrei(tx, invoiceId, invoice.number!);
   const angaben = { nummer: invoice.number!, kunde: kaeuferAnzeige(invoice.buyer) };
   const leistung = invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate;
   if (invoice.variant === "abschlag" || leistung > datum)

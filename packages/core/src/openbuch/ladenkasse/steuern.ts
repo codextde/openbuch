@@ -37,10 +37,14 @@ export type VerkaufsSteuer = Exclude<KassenSteuer, "nicht_steuerbar">;
 export const verkaufsSteuern = (kleinunternehmer: boolean): VerkaufsSteuer[] =>
   kleinunternehmer ? ["kleinunternehmer"] : ["voll", "ermaessigt", "nullsatz", "steuerfrei"];
 
-/** Steuer eines Artikels an der Kasse; null bei einem Satz, den die Kasse nicht kennt */
-export function kassenSteuerFuer(satz: BasisPoints, kleinunternehmer: boolean): VerkaufsSteuer | null {
+/** Was 0 % bei einem Artikel heißt: Nullsteuersatz (§ 12 Abs. 3 UStG) oder Steuerbefreiung (§ 4 UStG) */
+export const NULLSTEUER = ["nullsatz", "steuerfrei"] as const satisfies readonly VerkaufsSteuer[];
+export type Nullsteuer = (typeof NULLSTEUER)[number];
+
+/** Steuer eines Artikels an der Kasse; null bei einem Satz, den die Kasse nicht kennt, und bei 0 % ohne Angabe, was es heißt */
+export function kassenSteuerFuer(satz: BasisPoints, nullsteuer: Nullsteuer | null, kleinunternehmer: boolean): VerkaufsSteuer | null {
   if (kleinunternehmer) return "kleinunternehmer";
-  return satz === 1900 ? "voll" : satz === 700 ? "ermaessigt" : satz === 0 ? "nullsatz" : null;
+  return satz === 1900 ? "voll" : satz === 700 ? "ermaessigt" : satz === 0 ? nullsteuer : null;
 }
 
 /** Dieselbe Steuer, wie das Kassenbuch sie bucht */
