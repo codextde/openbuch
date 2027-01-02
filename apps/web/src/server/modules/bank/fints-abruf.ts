@@ -10,9 +10,9 @@ import { storeStatement } from "./statement-import.ts";
 import { BANK_SYNC_ACTOR } from "./bank-sync.ts";
 import { abrufQuelle } from "./openbuch/abruf-kennt-ab.ts";
 import { abrufplan } from "./openbuch/abruftakt.ts";
-import { syncStart } from "./abruf-beginn.ts";
+import { ersterTag, syncStart } from "./abruf-beginn.ts";
 import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
-import { istKarte, kartenAbruf, kartenbeginn, karteSpeichern, kontoKennung } from "./fints-karte.ts";
+import { istKarte, kartenAbruf, kartenbeginn, karteSpeichern, kontoKennung, nichtUebernommen } from "./fints-karte.ts";
 import { type EigenerZugang, eigenerZugang, eigenerZugangNachAbruf, pinFragen } from "./fints-pin.ts";
 import { zugabenHolen } from "./fints-zugaben.ts";
 import { fintsAdressePruefen, fintsHost } from "./openbuch/fints-adresse.ts";
@@ -141,7 +141,9 @@ async function abschliessen(a: Abruf, fehler: string | null, status: Abrufstatus
 
 async function speichern(a: Abruf, index: number, konto: FintsKonto, statements: Parameters<typeof fintsStatement>[0]["statements"], von: string) {
   const account = a.accounts[index]!;
-  const statement = fintsStatement({ iban: account.iban, accountName: konto.product, statements, dateFrom: von, dateTo: a.today });
+  // Beim ersten Abruf der angefragte Beginn; ein schon vor #4626 abgerufenes Konto hat höchstens den gewählten Tag
+  const notBefore = account.syncedTo ? ersterTag(account) : von;
+  const statement = fintsStatement({ iban: account.iban, accountName: konto.product, statements, dateFrom: von, dateTo: a.today, notBefore });
   const stored = await speichernMitVormerkungen(a.actor, account.bankAccountId, fintsVormerkungen(statements), async (tx) => {
     await assertVerbunden(a, tx);
     return storeStatement(tx, statement, abrufQuelle(a, statements, von), account.bankAccountId);
@@ -160,14 +162,15 @@ async function speichern(a: Abruf, index: number, konto: FintsKonto, statements:
     a.unvollstaendig = true;
   }
   // Folgeabrufe überlappen sich, ein übersprungener Umsatz fällt deshalb nicht als Lücke auf
-  if (statement.transactions.length < statements.flatMap((s) => s.transactions).length) {
+  if (statement.transactions.length + statement.beforeStart < statements.flatMap((s) => s.transactions).length) {
     a.hinweise.push(...statement.warnings);
     a.unvollstaendig = true;
   }
+  a.hinweise.push(...nichtUebernommen(account.name, statement.beforeStart, notBefore));
   if (stored.quelle) a.hinweise.push(stored.quelle);
   if (statements.some((s) => s.vorgemerktUnlesbar))
     a.hinweise.push(`${account.name}: Vorgemerkte Umsätze der Bank konnte Haben nicht lesen, die gebuchten sind da.`);
-  a.accounts[index] = { ...account, syncedTo: a.today };
+  a.accounts[index] = { ...account, ...(!account.syncedTo && { syncedFrom: von }), syncedTo: a.today };
 }
 
 /** Ruft die Konten ab index ab, eines nach dem anderen; nach einer TAN geht es beim selben Konto weiter */

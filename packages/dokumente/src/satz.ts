@@ -3,6 +3,7 @@ import { createRenderClient, RenderLimitError, RenderProcessError } from "./rend
 import type { RenderJob } from "./render-protocol.ts";
 import type { Logo } from "./types.ts";
 import { PACKAGE_DIR } from "./typst-compiler.ts";
+import { zeichenFehler } from "./zeichen-fehler.ts";
 
 /*
  * Setzt die eingebauten Vorlagen, immer im Render-Prozess: Endet Typst unerwartet, scheitert nur dieser eine Auftrag. Ein
@@ -21,14 +22,6 @@ const UNGEWOEHNLICHE_ZEICHEN =
   "Das kann an ungewöhnlichen Zeichen in einem Text liegen, etwa in einem Namen oder einer Beschreibung. Bitte den Text ändern und es noch einmal versuchen.";
 const ZU_UMFANGREICH = "Vielleicht ist das Dokument zu umfangreich. Ein kürzerer Zeitraum oder weniger Positionen können helfen.";
 
-/** So nennt Typst Zeichen, die es in PDF/A nicht setzen kann; der Text steht darin als Rust-Zeichenkette */
-const FEHLENDES_ZEICHEN = /the text `\\*"(.+?)\\*"` could not be displayed/;
-const fehlendeZeichen = (meldung: string): string | undefined =>
-  FEHLENDES_ZEICHEN.exec(meldung)?.[1]?.replace(/\\+u\{([0-9a-f]+)\}/g, (_, code: string) => `U+${code.toUpperCase()}`);
-
-/** Ein Zeichen fehlt in allen Schriften; mit ihr erkennt glypheFehlt (ersatzzeichen.ts) den Fall an der fertigen Meldung */
-export class GlypheFehltError extends RenderProcessError {}
-
 const meldungAus = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Der Nutzer sieht die Meldung statt einer Fehler-ID, sonst erführe der Betreiber nichts. Ohne Text aus dem Dokument */
@@ -39,12 +32,6 @@ export async function mitMeldung<T>(label: string, setzen: () => Promise<T>): Pr
   try {
     return await setzen();
   } catch (error) {
-    // Auf dem Server gibt es nur die mitgelieferten Schriften, ohne Emojis und etwa ohne Chinesisch oder Arabisch
-    const zeichen = fehlendeZeichen(meldungAus(error));
-    if (zeichen) {
-      warne(label, new RenderProcessError("Zeichen im Text fehlen in der Schrift."));
-      throw new GlypheFehltError(`${label} konnte nicht erzeugt werden: Die Schrift enthält „${zeichen.trim()}“ nicht. Bitte ersetz diese Zeichen im Text.`);
-    }
     const meldung = `${label} konnte nicht erzeugt werden: ${meldungAus(error)}`;
     if (!(error instanceof RenderProcessError)) throw new Error(meldung, { cause: error });
     warne(label, error);
@@ -55,9 +42,16 @@ export async function mitMeldung<T>(label: string, setzen: () => Promise<T>): Pr
 const setze = (template: string, data: unknown, date: string, files: RenderJob["files"]): Promise<Uint8Array> =>
   renderer.renderPdf({ workspace: TEMPLATES, main: join(TEMPLATES, template), data, files, inTeilen: template === "bericht.typ" }, date);
 
-/** Eine Vorlage aus templates/ als PDF/A-3b; label steht vorn in der Meldung, files liegen nur für diesen Lauf neben der Vorlage */
-export function setzeVorlage(template: string, data: unknown, date: string, label: string, files: RenderJob["files"] = []): Promise<Uint8Array> {
-  return mitMeldung(label, () => setze(template, data, date, files));
+/**
+ * Eine Vorlage aus templates/ als PDF/A-3b; label steht vorn in der Meldung, files liegen nur für diesen Lauf neben der Vorlage.
+ * Fehlt eine Glyphe, nennt der Fehler das Zeichen und wo es in data steht (ZeichenFehler)
+ */
+export async function setzeVorlage(template: string, data: unknown, date: string, label: string, files: RenderJob["files"] = []): Promise<Uint8Array> {
+  try {
+    return await mitMeldung(label, () => setze(template, data, date, files));
+  } catch (error) {
+    throw zeichenFehler(error, data) ?? error;
+  }
 }
 
 /** Ob Typst eine Vorlage zur Probe setzt. Endete der Prozess, etwa aus Speichermangel, sagt das nichts über den Inhalt */

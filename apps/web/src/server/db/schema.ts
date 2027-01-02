@@ -83,6 +83,7 @@ import {
   type SkontoStufe,
   type TaxShare,
   type DirektKategorie,
+  type BuchungsregelBedingung,
   BESCHAEFTIGUNGSARTEN,
   KONFESSIONEN,
   type Beschaeftigungsart,
@@ -631,6 +632,18 @@ export const vatExtensions = pgTable(
   },
   (t) => [check("vat_extensions_from_month", sql`${t.fromMonth} between 1 and 12`)],
 );
+
+/**
+ * „Nicht mehr vorschlagen“ am Hinweis auf die Dauerfristverlängerung (#4345), je Abgabeart: Monatlich kostet sie eine
+ * Sondervorauszahlung, vierteljährlich nichts. Nach einem Wechsel fragt Haben deshalb einmal neu.
+ */
+export const vatExtensionDismissals = pgTable("vat_extension_dismissals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  frequency: text("frequency", { enum: ["monatlich", "vierteljaehrlich"] })
+    .notNull()
+    .unique(),
+  dismissedAt: timestamp("dismissed_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Prüfungen und Übermittlungen des Antrags auf Dauerfristverlängerung bzw. der Sondervorauszahlung (USt 1 H), nur anhängen */
 export const vatExtensionSubmissions = pgTable(
@@ -1340,6 +1353,7 @@ export const mailLog = pgTable("mail_log", {
       "mahnung",
       "angebot",
       "nachfassen",
+      "auftragsbestaetigung",
       "pruefwert",
       "uebersicht",
       "ratenzahlung",
@@ -1350,6 +1364,7 @@ export const mailLog = pgTable("mail_log", {
       "benachrichtigung",
       "postfach",
       "ruecknahme",
+      // Auftragsbestätigung bis Haben #4386; gesendet wird mit „auftragsbestaetigung“
       "bestaetigung",
       "lieferschein",
       "entwurf",
@@ -1367,7 +1382,10 @@ export const mailLog = pgTable("mail_log", {
   cc: text("cc"),
   invoiceId: uuid("invoice_id").references(() => invoices.id),
   dunningId: uuid("dunning_id").references(() => dunnings.id),
+  /** Das Angebot, auch bei seiner Auftragsbestätigung auf Abruf (#4386) */
   quoteId: uuid("quote_id").references(() => quotes.id),
+  /** Festgeschriebene Auftragsbestätigung (#4386) */
+  orderConfirmationId: uuid("order_confirmation_id").references(() => orderConfirmations.id),
   /** Nur an der Übersicht offener Rechnungen (#4060): Sie gehört zu einem Kunden, nicht zu einem Beleg */
   contactId: uuid("contact_id").references(() => contacts.id),
   /** Dateinamen der Anhänge */
@@ -3030,6 +3048,8 @@ export const deliveryNoteDrafts = pgTable(
     replacesId: uuid("replaces_id").references((): AnyPgColumn => deliveryNotes.id),
     issueDate: date("issue_date", { mode: "string" }).notNull(),
     deliveryDate: date("delivery_date", { mode: "string" }).notNull(),
+    /** Kopftext über den Positionen, etwa der Bezug auf einen Abruf */
+    intro: text("intro").notNull().default(""),
     note: text("note").notNull().default(""),
     lines: jsonb("lines").$type<DeliveryNoteLineRef[]>().notNull(),
     /** Lieferanschrift dieses Lieferscheins (#2433), beim Anlegen die der Bestätigung; null = die des Kunden */
@@ -3485,11 +3505,8 @@ export const textBlocks = pgTable(
       "text_blocks_standard_fuer",
       sql`${t.standardFuer} is null or ${t.standardFuer} in ('rechnung', 'angebot', 'auftragsbestaetigung', 'lieferschein', 'mahnstufe_1', 'mahnstufe_2', 'mahnstufe_3')`,
     ),
-    // Der Lieferschein hat nur einen Hinweis; ein Standard gilt für alle Kunden
-    check(
-      "text_blocks_standard_passt",
-      sql`${t.standardFuer} is null or (${t.contactId} is null and not (${t.standardFuer} = 'lieferschein' and ${t.kind} = 'kopf'))`,
-    ),
+    // Ein Standard gilt für alle Kunden
+    check("text_blocks_standard_passt", sql`${t.standardFuer} is null or ${t.contactId} is null`),
     check("text_blocks_markenprofil", sql`${t.letterheadProfileId} is null or ${t.standardFuer} is not null`),
     uniqueIndex("text_blocks_standard")
       .on(t.standardFuer, t.kind)
@@ -4660,6 +4677,8 @@ export type BankConnectionAccount = {
   bankAccountId: string;
   /** Abgerufen bis einschließlich dieses Tages */
   syncedTo: string | null;
+  /** Nur FinTS: Beginn des ersten Abrufs; ohne fetchFrom der erste Tag des Kontos (abruf-beginn.ts, ersterTag, #4626) */
+  syncedFrom?: string;
   /** Erster Abruf eines Kontos ohne Umsätze in Haben ab diesem Tag statt ab Jahresbeginn (Umzug unter dem Jahr) */
   fetchFrom?: string;
   /** fetchFrom ist nicht der Tag aus dem Formular, sondern folgt aus vorhandenen Umsätzen oder einem früheren Abruf (FinTS, #4211) */
@@ -4798,6 +4817,54 @@ export const bankTransactions = pgTable(
     index("bank_transactions_amount_search_idx").on(t.amount),
     index("bank_transactions_booking_date_search_idx").on(t.bookingDate),
   ],
+);
+
+/**
+ * Eigene Buchungsregeln für Zahlungen (#4497): Bedingungen auf Gegenpartei, Betrag und Verwendungszweck, Aktion ein
+ * Buchungsvorschlag auf Kategorie und Steuersatz. Regeln schlagen nur vor; gebucht wird erst nach dem Bestätigen.
+ * `position` ist die Priorität, die erste passende Regel gewinnt. `all_accounts` gilt für alle Konten, sonst stehen die
+ * Konten in `bank_booking_rule_accounts`. Die Bedingungen liegen als JSONB-Liste vor: Sie werden nie einzeln abgefragt,
+ * sondern mit der Regel geladen.
+ */
+export const bookingRules = pgTable(
+  "bank_booking_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    position: integer("position").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    /** Alle Bedingungen müssen zutreffen; false: eine genügt */
+    matchAll: boolean("match_all").notNull().default(true),
+    /** Gilt für alle Konten; false: nur für die in bank_booking_rule_accounts */
+    allAccounts: boolean("all_accounts").notNull().default(true),
+    category: text("category").$type<DirektKategorie>().notNull(),
+    /** Basispunkte wie KategorieAngabe.steuersatz: 0, 700 oder 1900 */
+    taxRate: integer("tax_rate").$type<BasisPoints>().notNull(),
+    /** Eigenes Aufwands- oder Erlöskonto; das Löschen blockiert, solange eine Regel darauf zeigt */
+    ownAccountId: uuid("own_account_id").references(() => ownAccounts.id, { onDelete: "restrict" }),
+    conditions: jsonb("conditions").$type<BuchungsregelBedingung[]>().notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("bank_booking_rules_position", sql`${t.position} >= 0`),
+    check("bank_booking_rules_tax_rate", sql`${t.taxRate} in (0, 700, 1900)`),
+    check("bank_booking_rules_conditions", sql`jsonb_typeof(${t.conditions}) = 'array' and jsonb_array_length(${t.conditions}) >= 1`),
+  ],
+);
+
+/** Konten, für die eine Buchungsregel gilt; nur bei `all_accounts = false` */
+export const bookingRuleAccounts = pgTable(
+  "bank_booking_rule_accounts",
+  {
+    ruleId: uuid("rule_id")
+      .notNull()
+      .references(() => bookingRules.id, { onDelete: "cascade" }),
+    bankAccountId: uuid("bank_account_id")
+      .notNull()
+      .references(() => bankAccounts.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.bankAccountId] })],
 );
 
 /**
@@ -5474,6 +5541,11 @@ export const allocations = pgTable(
      * Eingang). Die Gegenzeile beim Aufheben trägt denselben Bezug; die Überzahlung selbst trägt keinen.
      */
     overpaymentId: uuid("overpayment_id").references((): AnyPgColumn => allocations.id),
+    /**
+     * Aus dem Vorschlag einer eigenen Buchungsregel gebucht (#4497): Solche Zuordnungen zählen nicht als Lernhistorie,
+     * sonst lehrte eine schmale Regel alle Umsätze derselben Gegenpartei. Bestandszeilen bleiben leer.
+     */
+    fromRule: boolean("from_rule"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -6331,6 +6403,8 @@ export type LexofficeImportProgress = {
   nachgezogen?: number;
   /** In Lexware Office geändert, in Haben schon gebucht oder mit anderem Betrag: nur genannt, nicht geändert (#4516) */
   nurGenannt?: { lexofficeId: string; number: string; message: string }[];
+  /** Lexware Office, Public API: Dieser Lauf hat zu jeder früher übernommenen PDF-Datei einmal nach dem XML gefragt (#4515) */
+  xmlGefragt?: boolean;
   /** sevDesk: Vorlagen wiederkehrender Belege, in diesem Lauf als Dauerbelege übernommen */
   recurring?: number;
   /** sevDesk: Lauf aus einer Sicherung aus der Web-Oberfläche (#3629), mit dem Zeitpunkt der Sicherung */

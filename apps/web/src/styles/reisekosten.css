@@ -44,7 +44,7 @@
 .reise-weitere { align-self: flex-start; }
 .reise-zusammen { display: flex; flex-direction: column; gap: 8px; margin: 0; max-width: 420px; }
 .reise-zusammen > div { display: flex; justify-content: space-between; gap: 16px; }
-.reise-zusammen dt { color: var(--ink-2); }
+.reise-zusammen dt { color: var(--muted); }
 .reise-zusammen dd { margin: 0; }
 .reise-zusammen > .reise-gesamt { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
 .reise-zusammen > .reise-gesamt dt { color: var(--ink); }

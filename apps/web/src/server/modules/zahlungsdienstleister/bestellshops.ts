@@ -12,7 +12,9 @@ import {
 import { z } from "zod";
 import { formatEuro } from "@haben/core";
 import { formatDate } from "../../../lib/format.ts";
+import { berlinTimestamp } from "../bank/index.ts";
 import type { Fenster, PspAdapter } from "./adapter.ts";
+import { deutschesFenster } from "./deutsches-fenster.ts";
 import { minusDays, utcDay } from "./regeln.ts";
 import { type BekannteBewegung, bekannteBewegungen, gesehenLaden, gesehenMerken, shopVerbindung } from "./shop-gesehen.ts";
 import { SHOP_FELDER, shopAdresse, shopClientVon, shopFehler, type ShopZugang, shopHinweis, shopZugangAusEingabe, shopZugangLesen } from "./shop-zugang.ts";
@@ -206,10 +208,7 @@ const bestelladapter = ({ anbieter, adresse, ohne, ...texte }: Angaben): PspAdap
       throw shopFehler(texte.name, anbieter, error);
     }
   },
-  fenster(fetchFrom, now) {
-    const dateTo = utcDay(now);
-    return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
-  },
+  fenster: deutschesFenster,
   async holen(zugang, config, { accountId, dateFrom, dateTo, now }) {
     const quelle = { provider: anbieter, accountId, verbindung: await shopVerbindung(anbieter, accountId) };
     const { bewegungen, hinweise, gesehen, unfertig } = await lesen(zugang, liste(config.ausgenommen), { dateFrom, dateTo }, quelle);
@@ -221,6 +220,7 @@ const bestelladapter = ({ anbieter, adresse, ohne, ...texte }: Angaben): PspAdap
       von: [dateFrom, ...bewegungen.map((u) => u.datum)].sort()[0]!,
       bis: dateTo,
       jetzt: now,
+      abgerufen: berlinTimestamp(now),
       bewegungen,
       // Hält den Zeitraum offen, bis alles gelesen ist
       offen: unfertig === null ? [] : [{ bookingDate: dateFrom, reason: "Noch nicht alle Bestellungen des Shops gelesen." }],

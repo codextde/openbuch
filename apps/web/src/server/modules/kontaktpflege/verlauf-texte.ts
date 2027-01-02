@@ -97,6 +97,8 @@ const MAIL: Record<string, string> = {
   belegkorrektur: "Bitte um Korrektur",
   postfach: "Rückmeldung zu einer Datei",
   ruecknahme: "Rücknahme der Mahnung per E-Mail",
+  auftragsbestaetigung: "Auftragsbestätigung per E-Mail",
+  // E-Mails von vor #4386
   bestaetigung: "Auftragsbestätigung per E-Mail",
   lieferschein: "Lieferschein per E-Mail",
   entwurf: "Entwurf per E-Mail",

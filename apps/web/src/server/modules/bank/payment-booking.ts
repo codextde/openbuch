@@ -121,6 +121,7 @@ export async function lockTransaction(tx: Tx, id: string) {
       bookingDate: schema.bankTransactions.bookingDate,
       counterpartyName: schema.bankTransactions.counterpartyName,
       counterpartyIban: schema.bankTransactions.counterpartyIban,
+      transactionPurpose: schema.bankTransactions.purpose,
       ledgerIndex: schema.bankAccounts.ledgerIndex,
       bankLedgerIndex: schema.bankAccounts.bankLedgerIndex,
       cardClearingAccount: schema.bankAccounts.cardClearingAccount,
@@ -211,6 +212,8 @@ export interface Buchungsoptionen {
   ibanAmKontakt?: boolean;
   /** Der Rest, den derselbe Schritt nach einer erstatteten Korrektur ausbucht (ausfallNachErstattung) */
   ausfall?: Ausfall | undefined;
+  /** Interne Herkunft (#4497): Der Aufrufer weiß bereits, dass die Kategorie aus einer Buchungsregel stammt */
+  fromRule?: boolean;
 }
 
 /**

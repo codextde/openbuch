@@ -75,12 +75,21 @@ function kartenumsatz(t: CreditCardStatement, index: number): ParsedTransaction 
 }
 
 /**
- * Kartenumsätze als Auszug wie aus einer Datei; Buchungstag ist der Tag des Kaufs. Käufe vor `nichtVor` (Umzug unter dem Jahr)
- * stehen in der alten Buchhaltung und fallen weg, auch wenn die Bank sie erst danach bucht.
+ * Kartenumsätze als Auszug wie aus einer Datei; Buchungstag ist der Tag des Kaufs. Käufe vor `nichtVor`, dem ersten Tag des
+ * Kontos, stehen in der alten Buchhaltung: Sie fallen weg, auch wenn die Bank sie erst danach bucht, und stehen als Zahl in `beforeStart`.
+ * Mit `nachBuchung` gilt dafür der Buchungstag der Bank: Folgt der erste Tag aus einer Datei, fehlt ihr ein Kauf, den die Bank erst danach bucht.
  */
-export function kartenauszug(input: { name: string; umsaetze: CreditCardStatement[]; dateFrom: string; dateTo: string; nichtVor?: string }): ParsedStatement {
-  const alle = input.umsaetze.map(kartenumsatz);
-  const gelesen = alle.filter((t) => !t || !input.nichtVor || t.bookingDate >= input.nichtVor);
+export function kartenauszug(input: {
+  name: string;
+  umsaetze: CreditCardStatement[];
+  dateFrom: string;
+  dateTo: string;
+  nichtVor?: string;
+  nachBuchung?: boolean;
+}): ParsedStatement & { beforeStart: number } {
+  const alle = input.umsaetze.map((u, index) => ({ t: kartenumsatz(u, index), gebucht: fintsDay(u.transactionDate) }));
+  const tag = (t: ParsedTransaction, gebucht: string | null | undefined) => (input.nachBuchung && gebucht) || t.bookingDate;
+  const gelesen = alle.flatMap(({ t, gebucht }) => (!t || !input.nichtVor || tag(t, gebucht) >= input.nichtVor ? [t] : []));
   const transactions = gelesen
     .filter((t): t is ParsedTransaction => t !== null)
     .map((t, order) => ({ t, order }))
@@ -89,6 +98,7 @@ export function kartenauszug(input: { name: string; umsaetze: CreditCardStatemen
   const erster = transactions[0]?.bookingDate;
   const fehlen = gelesen.length - transactions.length;
   return {
+    beforeStart: alle.length - gelesen.length,
     format: "fints",
     accountName: input.name,
     currency: "EUR",

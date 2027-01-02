@@ -49,7 +49,7 @@ In einer Rechnung aus einem Angebot, einer Bestätigung oder Lieferscheinen steh
 | Rechnung, Angebot | Kopftext des neuen Entwurfs | Fußtext des neuen Entwurfs |
 | Mahnung, je Stufe (Zahlungserinnerung, 1. Mahnung, letzte Mahnung) | Einleitung der Stufe, mit Anrede | Schluss der Stufe |
 | Auftragsbestätigung | Kopftext im Formular; aus einem Angebot, wenn dort nichts Eigenes steht | Fußtext im Formular; aus einem Angebot, wenn dort nichts Eigenes steht |
-| Lieferschein | Kopftext des Belegs | Fußtext des neuen Entwurfs |
+| Lieferschein | Kopftext des neuen Entwurfs | Fußtext des neuen Entwurfs |
 | Rechnungskorrektur, Storno | Kopftext; ohne Standard leer | Fußtext; ohne Standard leer |
 
 - **Aus einem Beleg wird der nächste:** Steht im Angebot unverändert der Standardtext, bekommt die Auftragsbestätigung, die Rechnung oder der Lieferschein daraus den Standard der eigenen Belegart. Einen selbst geschriebenen Text nimmt OpenBuch mit, ebenso den Text des Angebots, wenn die neue Belegart keinen Standard hat. Unter dem Kopftext der Rechnung steht, was gilt.

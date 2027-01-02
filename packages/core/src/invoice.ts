@@ -52,6 +52,8 @@ export type InvoiceLineInput = z.infer<typeof invoiceLineInputSchema>;
 export const LINE_DETAIL_MAX = 2000;
 /** Höchstlänge des Fußtexts eines Lieferscheins (deliveryNoteDraftSchema, freeDeliveryNoteDraftSchema, Formular) */
 export const DELIVERY_NOTE_FOOTER_MAX = 5000;
+/** Höchstlänge des Kopftexts eines Lieferscheins, wie beim Fußtext: OpenBuch nahm schon vor #3119 längere an */
+export const DELIVERY_NOTE_INTRO_MAX = 5000;
 
 /**
  * Höchstlänge der Artikelnummer (BT-155) in Position und Artikelkatalog gleich, damit die Nummer auf beiden Wegen

@@ -97,7 +97,7 @@ export interface DeliveryNoteDocument extends Letterhead {
   >[];
   /** Nummern wie auf Angebot bzw. Rechnung (#2259); fehlt = durchgehend */
   groupedNumbering?: boolean;
-  /** Einleitung über den Positionen */
+  /** Kopftext über den Positionen, etwa der Bezug auf einen Abruf */
   intro?: string;
   note?: string;
   language?: Language;
@@ -109,7 +109,7 @@ export interface DeliveryNoteDocument extends Letterhead {
   replaces?: { number: string; date: string; title?: string };
 }
 
-/** Lieferschein: Positionen mit Menge, ohne Preise, mit Feld für die Empfangsbestätigung */
+/** Lieferschein: Positionen mit Menge, ohne Preise, mit Feld für die Empfangsbestätigung, solange die Gestaltung es nicht abschaltet */
 export function deliveryNotePdfData(lieferschein: DeliveryNoteDocument) {
   // Der freie Lieferschein hat nichts aus einem festgeschriebenen Beleg. Mit Bezug steht □ auch in der Kundennummer, wenn man
   // im Entwurf einen anderen Kunden gewählt hat: Woher sie kommt, weiß das Blatt nicht
@@ -178,10 +178,10 @@ export function deliveryNotePdfData(lieferschein: DeliveryNoteDocument) {
     })),
     totals: null,
     payment: null,
-    signature: { text: t.received, label: t.signature },
+    ...(doc.options?.receiptConfirmation === false ? {} : { signature: { text: t.received, label: t.signature } }),
     qr: null,
     taxNote: null,
-    ...(doc.intro ? belegText("intro", doc.intro) : {}),
+    ...belegText("intro", doc.intro),
     ...belegText("note", doc.note),
     ...footerData(seller, t, doc),
   };

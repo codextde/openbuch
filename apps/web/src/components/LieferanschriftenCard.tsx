@@ -12,7 +12,7 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { AnschriftFelder, anschriftFehler, anschriftWerte, anschriftZeile, type AnschriftWerte } from "./DeliveryAddressFields.tsx";
 import { AnschriftVerwendung, type AnschriftZusatz, AnschriftZusatzFelder, anschriftZusatz, anschriftZusatzFehler } from "./kontakte/AnschriftZusatzFelder.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
-import { Trait } from "./Status.tsx";
+import { Badge } from "./Status.tsx";
 
 /** Schlüssel je Zeile aus dem Inhalt, die Liste hat keine ids; gleiche Einträge zählen hoch */
 function zeilenSchluessel(liste: readonly Lieferanschrift[]): string[] {
@@ -199,8 +199,8 @@ function LieferanschriftZeile({
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <strong>{anschrift.bezeichnung || anschrift.name}</strong>
         <span style={{ display: "flex", gap: 8 }}>
-          <Trait>{ANSCHRIFT_ART_LABEL[anschrift.art ?? "lieferung"]}</Trait>
-          {anschrift.vorgabe && <Trait>Vorgabe</Trait>}
+          <Badge>{ANSCHRIFT_ART_LABEL[anschrift.art ?? "lieferung"]}</Badge>
+          {anschrift.vorgabe && <Badge>Vorgabe</Badge>}
         </span>
       </div>
       <span className="small muted">{[anschrift.bezeichnung ? anschrift.name : "", anschriftZeile(anschriftWerte(anschrift))].filter(Boolean).join(", ")}</span>

@@ -14,15 +14,17 @@ import {
   confirmationToAdvance,
   confirmationToFinal,
   confirmationToInvoice,
+  confirmationsSentByMail,
   quoteBilledProblem,
   createOrderConfirmation,
   deliveryStatusByConfirmation,
   getOrderConfirmation,
   listDeliveryNotes,
-  mailsForBeleg,
   listOrderConfirmations,
+  mailsForConfirmation,
   orderConfirmationCount,
   orderConfirmationInputSchema,
+  undeliveredMailsOf,
 } from "../modules/rechnungen/index.ts";
 import {
   belegvorgaben,
@@ -48,10 +50,11 @@ export const getOrderConfirmations = createServerFn({ method: "GET" })
       orderConfirmationCount(),
       archivierteBelege("auftragsbestaetigung"),
     ]);
-    const states = await deliveryStatusByConfirmation(list.data.map((row) => row.id));
+    const ids = list.data.map((row) => row.id);
+    const [states, mailed] = await Promise.all([deliveryStatusByConfirmation(ids), confirmationsSentByMail(ids)]);
     return {
       ...list,
-      data: list.data.map((row) => ({ ...row, delivery: states.get(row.id)!, archiviert: archiviert.has(row.id) })),
+      data: list.data.map((row) => ({ ...row, delivery: states.get(row.id)!, mailed: mailed.has(row.id), archiviert: archiviert.has(row.id) })),
       alle,
       archiviert: archiviert.size,
     };
@@ -106,23 +109,24 @@ export const finalizeOrderConfirmation = createServerFn({ method: "POST" })
     return { id: confirmation.id, number: confirmation.number };
   });
 
-/** Eine Bestätigung mit ihren Lieferscheinen (#2479) und Rechnungen (#2828) */
+/** Eine Bestätigung mit ihren Lieferscheinen (#2479), Rechnungen (#2828) und E-Mails (#4386) */
 export const getOrderConfirmationDetail = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(detailId)
   .handler(async ({ data }) => {
-    const [confirmation, deliveryNotes, state, abrechnung, archiv] = await Promise.all([
+    const [confirmation, deliveryNotes, state, abrechnung, archiv, mails, undelivered] = await Promise.all([
       getOrderConfirmation(data),
       listDeliveryNotes({ confirmationId: data }),
       confirmationDeliveryState(data),
       bestaetigungAbrechnung(data, today()),
       archivangabe("auftragsbestaetigung", data),
+      mailsForConfirmation(data),
+      undeliveredMailsOf({ kind: "auftragsbestaetigung", id: data }),
     ]);
     if (!confirmation || !state || !abrechnung) throw notFound();
     // Wird das Angebot schon am Angebot oder über eine andere Bestätigung abgerechnet, steht der Grund statt des Knopfs (#2828)
     const blocked = await quoteBilledProblem(confirmation.quoteId, undefined, confirmation.id);
-    const mails = await mailsForBeleg("auftragsbestaetigung", data);
-    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked, archiv, mails };
+    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked, archiv, mails, undelivered };
   });
 
 /** Abschlagsrechnung zur Bestätigung: eine Zeile des Zahlungsplans oder ein eigener Anteil am Auftrag */

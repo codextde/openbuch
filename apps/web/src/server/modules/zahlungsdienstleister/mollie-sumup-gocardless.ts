@@ -15,7 +15,9 @@ import {
 import { z } from "zod";
 import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
+import { berlinTimestamp } from "../bank/index.ts";
 import type { Fenster, Lieferung, PspAdapter } from "./adapter.ts";
+import { deutschesFenster } from "./deutsches-fenster.ts";
 import { minusDays, utcDay } from "./regeln.ts";
 
 /* Adapter für Mollie, SumUp und GoCardless: ein Zugangstoken je Anbieter, nur lesend. Quellen der Felder in packages/import/src/openbuch */
@@ -57,12 +59,6 @@ async function gefragt<T>(name: string, fragen: () => Promise<T>, felder = ["tok
   }
 }
 
-/** Der Start ist ein deutscher Tag, das Ende rechnet in UTC: kurz nach Mitternacht beginnt das Fenster höchstens am UTC-Tag */
-function fenster(fetchFrom: string, now: Date): Fenster {
-  const dateTo = utcDay(now);
-  return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
-}
-
 /** Der nächste Abruf greift `tage` zurück und bis zu einer Auszahlung, die noch unterwegs ist, nie vor den gewählten Start und höchstens `laengstens` Tage */
 const mitUeberlappung =
   (tage: number, laengstens = 365): PspAdapter["naechsterStart"] =>
@@ -75,7 +71,17 @@ function lieferung(
   { bewegungen, unklar }: { bewegungen: PspBewegung[]; unklar: Parameters<typeof pspLieferung>[0]["unklar"] },
   offenSeit: string | null = null,
 ): Lieferung {
-  const { batch, statement, eventOf } = pspLieferung({ provider, name, accountId, dateFrom, dateTo, fetchedAt: now.toISOString(), bewegungen, unklar });
+  const { batch, statement, eventOf } = pspLieferung({
+    provider,
+    name,
+    accountId,
+    dateFrom,
+    dateTo,
+    fetchedAt: berlinTimestamp(now),
+    fetchId: `${provider}-${dateFrom}-${now.toISOString()}`,
+    bewegungen,
+    unklar,
+  });
   const gruende = [...new Set(unklar.map((u) => u.reason))];
   return {
     input: { batch, statement, eventOf },
@@ -112,7 +118,7 @@ export const mollieAdapter: PspAdapter<Zugang, z.infer<typeof ohneConfig>> = {
     if (guthaben.currency !== "EUR") throw new PspZugangError(`Das Mollie-Guthaben läuft in ${guthaben.currency}, OpenBuch übernimmt nur Euro.`);
     return { accountId: guthaben.id, keyHint: token.slice(-4) };
   },
-  fenster,
+  fenster: deutschesFenster,
   holen: async ({ token }, _config, f) =>
     lieferung(mollieAdapter as { provider: "mollie"; name: string }, f, mollieBewegungen(await pspClients.mollie(token).bewegungen(f.dateFrom), f.dateTo)),
   naechsterStart: mitUeberlappung(3),
@@ -154,7 +160,7 @@ export const sumupAdapter: PspAdapter<Zugang, z.infer<typeof haendlerSchema>> = 
     await gefragt("SumUp", () => pspClients.sumup(token, haendler).auszahlungen(minusDays(heute, 1), heute), ["token", "haendler"]);
     return { accountId: haendler, keyHint: token.slice(-4) };
   },
-  fenster,
+  fenster: deutschesFenster,
   holen: async ({ token }, { haendler }, f) => {
     const gelesen = sumupBewegungen(await pspClients.sumup(token, haendler).auszahlungen(f.dateFrom, f.dateTo));
     return lieferung(sumupAdapter as { provider: "sumup"; name: string }, f, gelesen);
@@ -188,7 +194,7 @@ export const gocardlessAdapter: PspAdapter<Zugang, z.infer<typeof ohneConfig>> =
     fetchFrom < minusDays(heute, GOCARDLESS_TAGE)
       ? "GoCardless nennt die einzelnen Lastschriften nur für die letzten sechs Monate. Wähle einen späteren Start."
       : null,
-  fenster,
+  fenster: deutschesFenster,
   async holen({ token }, _config, f) {
     const auszahlungen = await pspClients.gocardless(token).auszahlungen(f.dateFrom);
     const unterwegs = auszahlungen.filter((p) => p.status !== "paid").map((p) => p.created_at.slice(0, 10));

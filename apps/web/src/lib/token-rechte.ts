@@ -34,6 +34,7 @@ export const TOKEN_SCOPES = [
   "rechnungen:mahnen",
   "rechnungen:stornieren",
   "rechnungen:extern",
+  "rechnungen:versand-melden",
   "rechnungen:vorlagen-anlegen",
   "rechnungen:vorlagen-bearbeiten",
   "angebote:lesen",
@@ -102,7 +103,8 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "rechnungen:stornieren":
     "API: Festgeschriebene Rechnungen einer externen Quelle stornieren und Korrekturen dazu anlegen oder gleich festschreiben, mit der Quelle * auch Korrekturen ohne Rechnung; bucht die Gegenbuchung",
   "rechnungen:extern":
-    "API: Ausgangsrechnungen und Stornos aus einem Fremdsystem einliefern, alle Einträge zum Übernehmen mit Stand und den Nummernkreis der Rechnungen lesen; übernommen und gebucht wird in Haben",
+    "API: Ausgangsrechnungen und Stornos aus einem Fremdsystem einliefern und melden, wann sie versendet wurden, alle Einträge zum Übernehmen mit Stand und den Nummernkreis der Rechnungen lesen; übernommen und gebucht wird in Haben",
+  "rechnungen:versand-melden": "API: Rechnungen lesen und festgeschriebene als versendet markieren; sendet und bucht nichts",
   "rechnungen:vorlagen-anlegen": "API: Vorlagen für wiederkehrende Rechnungen anlegen",
   "rechnungen:vorlagen-bearbeiten": "API: Pausierte Vorlagen ändern und Vorlagen ohne erzeugte Rechnungen löschen",
   "angebote:lesen": "API: Angebote und Entwürfe lesen",
@@ -158,6 +160,7 @@ const IMPLIED: Partial<Record<TokenScope, TokenScope>> = {
   "rechnungen:entwuerfe": "rechnungen:lesen",
   "rechnungen:festschreiben": "rechnungen:lesen",
   "rechnungen:mahnen": "rechnungen:lesen",
+  "rechnungen:versand-melden": "rechnungen:lesen",
   "rechnungen:stornieren": "rechnungen:lesen",
   "angebote:entwuerfe": "angebote:lesen",
   "angebote:festschreiben": "angebote:lesen",
