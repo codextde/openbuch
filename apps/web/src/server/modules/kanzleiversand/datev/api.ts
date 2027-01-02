@@ -200,7 +200,7 @@ function alsAuftrag({
   const code = d ? codeAus({ error: "", type: d.type }) : "";
   const text = (textZu(code) ?? "DATEV hat den Stapel abgelehnt. Die Kanzlei sieht in DATEV, warum.") + felderText(d?.affected_elements ?? []);
   return {
-    ...{ id, referenz: reference_id, dateiname: filename, am: timestamp, saetze: number_of_accounting_records },
+    ...{ id, referenz: reference_id.toLowerCase(), dateiname: filename, am: timestamp, saetze: number_of_accounting_records },
     stand: result === "succeeded" ? "angenommen" : result === "failed" ? "abgelehnt" : "laeuft",
     grund: result === "failed" ? { code, text, hilfe: d ? hilfeseite(d.type) : null } : null,
   };

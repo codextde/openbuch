@@ -1,71 +1,62 @@
-import { and, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, type Tx } from "../../../db/index.ts";
-import { type DatevUmgebung, datevUebertragungen, datevVerbindungen } from "../../../db/openbuch/datev-verbindung.ts";
-import { SYSTEM, verbindungGesperrt } from "./konto.ts";
-import { gibFrei } from "./stapelbuchungen.ts";
+import { datevInstanz, datevUebertragungen } from "../../../db/openbuch/datev-verbindung.ts";
+import { SYSTEM } from "./konto.ts";
 
 /*
- * Offene Übertragungen, wenn sich um sie herum etwas ändert: ein eingespieltes Backup, ein anderer Mandant oder Client, getrennt.
- * Was DATEV dann schon haben kann, sendet OpenBuch nicht mehr von selbst.
+ * Offene Übertragungen, wenn sich um sie herum etwas ändert: ein anderer Server oder ein eingespieltes Backup, ein anderer Mandant oder
+ * Client, getrennt, zu lange gewartet. Was DATEV dann schon haben kann, sendet OpenBuch nicht mehr.
  */
 
 const u = datevUebertragungen;
-const v = datevVerbindungen;
+const TAG = 24 * 60 * 60_000;
+/** So lange sieht OpenBuch nach einem Stapel, zu dem DATEV keinen Ausgang genannt hat */
+export const nachsehenBis = (now = new Date()) => new Date(now.getTime() + 7 * TAG);
 
 /**
  * Server, Zeitlinie, Datenbank und Tabelle: Ein eingespielter Dump legt Datenbank und Tabelle neu an, eine Wiederherstellung aus dem
- * WAL beginnt eine neue Zeitlinie. Ein zurückgesetztes Dateisystem sieht man hier nicht, das fängt die Nachfrage vor dem Senden ab.
+ * WAL beginnt eine neue Zeitlinie. Ein zurückgesetztes Dateisystem sieht man hier nicht, dann schützt die Liste der Aufträge in DATEV.
  */
 const INSTANZ = sql`select (select system_identifier from pg_control_system()) || '/' || substr(pg_walfile_name(pg_current_wal_lsn()), 1, 8)
-  || '/' || (select oid from pg_database where datname = current_database()) || '/' || 'openbuch_datev_verbindungen'::regclass::oid as instanz`;
+  || '/' || (select oid from pg_database where datname = current_database()) || '/' || 'openbuch_datev_instanz'::regclass::oid as instanz`;
 
-const WIEDERHERGESTELLT = "OpenBuch wurde aus einem Backup wiederhergestellt und sendet diese Übertragung nicht mehr von selbst.";
+const ANDERER_SERVER = "OpenBuch läuft auf einem anderen Server oder mit einem eingespielten Backup weiter und sendet diese Übertragung nicht mehr von selbst.";
 
-/** Von diesen kann keine mehr senden: OpenBuch sieht nur noch nach, ob DATEV den Stapel hat */
-export const nurNachsehen = (tx: Tx, welche: SQL | undefined, meldung: string) =>
-  tx
-    .update(u)
-    .set({ status: "suche", meldung, code: null, hilfe: null, versuche: 0, naechsterLauf: sql`now()`, arbeitetBis: null })
-    .where(and(isNull(u.fertigAm), ne(u.art, "belege"), ne(u.status, "pruefung"), welche));
-
-/** Gehört die Datenbank noch zu dem Server, auf dem OpenBuch zuletzt mit DATEV sprach? Sonst wurde ein Backup eingespielt */
-export async function erkenneWiederherstellung(now = new Date()): Promise<void> {
-  const zeilen = await db.select({ id: v.id, instanz: v.instanz }).from(v);
-  if (zeilen.length === 0) return;
-  const [jetzt] = await db.execute<{ instanz: string }>(INSTANZ);
-  const { instanz } = jetzt!;
-  for (const { id } of zeilen.filter((z) => z.instanz !== instanz)) {
-    await withActor(SYSTEM, async (tx) => {
-      const row = await verbindungGesperrt(id, tx);
-      if (!row || row.instanz === instanz) return;
-      const zumErstenMal = row.instanz === "";
-      await tx
-        .update(v)
-        .set({ instanz, ...(zumErstenMal ? {} : { wiederhergestelltAm: now }) })
-        .where(eq(v.id, id));
-      if (zumErstenMal) return;
-      await nurNachsehen(tx, eq(u.umgebung, id), WIEDERHERGESTELLT);
-      await tx
-        .update(u)
-        .set({ status: "fehler", meldung: `${WIEDERHERGESTELLT} Sende die Belege noch einmal; was DATEV davon hat, nimmt es kein zweites Mal.`, fertigAm: now })
-        .where(and(isNull(u.fertigAm), eq(u.umgebung, id), eq(u.art, "belege")));
-    });
-  }
-}
-
-/** Was noch nie hinausging, ist wieder offen; bei allem anderen kann DATEV den Stapel haben, darüber entscheidet ein Mensch */
-export async function beendeOffene(tx: Tx, umgebung: DatevUmgebung, grund: string, now: Date): Promise<void> {
-  const offen = and(eq(u.umgebung, umgebung), isNull(u.fertigAm));
-  const nieGesendet = and(inArray(u.status, ["belege", "stapel"]), eq(u.sendungen, 0));
-  const zurueck = await tx
-    .update(u)
-    .set({ status: "fehler", code: null, hilfe: null, meldung: grund, fertigAm: now })
-    .where(and(offen, nieGesendet))
-    .returning({ id: u.id });
-  for (const { id } of zurueck) await gibFrei(tx, id);
+/**
+ * Beendet offene Übertragungen. Was sicher nicht hinausging, ist wieder frei; beim Rest entscheidet ein Mensch, und OpenBuch sieht weiter
+ * nach. `standUnsicher`: Dem eigenen Stand ist nicht zu trauen, dann gilt das für jede mit einem Stapel.
+ */
+export async function beendeOffene(tx: Tx, welche: SQL | undefined, grund: string, now: Date, standUnsicher = false): Promise<void> {
+  const ohneGrund = { code: null, hilfe: null, fertigAm: now, arbeitetBis: null };
+  const sicherNicht = standUnsicher ? eq(u.art, "belege") : isNull(u.uebergebenAm);
   await tx
     .update(u)
-    .set({ status: "ungewiss", code: null, hilfe: null, meldung: `${grund} DATEV kann den Stapel schon haben.`, fertigAm: now })
-    .where(offen);
+    .set({ ...ohneGrund, status: "fehler", meldung: grund })
+    .where(and(isNull(u.fertigAm), welche, sicherNicht));
+  await tx
+    .update(u)
+    .set({ ...ohneGrund, status: "ungewiss", meldung: `${grund} DATEV kann den Stapel schon haben.`, naechsterLauf: now, nachsehenBis: nachsehenBis(now) })
+    .where(and(isNull(u.fertigAm), welche));
+}
+
+/**
+ * Seit wann OpenBuch auf diesem Server Buch führt. Jeder Minutenlauf hält es fest, auch ohne Verbindung zu DATEV: Nur so fällt ein Backup
+ * auf, das älter ist als sie. Was davor an die Kanzlei ging, kann hier fehlen.
+ */
+export async function fuehrtBuchSeit(now = new Date()): Promise<Date> {
+  const [jetzt] = await db.execute<{ instanz: string }>(INSTANZ);
+  const { instanz } = jetzt!;
+  const [zeile] = await db.select().from(datevInstanz);
+  if (zeile?.instanz === instanz) return zeile.seit;
+  return withActor(SYSTEM, async (tx) => {
+    const geaendert = await tx
+      .insert(datevInstanz)
+      .values({ instanz, seit: now })
+      .onConflictDoUpdate({ target: datevInstanz.id, set: { instanz, seit: now }, setWhere: ne(datevInstanz.instanz, instanz) })
+      .returning({ seit: datevInstanz.seit });
+    // Ein Auftrag bei DATEV lässt sich weiter abfragen, gesendet wird dabei nichts
+    if (geaendert.length > 0) await beendeOffene(tx, ne(u.status, "pruefung"), ANDERER_SERVER, now, true);
+    return (await tx.select().from(datevInstanz))[0]!.seit;
+  });
 }

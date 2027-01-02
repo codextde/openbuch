@@ -29,18 +29,17 @@ export {
 export { entscheideUebertragung, entscheidungSchema, vermerkeUebergeben, vermerkSchema } from "./datev/entscheidung.ts";
 export { runDueDatev } from "./datev/lauf.ts";
 export {
+  type Bestaetigung,
   datevMonat,
   type DatevMonat,
   datevMonate,
   type DatevMonate,
-  datevStoerungen,
   datevUmgebungen,
-  type DatevUngeklaert,
-  datevUngeklaert,
   gesendeterStapel,
   type Monatsstand,
   StapelGesperrt,
 } from "./datev/monate.ts";
+export { type DatevUngeklaert, datevStoerungen, datevUngeklaert } from "./datev/stoerungen.ts";
 export { protokollDatei } from "./datev/protokoll.ts";
 export { pruefeVerbindung } from "./datev/pruefung.ts";
 export {
@@ -49,4 +48,5 @@ export {
   monatSchema,
   starteUebertragung,
   uebertragungSchema,
+  vorschauSchema,
 } from "./datev/uebertragung.ts";

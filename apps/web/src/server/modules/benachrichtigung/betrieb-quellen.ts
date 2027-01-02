@@ -61,11 +61,15 @@ const FEHLVERSUCHE = 2;
 
 const seitSatz = (am: Date) => `Klappt seit ${datumDeutsch(germanDay(am))} nicht. Bis dahin fehlt, was neu dazukommt.`;
 
+/** Abgelaufene Anmeldung bei DATEV und Monate, die dort fehlen, unklar sind oder doppelt stehen */
+export const datevMeldungen = async (): Promise<Meldung[]> =>
+  (await datevStoerungen()).map(({ id, titel, text }) => ({ art: "kanzlei", schluessel: `datev:${id}`, titel, text, pfad: "/exporte/datev" }));
+
 /** Postfach für Belege, Versand an die Kanzlei und Zahlungsdienstleister; die Verbindungen zu Banken meldet geld.ts */
 export async function gescheiterteAbrufe(): Promise<Meldung[]> {
   const postfachSeit = await abrufGestoertSeit(FEHLVERSUCHE);
   const versandSeit = await kanzleiversandGestoertSeit();
-  const datev = await datevStoerungen();
+  const datev = await datevMeldungen();
   const dienste = await db.execute<{ id: string; erster: string; name: string; seit: string }>(sql`
     select l.verbindung_id as id, min(l.id) as erster, max(l.verbindung_name) as name, min(l.gestartet_am) as seit
     from abruf_laeufe l
@@ -96,7 +100,7 @@ export async function gescheiterteAbrufe(): Promise<Meldung[]> {
           } satisfies Meldung,
         ]
       : []),
-    ...datev.map(({ id, titel, text }): Meldung => ({ art: "kanzlei", schluessel: `datev:${id}`, titel, text, pfad: "/exporte/datev" })),
+    ...datev,
     ...dienste.map(
       ({ id, erster, name, seit }): Meldung => ({
         art: "abruf",

@@ -31,8 +31,9 @@ export interface Monatsdatei {
   kennung: string;
   nr: number;
   zeile: Belegzeile | null;
-  /** DATEV hat sie, oder die Kanzlei bekam sie auf anderem Weg */
+  /** DATEV hat sie, oder die Kanzlei bekam sie laut `vermerk` auf anderem Weg */
   fertig: boolean;
+  vermerk: { von: string; am: Date } | null;
 }
 
 export const art: Record<PaketBeleg["art"], string> = {
@@ -46,17 +47,18 @@ export const belegname = (beleg: PaketBeleg) => [art[beleg.art], beleg.nummer, b
 const schluessel = (quelle: string, datei: string) => `${quelle} ${datei}`;
 
 /** Nach Storno und neuer Erfassung trägt ein Beleg dieselbe Datei; ohne Stapel hätte die Kanzlei sie sonst zweimal */
-async function beimVorgaenger({ umgebung, mandant }: Ziel, ids: readonly string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const zeilen = await db.execute<{ id: string; datei: string }>(sql`
+async function beimVorgaenger({ umgebung, mandant }: Ziel, ids: readonly string[]): Promise<Map<string, Monatsdatei["vermerk"]>> {
+  if (ids.length === 0) return new Map();
+  const zeilen = await db.execute<{ id: string; datei: string; von: string | null; am: string | null }>(sql`
     with recursive vorgaenger (id, alt) as (
       select d.id, d.replaces_document_id from documents d where d.id = any(${sql.param([...ids])}::uuid[]) and d.replaces_document_id is not null
       union
       select v.id, d.replaces_document_id from vorgaenger v join documents d on d.id = v.alt where d.replaces_document_id is not null
     )
-    select v.id, z.datei from vorgaenger v
-    join openbuch_datev_belege z on z.quelle_id = v.alt and z.umgebung = ${umgebung} and z.mandant = ${mandant} and z.status in ('gesendet', 'erledigt')`);
-  return new Set([...zeilen].map((z) => schluessel(z.id, z.datei)));
+    select v.id, z.datei, case when z.status = 'erledigt' then z.bestaetigt_von end as von, z.bestaetigt_am as am from vorgaenger v
+    join openbuch_datev_belege z on z.quelle_id = v.alt and z.umgebung = ${umgebung} and z.mandant = ${mandant} and z.status in ('gesendet', 'erledigt')
+    order by z.status = 'gesendet'`);
+  return new Map([...zeilen].map(({ id, datei, von, am }) => [schluessel(id, datei), von && am ? { von, am: new Date(am) } : null]));
 }
 
 /** Alle Dateien eines Zeitraums mit ihrem Stand: im Buchungsdatenservice die der Buchungen, sonst alle mit Datum darin */
@@ -79,8 +81,10 @@ export async function dateienMitStand(
     beleg.dateien.map((datei, nr): Monatsdatei => {
       const kennung = datei.sha256 ?? datei.endung;
       const zeile = stand.get(schluessel(beleg.id, kennung)) ?? null;
-      const fertig = zeile?.status === "gesendet" || zeile?.status === "erledigt" || (!zeile && schonDa.has(schluessel(beleg.id, kennung)));
-      return { beleg, datei, kennung, nr, zeile, fertig };
+      const vorher = zeile ? undefined : schonDa.get(schluessel(beleg.id, kennung));
+      const fertig = zeile?.status === "gesendet" || zeile?.status === "erledigt" || vorher !== undefined;
+      const vermerk = zeile?.status === "erledigt" ? { von: zeile.bestaetigtVon!, am: zeile.bestaetigtAm! } : (vorher ?? null);
+      return { beleg, datei, kennung, nr, zeile, fertig, vermerk };
     }),
   );
 }
@@ -142,7 +146,7 @@ async function vermerke({ umgebung, mandant }: Ziel, datei: Monatsdatei, uebertr
       .onConflictDoUpdate({
         target: [b.umgebung, b.mandant, b.quelleId, b.datei],
         set: {
-          ...{ status: "laeuft", code: null, fehler: null, hilfe: null, uebertragungId, geaendertAm: sql`now()` },
+          ...{ status: "laeuft", code: null, fehler: null, hilfe: null, uebertragungId, bestaetigtVon: null, bestaetigtAm: null, geaendertAm: sql`now()` },
           versuche: sql`case when ${b.uebertragungId} = ${uebertragungId} then ${b.versuche} + 1 else 1 end`,
         },
       })

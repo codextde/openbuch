@@ -37,7 +37,10 @@ export interface Testauftrag {
   /** So oft antwortet DATEV noch mit „pending“ */
   warten: number;
   ergebnis: "succeeded" | "failed";
-  saetze: number;
+  /** null: DATEV nennt keine Zahl */
+  saetze: number | null;
+  /** DATEV nennt ihn noch nicht in seiner Liste */
+  versteckt?: boolean;
   details: object | null;
 }
 
@@ -266,7 +269,8 @@ function stapelschnittstelle(datev: Testdatev, anfrage: Anfrage, mandant: Testma
   if (method === "GET" && weg === "/extf-files/jobs") {
     const [ab, hoechstens] = [Number(params.get("skip") ?? 0), Number(params.get("top") ?? 100)];
     if (hoechstens > 100) return problem(400, "1008831");
-    return [200, eigene.slice(ab, ab + hoechstens).map(auftragJson), { "total-items": String(eigene.length) }];
+    const genannt = eigene.filter((a) => !a.versteckt);
+    return [200, genannt.slice(ab, ab + hoechstens).map(auftragJson), { "total-items": String(genannt.length) }];
   }
   const auftrag = eigene.find((a) => weg === `/extf-files/jobs/${a.id}`);
   if (method !== "GET" || !auftrag) return [404, ""];

@@ -1,27 +1,31 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
-import { datevBelege, datevStapelbuchungen, datevUebertragungen } from "../../../db/openbuch/datev-verbindung.ts";
-import { isUniqueViolation } from "../../../errors.ts";
+import { db, type Tx } from "../../../db/index.ts";
+import { datevBelege, datevUebertragungen } from "../../../db/openbuch/datev-verbindung.ts";
 import { belegbildQuellen } from "../../auswertungen/index.ts";
-import { belegname } from "./belege.ts";
+import { markiereDoppelte } from "./ausgang.ts";
+import { belegname, type Uebertragung } from "./belege.ts";
+import { schonHinaus } from "./frueheres.ts";
 import { DatevError, verbindungGesperrt } from "./konto.ts";
-import { erkenneWiederherstellung } from "./offene.ts";
-import { beanspruche, gibFrei } from "./stapelbuchungen.ts";
-import { ausstehend, buchungenIm, imExportprotokoll, inDateien, monatSchema, type Monatswahl, verbunden } from "./uebertragung.ts";
+import { siehNach } from "./nachschau.ts";
+import { fuehrtBuchSeit, nachsehenBis } from "./offene.ts";
+import { vergaben, vermerke } from "./stapelbuchungen.ts";
+import { ausstehend, imExportprotokoll, monatSchema, type Monatswahl, verbunden } from "./uebertragung.ts";
 
-/* Was nur ein Mensch weiß: auf anderem Weg übergeben, von der Kanzlei verknüpft und, wo DATEV keine klare Antwort gab, ob der Stapel ankam */
+/*
+ * Was nur ein Mensch weiß: auf anderem Weg übergeben, von der Kanzlei verknüpft oder gelöscht und, wo DATEV keine klare Antwort gab, ob
+ * der Stapel ankam. Jeder Vermerk trägt Name und Zeit, und kein Monat wird dadurch „Vollständig“.
+ */
 
 const u = datevUebertragungen;
+const b = datevBelege;
 const GEAENDERT = "Der Stand hat sich geändert. Lade die Seite neu.";
 
-/**
- * Was „Schon anders übergeben“ vermerkt. Gibt es einen früheren Stapel, nur dessen Buchungen und ihre Belege: Was danach gebucht wurde,
- * hat die Kanzlei noch nicht und bleibt zum Senden offen.
- */
+/** Was „Schon anders übergeben“ vermerkt: gab es einen früheren Stapel, nur dessen Buchungen und ihre Belege, sonst alles Offene */
 export async function vermerkbar(wahl: Monatswahl) {
-  const { ziel, frei, dateien } = await ausstehend(await verbunden(wahl.umgebung), wahl);
-  const datei = await inDateien(frei, wahl);
+  const { ziel, frei, dateien, inhalt } = await ausstehend(await verbunden(wahl.umgebung), wahl);
+  const datei = await schonHinaus({ ...inhalt, buchungen: frei.map((e) => e.id) });
   const drin = datei && new Set(datei.buchungen);
   const spaeter = drin ? frei.filter((e) => !drin.has(e.id)) : [];
   const nurSpaeter = new Set(belegbildQuellen(spaeter).map((q) => q.id));
@@ -39,13 +43,14 @@ export const vermerkSchema = z.discriminatedUnion("was", [
 ]);
 
 /** Auf anderem Weg übergeben: Gesendet wird davon nichts mehr */
-export async function vermerkeUebergeben(actor: string, vermerk: z.output<typeof vermerkSchema>): Promise<void> {
-  if (vermerk.was === "verknuepft") return vermerkeVerknuepft(actor, vermerk, vermerk.quelle);
+export async function vermerkeUebergeben(actor: string, vermerk: z.output<typeof vermerkSchema>, now = new Date()): Promise<void> {
+  if (vermerk.was === "verknuepft") return vermerkeVerknuepft(actor, vermerk, vermerk.quelle, now);
   const { ziel, buchungen, offen, nurSpaeter } = await vermerkbar(vermerk);
   const ganz = vermerk.was === "monat";
   if (ganz && vermerk.buchungen !== buchungen.length) throw new DatevError(GEAENDERT);
   const dateien = offen.filter(({ beleg }) => (ganz ? !nurSpaeter.has(beleg.id) : beleg.id === vermerk.quelle));
   const { umgebung, mandant } = ziel;
+  const bestaetigt = { status: "erledigt" as const, bestaetigtVon: actor, bestaetigtAm: now };
   await withActor(actor, async (tx) => {
     await verbindungGesperrt(umgebung, tx);
     const laufende = await tx
@@ -53,66 +58,76 @@ export async function vermerkeUebergeben(actor: string, vermerk: z.output<typeof
       .from(u)
       .where(and(eq(u.umgebung, umgebung), eq(u.mandant, mandant), isNull(u.fertigAm)));
     if (laufende.length > 0) throw new DatevError("Gerade läuft eine Übertragung an DATEV. Warte, bis sie fertig ist.");
-    if (ganz) await beanspruche(tx, ziel, buchungen, null);
+    if (ganz) {
+      const vergeben = await vergaben(ziel, tx);
+      if (buchungen.some((id) => vergeben.has(id))) throw new DatevError(GEAENDERT);
+      await vermerke(tx, ziel, buchungen, actor, now);
+    }
     for (const { beleg, kennung, zeile } of dateien) {
-      const werte = { umgebung, mandant, art: beleg.art, quelleId: beleg.id, datei: kennung, name: belegname(beleg), status: "erledigt" as const };
-      if (zeile) await tx.update(datevBelege).set({ status: "erledigt", geaendertAm: new Date() }).where(eq(datevBelege.id, zeile.id));
-      else await tx.insert(datevBelege).values({ ...werte, guid: crypto.randomUUID() });
+      const werte = { umgebung, mandant, art: beleg.art, quelleId: beleg.id, datei: kennung, name: belegname(beleg), ...bestaetigt };
+      if (zeile)
+        await tx
+          .update(b)
+          .set({ ...bestaetigt, geaendertAm: now })
+          .where(eq(b.id, zeile.id));
+      else await tx.insert(b).values({ ...werte, guid: crypto.randomUUID() });
     }
   });
 }
 
-async function vermerkeVerknuepft(actor: string, wahl: Monatswahl, quelle: string): Promise<void> {
+async function vermerkeVerknuepft(actor: string, wahl: Monatswahl, quelle: string, now: Date): Promise<void> {
   const { id: umgebung, mandant } = await verbunden(wahl.umgebung);
-  const ihre = (await buchungenIm(wahl.jahr, wahl.zeitraum)).filter((e) => belegbildQuellen([e]).some((q) => q.id === quelle)).map((e) => e.id);
-  const s = datevStapelbuchungen;
   const geaendert = await withActor(actor, (tx) =>
     tx
-      .update(s)
-      .set({ mitVerweis: true })
-      .where(and(eq(s.umgebung, umgebung), eq(s.mandant, mandant), inArray(s.buchungId, ihre), eq(s.mitVerweis, false)))
-      .returning({ id: s.id }),
+      .update(b)
+      .set({ bestaetigtVon: actor, bestaetigtAm: now })
+      .where(and(eq(b.umgebung, umgebung), eq(b.mandant, mandant), eq(b.quelleId, quelle), eq(b.status, "gesendet"), isNull(b.bestaetigtVon)))
+      .returning({ id: b.id }),
   );
   if (geaendert.length === 0) throw new DatevError(GEAENDERT);
 }
 
-export const entscheidungSchema = z.object({ id: z.uuid(), was: z.enum(["angekommen", "nicht_angekommen", "nachsehen"]) });
+export const entscheidungSchema = z.object({ id: z.uuid(), was: z.enum(["angekommen", "nicht_angekommen", "geloescht", "nachsehen"]) });
+type Entscheidung = z.output<typeof entscheidungSchema>["was"];
+
+/** `nachsehen` fragt DATEV jetzt und liefert die Antwort; senden tut es nie */
+async function frageDatev(zeile: Uebertragung): Promise<string> {
+  const row = await verbunden(zeile.umgebung);
+  if (row.mandant !== zeile.mandant) throw new DatevError("Dafür muss OpenBuch mit demselben Mandanten verbunden sein.");
+  return siehNach(zeile);
+}
+
+const entscheide = async (tx: Tx, alt: Uebertragung, was: Exclude<Entscheidung, "nachsehen">, werte: Partial<typeof u.$inferInsert>) => {
+  const [neu] = await tx
+    .update(u)
+    .set(werte)
+    .where(and(eq(u.id, alt.id), eq(u.status, was === "geloescht" ? "doppelt" : "ungewiss"), isNull(u.entschiedenVon)))
+    .returning();
+  if (!neu) throw new DatevError(GEAENDERT);
+  return neu;
+};
 
 /**
- * Wo DATEV keine klare Antwort gab, entscheidet ein Mensch. Nur `nicht_angekommen` gibt die Buchungen zum zweiten Senden frei;
- * `nachsehen` fragt DATEV und sendet nie.
+ * Wo DATEV keine klare Antwort gab, entscheidet ein Mensch. Nur `nicht_angekommen` gibt die Buchungen zum zweiten Senden frei. OpenBuch
+ * sieht danach weiter nach: Taucht der Stapel doch auf, zählt das mehr als die Entscheidung.
  */
-export async function entscheideUebertragung(actor: string, { id, was }: z.output<typeof entscheidungSchema>, now = new Date()): Promise<void> {
-  await erkenneWiederherstellung(now);
-  const geaendert = await withActor(actor, async (tx) => {
-    const aus = was === "angekommen" ? (["ungewiss", "teilweise"] as const) : (["ungewiss"] as const);
-    const [alt] = await tx
-      .select()
-      .from(u)
-      .where(and(eq(u.id, id), inArray(u.status, [...aus])))
-      .for("update");
-    if (!alt) return false;
-    const setze = (werte: Partial<typeof datevUebertragungen.$inferInsert>) =>
-      tx
-        .update(u)
-        .set({ code: null, hilfe: null, ...werte })
-        .where(eq(u.id, id));
-    if (was === "nachsehen") {
-      const row = await verbindungGesperrt(alt.umgebung, tx);
-      if (row?.mandant !== alt.mandant || row.entzogenAm) throw new DatevError("Dafür muss OpenBuch mit demselben Mandanten verbunden sein.");
-      await setze({ status: alt.auftrag ? "pruefung" : "suche", meldung: null, fertigAm: null, naechsterLauf: now, arbeitetBis: null, versuche: 0 });
-    } else if (was === "angekommen") {
-      await setze({ status: "uebertragen", meldung: "Von Hand als angekommen vermerkt." });
-      if (alt.status === "ungewiss") await imExportprotokoll(tx, alt, `m${Number(alt.monat.slice(5))}`);
-    } else {
-      await setze({ status: "fehler", meldung: "Von Hand als nicht angekommen vermerkt." });
-      await gibFrei(tx, id);
-    }
-    return true;
-  }).catch((error: unknown) => {
-    if (isUniqueViolation(error, "openbuch_datev_uebertragungen_eine"))
-      throw new DatevError("Gerade läuft eine andere Übertragung an DATEV. Warte, bis sie fertig ist.");
-    throw error;
+export async function entscheideUebertragung(
+  actor: string,
+  { id, was }: z.output<typeof entscheidungSchema>,
+  now = new Date(),
+): Promise<{ antwort: string | null }> {
+  await fuehrtBuchSeit(now);
+  const [alt] = await db.select().from(u).where(eq(u.id, id));
+  if (!alt || alt.status !== (was === "geloescht" ? "doppelt" : "ungewiss")) throw new DatevError(GEAENDERT);
+  if (was === "nachsehen") return { antwort: await frageDatev(alt) };
+  const entschieden = { entschiedenVon: actor, entschiedenAm: now, ...(alt.nachsehenBis ? { nachsehenBis: nachsehenBis(now), naechsterLauf: now } : {}) };
+  await withActor(actor, async (tx) => {
+    if (was === "geloescht") return void (await entscheide(tx, alt, was, entschieden));
+    if (was === "nicht_angekommen")
+      return void (await entscheide(tx, alt, was, { ...entschieden, status: "fehler", meldung: "Laut Kanzlei nicht angekommen." }));
+    const neu = await entscheide(tx, alt, was, { ...entschieden, status: "bestaetigt" });
+    await imExportprotokoll(tx, neu);
+    await markiereDoppelte(tx, neu);
   });
-  if (!geaendert) throw new DatevError(GEAENDERT);
+  return { antwort: null };
 }

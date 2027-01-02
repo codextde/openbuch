@@ -53,7 +53,8 @@ describe("Prüfung vor dem Senden", () => {
 
 describe("Stand eines Monats", () => {
   const zahlen = (werte: Partial<Monatszahlen>): Monatszahlen => ({
-    ...{ buchungen: 5, buchungenOffen: 0, belege: 3, belegeOffen: 0, belegeFehler: 0, belegeOhneVerweis: 0 },
+    ...{ buchungen: 5, buchungenOffen: 0, unterwegs: 0, buchungenBestaetigt: 0 },
+    ...{ belege: 3, belegeOffen: 0, belegeFehler: 0, belegeBestaetigt: 0, belegeOhneVerweis: 0 },
     ...werte,
   });
   const fertig = new Date();
@@ -66,21 +67,24 @@ describe("Stand eines Monats", () => {
     ["neu", { belegeOffen: 1 }, { status: "uebertragen", fertigAm: fertig }],
     ["unvollstaendig", { belegeOffen: 1, belegeFehler: 1 }, { status: "uebertragen", fertigAm: fertig }],
     ["unvollstaendig", { belegeOhneVerweis: 1 }, { status: "uebertragen", fertigAm: fertig }],
-    ["unvollstaendig", {}, { status: "teilweise", fertigAm: fertig }],
+    ["ungewiss", { unterwegs: 5 }, { status: "uebertragen", fertigAm: fertig }],
+    ["doppelt", {}, { status: "doppelt", fertigAm: fertig }],
     ["fehler", { buchungenOffen: 5 }, { status: "fehler", fertigAm: fertig }],
     ["ungewiss", {}, { status: "ungewiss", fertigAm: fertig }],
   ] as const)("ist %s", (stand, werte, letzte) => {
-    expect(monatsstand(zahlen(werte), letzte ? [letzte] : [])).toBe(stand);
+    expect(monatsstand(zahlen(werte), letzte ? [{ entschiedenVon: null, ...letzte }] : [], 0)).toBe(stand);
   });
 
   it("bleibt offen, was die Kanzlei klären muss, auch wenn danach ein Beleg einzeln hinausging", () => {
-    const danach = { status: "uebertragen", fertigAm: fertig } as const;
-    for (const [status, stand] of [
-      ["ungewiss", "ungewiss"],
-      ["teilweise", "unvollstaendig"],
-    ] as const)
-      expect(monatsstand(zahlen({}), [danach, { status, fertigAm: fertig }])).toBe(stand);
-    expect(monatsstand(zahlen({}), [danach, { status: "fehler", fertigAm: fertig }])).toBe("vollstaendig");
+    const lauf = (status: "uebertragen" | "ungewiss" | "doppelt" | "fehler") => ({ status, fertigAm: fertig, entschiedenVon: null });
+    for (const status of ["ungewiss", "doppelt"] as const) expect(monatsstand(zahlen({}), [lauf("uebertragen"), lauf(status)], 0)).toBe(status);
+    expect(monatsstand(zahlen({}), [lauf("uebertragen"), lauf("fehler")], 0)).toBe("vollstaendig");
+  });
+
+  it("ist nie vollständig, solange etwas davon am Wort eines Menschen hängt", () => {
+    expect(monatsstand(zahlen({ buchungenBestaetigt: 1 }), [], 1)).toBe("bestaetigt");
+    expect(monatsstand(zahlen({ belegeOhneVerweis: 1 }), [], 1)).toBe("unvollstaendig");
+    expect(monatsstand(zahlen({ buchungenOffen: 1 }), [], 1)).toBe("neu");
   });
 });
 

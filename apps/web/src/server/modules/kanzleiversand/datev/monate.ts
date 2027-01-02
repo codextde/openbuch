@@ -1,7 +1,7 @@
 import { kalenderjahr, MONTHS } from "@haben/core";
-import { and, asc, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lt, ne } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
-import { datevUebertragungen, type DatevUmgebung, datevVerbindungen, type Uebertragungsstand } from "../../../db/openbuch/datev-verbindung.ts";
+import { datevBelege, datevStapelbuchungen, datevUebertragungen, type DatevUmgebung, datevVerbindungen } from "../../../db/openbuch/datev-verbindung.ts";
 import { buchungstextSql, sichtDerAnfrage } from "../../../rechte/sicht.ts";
 import { loadFile } from "../../../storage.ts";
 import { zugangName } from "../../../zugang-name.ts";
@@ -11,8 +11,8 @@ import { loadCompany } from "../../stammdaten/index.ts";
 import { art, belegname, dateienMitStand, type Monatsdatei } from "./belege.ts";
 import { vermerkbar } from "./entscheidung.ts";
 import { DatevError, verbindung } from "./konto.ts";
-import { uebergebene, type Vergabe, type Ziel } from "./stapelbuchungen.ts";
-import { buchungenIm, type Monatsbuchung, monatVon, type Monatswahl } from "./uebertragung.ts";
+import { type Vergabe, vergaben, type Ziel } from "./stapelbuchungen.ts";
+import { buchungenIm, type Monatsbuchung, monatVon, type Monatswahl, zeitraumVon } from "./uebertragung.ts";
 
 /* Je Monat, was DATEV hat und was fehlt */
 
@@ -28,84 +28,152 @@ export type Monatsstand =
   | "neu"
   /** Die letzte Übertragung ging nicht an DATEV */
   | "fehler"
-  /** Belege fehlen oder sind nicht verknüpft, oder nicht jede Buchung kam an */
+  /** Belege fehlen oder sind nicht verknüpft */
   | "unvollstaendig"
   /** DATEV gab keine klare Antwort; ein Mensch muss nachsehen */
   | "ungewiss"
+  /** DATEV hat dieselben Buchungen zweimal */
+  | "doppelt"
+  /** Nichts fehlt, aber nicht alles ist bei DATEV bewiesen: Den Rest hat ein Mensch bestätigt */
+  | "bestaetigt"
   | "vollstaendig";
+
+/** Was ein Mensch gesagt hat, mit Kennung und Zeit */
+interface Aussage {
+  von: string;
+  am: Date;
+}
 
 export interface Monatszahlen {
   buchungen: number;
   buchungenOffen: number;
+  /** In einer Übertragung ohne Ergebnis */
+  unterwegs: number;
+  /** Bei der Kanzlei laut einem Menschen */
+  buchungenBestaetigt: number;
   belege: number;
   belegeOffen: number;
   /** Davon solche, die DATEV nicht annimmt */
   belegeFehler: number;
+  belegeBestaetigt: number;
   /** Bei DATEV, aber kein Stapel verweist darauf */
   belegeOhneVerweis: number;
 }
 
-type Letzte = Pick<typeof u.$inferSelect, "status" | "fertigAm">;
+type Lauf = Pick<typeof u.$inferSelect, "status" | "fertigAm" | "entschiedenVon">;
 
-/** Grün steht ein Monat nur, wenn DATEV jede Buchung, jeden Beleg und die Verweise darauf hat. `laeufe`: die jüngste Übertragung zuerst */
-export function monatsstand(
-  { buchungen, buchungenOffen, belege, belegeOffen, belegeFehler, belegeOhneVerweis }: Monatszahlen,
-  laeufe: readonly Letzte[],
-): Monatsstand {
+/**
+ * „Vollständig“ heißt bewiesen: DATEV hat jede Buchung, jeden Beleg und die Verweise darauf. Hängt davon etwas am Wort eines Menschen
+ * (`aussagen`), steht dort er. `laeufe`: die jüngste Übertragung zuerst.
+ */
+export function monatsstand(zahlen: Monatszahlen, laeufe: readonly Lauf[], aussagen: number): Monatsstand {
+  const { buchungen, buchungenOffen, unterwegs, belege, belegeOffen, belegeFehler, belegeOhneVerweis } = zahlen;
   if (laeufe.some((l) => l.fertigAm === null)) return "laeuft";
-  if (laeufe.some((l) => l.status === "ungewiss")) return "ungewiss";
+  if (laeufe.some((l) => l.status === "doppelt" && l.entschiedenVon === null)) return "doppelt";
+  if (unterwegs > 0 || laeufe.some((l) => l.status === "ungewiss")) return "ungewiss";
   if (buchungen === 0 && belege === 0) return "leer";
-  const offen = buchungenOffen > 0 || belegeOffen > 0;
-  if (laeufe[0]?.status === "fehler" && offen) return "fehler";
-  // Was die Kanzlei klären muss, verdeckt auch ein später einzeln gesendeter Beleg nicht
-  if (laeufe.some((l) => l.status === "teilweise")) return "unvollstaendig";
-  if (!offen) return belegeOhneVerweis > 0 ? "unvollstaendig" : "vollstaendig";
-  const nochNichts = buchungenOffen === buchungen && belegeOffen === belege;
-  if (nochNichts && belegeFehler === 0) return "offen";
+  if (buchungenOffen === 0 && belegeOffen === 0) {
+    if (belegeOhneVerweis > 0) return "unvollstaendig";
+    return aussagen > 0 ? "bestaetigt" : "vollstaendig";
+  }
+  if (laeufe[0]?.status === "fehler") return "fehler";
+  if (buchungenOffen === buchungen && belegeOffen === belege && belegeFehler === 0) return "offen";
   return buchungenOffen === 0 && belegeFehler === belegeOffen ? "unvollstaendig" : "neu";
 }
 
 /**
- * Belege, die bei DATEV liegen, auf die der Stapel mit ihrer Buchung aber nicht verweist: Sie kamen erst nach ihm an. Die Kanzlei fände
- * die Buchung ohne Bild und das Bild ohne Buchung.
+ * Belege, die bei DATEV liegen, auf die kein Stapel mit ihrer Buchung verweist: Sie kamen erst nach ihm an, oder die Kanzlei bekam die
+ * Buchungen als Datei. Sie fände die Buchung ohne Bild und das Bild ohne Buchung.
  */
-function ohneVerweis(buchungen: readonly Monatsbuchung[], schon: ReadonlyMap<string, Vergabe>, dateien: readonly Monatsdatei[]): Set<string> {
-  const da = new Set(dateien.filter((d) => d.nr === 0 && d.zeile?.status === "gesendet").map((d) => d.beleg.id));
-  const ohne = buchungen.filter((e) => schon.get(e.id)?.uebertragungId && schon.get(e.id)?.mitVerweis === false);
-  return new Set(
-    belegbildQuellen(ohne)
-      .map((q) => q.id)
-      .filter((id) => da.has(id)),
-  );
+function ohneVerweis(buchungen: readonly Monatsbuchung[], schon: ReadonlyMap<string, Vergabe>, dateien: readonly Monatsdatei[]): Monatsdatei[] {
+  const ohne = buchungen.filter((e) => {
+    const vergabe = schon.get(e.id);
+    return (vergabe?.stand === "bewiesen" || vergabe?.stand === "bestaetigt") && vergabe.mitVerweis !== true;
+  });
+  const quellen = new Set(belegbildQuellen(ohne).map((q) => q.id));
+  return dateien.filter((d) => d.nr === 0 && d.zeile?.status === "gesendet" && quellen.has(d.beleg.id));
 }
 
-const zahlen = (buchungen: readonly Monatsbuchung[], schon: ReadonlyMap<string, Vergabe>, dateien: readonly Monatsdatei[]): Monatszahlen => ({
-  ...{ buchungen: buchungen.length, buchungenOffen: buchungen.filter((e) => !schon.has(e.id)).length, belege: dateien.length },
-  belegeOffen: dateien.filter((d) => !d.fertig).length,
-  belegeFehler: dateien.filter((d) => !d.fertig && (d.zeile?.status === "geht_nicht" || d.zeile?.status === "fehler")).length,
-  belegeOhneVerweis: ohneVerweis(buchungen, schon, dateien).size,
-});
+const aussage = (von: string | null | undefined, am: Date | null | undefined): Aussage[] => (von && am ? [{ von, am }] : []);
+
+/** Zahlen und Stand eines Monats und wer zuletzt etwas davon bestätigt hat */
+function monatslage(buchungen: readonly Monatsbuchung[], schon: ReadonlyMap<string, Vergabe>, dateien: readonly Monatsdatei[], laeufe: readonly Ganz[]) {
+  const vergeben = buchungen.flatMap((e) => schon.get(e.id) ?? []);
+  const offen = dateien.filter((d) => !d.fertig);
+  const unverknuepft = ohneVerweis(buchungen, schon, dateien);
+  const werte: Monatszahlen = {
+    ...{ buchungen: buchungen.length, buchungenOffen: buchungen.length - vergeben.length },
+    unterwegs: vergeben.filter((v) => v.stand === "unterwegs" || v.stand === "ungewiss").length,
+    buchungenBestaetigt: vergeben.filter((v) => v.stand === "bestaetigt").length,
+    ...{ belege: dateien.length, belegeOffen: offen.length, belegeBestaetigt: dateien.filter((d) => d.vermerk).length },
+    belegeFehler: offen.filter((d) => d.zeile?.status === "geht_nicht" || d.zeile?.status === "fehler").length,
+    belegeOhneVerweis: unverknuepft.filter((d) => !d.zeile!.bestaetigtVon).length,
+  };
+  const aussagen = [
+    ...vergeben.flatMap((v) => (v.stand === "bestaetigt" ? aussage(v.von, v.am) : [])),
+    ...dateien.flatMap((d) => d.vermerk ?? []),
+    ...unverknuepft.flatMap((d) => aussage(d.zeile!.bestaetigtVon, d.zeile!.bestaetigtAm)),
+    ...laeufe.flatMap((l) => (l.status === "doppelt" ? aussage(l.entschiedenVon, l.entschiedenAm) : [])),
+  ];
+  const stand = monatsstand(werte, laeufe, aussagen.length);
+  const letzte = aussagen.toSorted((x, y) => y.am.getTime() - x.am.getTime())[0];
+  return { ...werte, stand, letzte: stand === "bestaetigt" ? letzte : undefined };
+}
+type Ganz = Lauf & Pick<typeof u.$inferSelect, "entschiedenAm">;
+
+/** Wer etwas bestätigt hat, für die Person, die es gerade liest */
+export interface Bestaetigung {
+  name: string;
+  vonDir: boolean;
+  am: Date;
+}
+
+/** Namen zu allen, die etwas bestätigt haben, auch zu entfernten Zugängen */
+export async function bestaetigungen(leser: string) {
+  const { user } = schema;
+  const [s, b] = [datevStapelbuchungen, datevBelege];
+  const zeilen = await Promise.all([
+    db
+      .selectDistinct({ id: s.bestaetigtVon, name: zugangName(s.bestaetigtVon) })
+      .from(s)
+      .leftJoin(user, eq(user.id, s.bestaetigtVon))
+      .where(isNotNull(s.bestaetigtVon)),
+    db
+      .selectDistinct({ id: b.bestaetigtVon, name: zugangName(b.bestaetigtVon) })
+      .from(b)
+      .leftJoin(user, eq(user.id, b.bestaetigtVon))
+      .where(isNotNull(b.bestaetigtVon)),
+    db
+      .selectDistinct({ id: u.entschiedenVon, name: zugangName(u.entschiedenVon) })
+      .from(u)
+      .leftJoin(user, eq(user.id, u.entschiedenVon))
+      .where(isNotNull(u.entschiedenVon)),
+  ]);
+  const namen = new Map(zeilen.flat().map((z) => [z.id, z.name]));
+  return (von: string | null | undefined, am: Date | null | undefined): Bestaetigung | null =>
+    von && am ? { name: namen.get(von) ?? "Unbekannt", vonDir: von === leser, am } : null;
+}
 
 const diese = ({ umgebung, mandant }: Ziel) => and(eq(u.umgebung, umgebung), eq(u.mandant, mandant));
 
 /** Alle Monate eines Wirtschaftsjahres in ihrer Reihenfolge */
-export async function datevMonate(umgebung: DatevUmgebung, jahr: number) {
+export async function datevMonate(umgebung: DatevUmgebung, jahr: number, leser: string) {
   const row = await verbindung(umgebung);
   if (!row?.mandant) return null;
   const ziel = { umgebung, mandant: row.mandant, dienst: row.dienst };
   const { from } = await ledgerRangeDerFirma(jahr);
-  const [{ wirtschaftsjahrBeginn }, buchungen, schon, dateien, laeufe] = await Promise.all([
+  const [{ wirtschaftsjahrBeginn }, buchungen, schon, dateien, laeufe, bestaetigt] = await Promise.all([
     loadCompany(),
     row.dienst === "buchungen" ? buchungenIm(jahr) : [],
-    uebergebene(ziel),
+    vergaben(ziel),
     dateienMitStand(ziel, jahr),
     db
-      .select({ id: u.id, monat: u.monat, status: u.status, fertigAm: u.fertigAm })
+      .select({ monat: u.monat, status: u.status, fertigAm: u.fertigAm, entschiedenVon: u.entschiedenVon, entschiedenAm: u.entschiedenAm })
       .from(u)
       .where(and(diese(ziel), eq(u.jahr, jahr)))
       .orderBy(desc(u.erstelltAm)),
+    bestaetigungen(leser),
   ]);
-  const offeneLaeufe = new Set<string | null>(laeufe.filter((l) => l.fertigAm === null || l.status === "ungewiss").map((l) => l.id));
   const monate = Array.from({ length: 12 }, (_, i) => {
     const nr = ((Number(from.slice(5, 7)) - 1 + i) % 12) + 1;
     const imJahr = kalenderjahr(from) + (nr < Number(from.slice(5, 7)) ? 1 : 0);
@@ -114,14 +182,13 @@ export async function datevMonate(umgebung: DatevUmgebung, jahr: number) {
     // Mit Stapel gehört ein Beleg zu den Monaten seiner Buchungen, sonst zu seinem Datum
     const quellen = new Set(belegbildQuellen(eigene).map((q) => q.id));
     const ihre = dateien.filter((d) => (row.dienst === "buchungen" ? quellen.has(d.beleg.id) : d.beleg.datum.startsWith(monat)));
-    const werte = zahlen(eigene, schon, ihre);
-    const stand = monatsstand(
-      werte,
+    const { letzte, ...lage } = monatslage(
+      eigene,
+      schon,
+      ihre,
       laeufe.filter((l) => l.monat === monat),
     );
-    // Vergeben, aber von DATEV noch nicht bestätigt
-    const unterwegs = eigene.filter((e) => offeneLaeufe.has(schon.get(e.id)?.uebertragungId ?? null)).length;
-    return { monat, zeitraum: `m${nr}`, titel: `${MONTHS[nr - 1]} ${imJahr}`, ...werte, unterwegs, stand };
+    return { monat, zeitraum: `m${nr}`, titel: `${MONTHS[nr - 1]} ${imJahr}`, ...lage, bestaetigt: bestaetigt(letzte?.von, letzte?.am) };
   });
   return {
     umgebung,
@@ -147,19 +214,31 @@ async function lohnquellen(jahr: number, zeitraum: string): Promise<Set<string>>
   return new Set(zeilen.map((z) => z.quelle));
 }
 
-const laufspalten = {
+export const laufspalten = {
   ...{ id: u.id, art: u.art, status: u.status, buchungen: u.buchungen, saetze: u.saetze, belege: u.belege, belegeOffen: u.belegeOffen },
   ...{ code: u.code, meldung: u.meldung, hilfe: u.hilfe, erstelltAm: u.erstelltAm, fertigAm: u.fertigAm, naechsterLauf: u.naechsterLauf },
-  ...{ dateiname: u.dateiname, person: zugangName(u.erstelltVon) },
+  ...{ dateiname: u.dateiname, nachsehenBis: u.nachsehenBis, entschiedenVon: u.entschiedenVon, entschiedenAm: u.entschiedenAm },
+  person: zugangName(u.erstelltVon),
 };
+type Laufzeile = Pick<typeof u.$inferSelect, "nachsehenBis" | "entschiedenVon" | "entschiedenAm">;
+
+/** Was die Seite über eine Übertragung wissen muss: wer entschieden hat und ob sich die Frage an DATEV noch lohnt */
+export const laufAngaben = <T extends Laufzeile>(
+  { nachsehenBis, entschiedenVon, entschiedenAm, ...z }: T,
+  wer: Awaited<ReturnType<typeof bestaetigungen>>,
+) => ({
+  ...z,
+  fragbar: nachsehenBis !== null,
+  entschieden: wer(entschiedenVon, entschiedenAm),
+});
 
 /** Protokoll eines Monats: jede Übertragung und jeder Beleg mit seinem Stand */
-export async function datevMonat(wahl: Monatswahl) {
+export async function datevMonat(wahl: Monatswahl, leser: string) {
   const row = await verbindung(wahl.umgebung);
   if (!row?.mandant) return null;
   const ziel = { umgebung: wahl.umgebung, mandant: row.mandant, dienst: row.dienst };
   const monat = await monatVon(wahl);
-  const [dateien, laeufe, buchungen, schon, lohn] = await Promise.all([
+  const [dateien, laeufe, buchungen, schon, lohn, bestaetigt] = await Promise.all([
     dateienMitStand(ziel, wahl.jahr, wahl.zeitraum),
     db
       .select(laufspalten)
@@ -168,24 +247,33 @@ export async function datevMonat(wahl: Monatswahl) {
       .where(and(diese(ziel), eq(u.monat, monat)))
       .orderBy(desc(u.erstelltAm)),
     row.dienst === "buchungen" ? buchungenIm(wahl.jahr, wahl.zeitraum) : [],
-    uebergebene(ziel),
+    vergaben(ziel),
     lohnquellen(wahl.jahr, wahl.zeitraum),
+    bestaetigungen(leser),
   ]);
   const vermerk = row.entzogenAm || laeufe.some((l) => l.fertigAm === null) ? null : await vermerkbar(wahl);
-  const ohne = ohneVerweis(buchungen, schon, dateien);
+  const ohne = new Set(ohneVerweis(buchungen, schon, dateien));
   return {
-    uebertragungen: laeufe,
+    uebertragungen: laeufe.map((l) => laufAngaben(l, bestaetigt)),
     /** Der gesendete Stapel nennt Personen aus dem Lohn, die diese Person nicht sehen darf */
     stapelGesperrt: lohn.size > 0,
     /** Was „Schon anders übergeben“ vermerken würde; null, solange das nicht geht */
     vermerk: vermerk && { am: vermerk.am, buchungen: vermerk.buchungen.length, spaeter: vermerk.spaeter },
-    belege: dateien.map(({ beleg, datei, nr, zeile, fertig }) => ({
-      ...{ id: `${beleg.id}-${nr}`, quelleId: beleg.id, art: beleg.art, datum: beleg.datum, endung: datei.endung, nr, fertig },
-      name: lohn.has(beleg.id) ? art[beleg.art] : belegname(beleg),
-      ohneVerweis: nr === 0 && ohne.has(beleg.id),
-      status: zeile?.status ?? (fertig ? ("gesendet" as const) : null),
-      ...{ fehler: zeile?.fehler ?? null, code: zeile?.code ?? null, hilfe: zeile?.hilfe ?? null, am: zeile?.gesendetAm ?? null },
-    })),
+    belege: dateien.map((d) => {
+      const { beleg, datei, nr, zeile, fertig, vermerk: anders } = d;
+      const verknuepft = ohne.has(d) ? bestaetigt(zeile?.bestaetigtVon, zeile?.bestaetigtAm) : null;
+      return {
+        ...{ id: `${beleg.id}-${nr}`, quelleId: beleg.id, art: beleg.art, datum: beleg.datum, endung: datei.endung, nr, fertig },
+        name: lohn.has(beleg.id) ? art[beleg.art] : belegname(beleg),
+        ohneVerweis: ohne.has(d) && !verknuepft,
+        /** Von einem Menschen mit der Buchung verknüpft */
+        verknuepft,
+        /** Laut einem Menschen auf anderem Weg übergeben */
+        bestaetigt: bestaetigt(anders?.von, anders?.am),
+        status: zeile?.status ?? (anders ? ("erledigt" as const) : fertig ? ("gesendet" as const) : null),
+        ...{ fehler: zeile?.fehler ?? null, code: zeile?.code ?? null, hilfe: zeile?.hilfe ?? null, am: zeile?.gesendetAm ?? null },
+      };
+    }),
   };
 }
 export type DatevMonat = NonNullable<Awaited<ReturnType<typeof datevMonat>>>;
@@ -196,7 +284,7 @@ export class StapelGesperrt extends DatevError {}
 export async function gesendeterStapel(id: string): Promise<{ bytes: Uint8Array; filename: string }> {
   const [zeile] = await db.select().from(u).where(eq(u.id, id));
   if (!zeile?.sha256 || !zeile.dateiname) throw new DatevError("Zu dieser Übertragung gibt es keinen Stapel.");
-  if ((await lohnquellen(zeile.jahr, `m${Number(zeile.monat.slice(5))}`)).size > 0)
+  if ((await lohnquellen(zeile.jahr, zeitraumVon(zeile))).size > 0)
     throw new StapelGesperrt("Der gesendete Stapel nennt Namen aus dem Lohn. Dafür brauchst du das Recht für den Bereich Lohn.");
   return { bytes: new Uint8Array(await loadFile(zeile.sha256)), filename: zeile.dateiname };
 }
@@ -206,74 +294,4 @@ export async function datevUmgebungen(): Promise<DatevUmgebung[]> {
   const v = datevVerbindungen;
   const zeilen = await db.select({ id: v.id, mandant: v.mandant }).from(v);
   return (["produktion", "sandbox"] as const).filter((id) => zeilen.some((z) => z.id === id && z.mandant));
-}
-
-export interface DatevStoerung {
-  id: string;
-  titel: string;
-  text: string;
-}
-
-const AUSGANG: Partial<Record<Uebertragungsstand, string>> = {
-  fehler: "ging nicht an DATEV",
-  teilweise: "ist nur zum Teil bei DATEV",
-  ungewiss: "ist vielleicht nicht bei DATEV",
-};
-
-const monatstitel = (monat: string) => `${MONTHS[Number(monat.slice(5)) - 1]} ${kalenderjahr(`${monat}-01`)}`;
-
-/**
- * Was bei einem Mandanten ungeklärt blieb, mit dem OpenBuch nicht mehr verbunden ist. In der Monatsliste steht nur der verbundene; ohne
- * das hier erführe niemand, ob der alte die Buchungen noch bekam.
- */
-export async function datevUngeklaert() {
-  const v = datevVerbindungen;
-  const [zeilen, verbundene] = await Promise.all([
-    db
-      .select({ ...laufspalten, umgebung: u.umgebung, mandant: u.mandant, monat: u.monat })
-      .from(u)
-      .leftJoin(schema.user, eq(schema.user.id, u.erstelltVon))
-      .where(inArray(u.status, ["ungewiss", "teilweise"]))
-      .orderBy(u.monat, asc(u.erstelltAm)),
-    db.select({ umgebung: v.id, mandant: v.mandant }).from(v),
-  ]);
-  return zeilen
-    .filter((z) => !verbundene.some((w) => w.umgebung === z.umgebung && w.mandant === z.mandant))
-    .map(({ monat, ...z }) => ({ ...z, titel: monatstitel(monat) }));
-}
-export type DatevUngeklaert = Awaited<ReturnType<typeof datevUngeklaert>>[number];
-
-/** Für die Benachrichtigungen, nur aus der Produktion: Anmeldung abgelaufen, Monat abgelehnt oder ungeklärt */
-export async function datevStoerungen(): Promise<DatevStoerung[]> {
-  const fruehere = (await datevUngeklaert())
-    .filter((z) => z.umgebung === "produktion")
-    .map(({ id, titel, mandant, status, meldung }) => ({
-      ...{ id, titel: `${titel} ${AUSGANG[status]} (Mandant ${mandant.replace("-", " / ")})` },
-      text: meldung ?? "Sieh unter Exporte › DATEV nach.",
-    }));
-  const row = await verbindung("produktion");
-  if (!row?.mandant) return fruehere;
-  const laeufe = await db
-    .select({ id: u.id, monat: u.monat, status: u.status, meldung: u.meldung })
-    .from(u)
-    .where(diese({ umgebung: "produktion", mandant: row.mandant }))
-    .orderBy(u.monat, asc(u.erstelltAm));
-  const juengste = new Map(laeufe.map((l) => [l.monat, l.id]));
-  return [
-    ...fruehere,
-    ...(row.entzogenAm
-      ? [
-          {
-            id: `anmeldung:${row.entzogenAm.toISOString()}`,
-            titel: "Anmeldung bei DATEV abgelaufen",
-            text: "Verbinde OpenBuch neu. Monate, die noch keine drei Tage warten, gehen dann von selbst weiter.",
-          },
-        ]
-      : []),
-    ...laeufe.flatMap(({ id, monat, status, meldung }) => {
-      // Nach einer Ablehnung zählt der nächste Versuch
-      const ausgang = status === "fehler" && juengste.get(monat) !== id ? undefined : AUSGANG[status];
-      return ausgang ? [{ id, titel: `${monatstitel(monat)} ${ausgang}`, text: meldung ?? "Sieh unter Exporte › DATEV nach." }] : [];
-    }),
-  ];
 }

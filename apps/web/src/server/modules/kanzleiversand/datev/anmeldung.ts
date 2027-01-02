@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { adressProblem, anmeldeadresse, anmeldefehler, gehoertZu, neueAnmeldung, type Rueckleitung, tauscheCode } from "../../../anbieter-anmeldung.ts";
 import { withActor } from "../../../db/actor.ts";
@@ -29,7 +29,7 @@ import {
   versiegeln,
   type Zugangsgeheimnis,
 } from "./konto.ts";
-import { beendeOffene, erkenneWiederherstellung, nurNachsehen } from "./offene.ts";
+import { beendeOffene, fuehrtBuchSeit } from "./offene.ts";
 import { verbindungssperren } from "./pruefung.ts";
 
 /* „Mit DATEV verbinden“: Client eintragen, bei DATEV anmelden, Rückleitung, trennen */
@@ -145,7 +145,6 @@ async function abschliessen(actor: string, { code, error, beschreibung }: Rueckl
   if (alt?.geheimnis?.tokens) await beendeTokens(umgebung, alt.clientId, alt.geheimnis, alt.geheimnis.tokens);
 }
 
-const ANDERE_APP = "OpenBuch ist jetzt über eine andere App mit DATEV verbunden und sendet diesen Stapel nicht noch einmal von selbst.";
 const ANDERER_MANDANT = "Die Verbindung zu DATEV gilt jetzt für einen anderen Mandanten.";
 
 /** „Verbunden“ steht erst da, wenn DATEV die Rechte für diesen Mandanten bestätigt hat. Liefert die vorige Anmeldung */
@@ -163,13 +162,10 @@ async function verbinde(
   const sperre = verbindungssperren(pruefung)[0];
   if (sperre) throw new DatevError(sperre);
   const tokens = alsTokens(zugriffstoken, sekunden, refreshToken, now);
-  await erkenneWiederherstellung(now);
+  await fuehrtBuchSeit(now);
   return withActor(actor, async (tx) => {
     const vorher = await verbindungGesperrt(umgebung, tx);
-    if (vorher?.mandant && vorher.mandant !== mandant) await beendeOffene(tx, umgebung, ANDERER_MANDANT, now);
-    // Ob DATEV einer anderen App die Aufträge der ersten nennt, ist offen: Was ohne Antwort blieb, geht nicht noch einmal hinaus
-    else if (vorher?.mandant && vorher.clientId !== clientId)
-      await nurNachsehen(tx, and(eq(datevUebertragungen.umgebung, umgebung), gt(datevUebertragungen.sendungen, 0)), ANDERE_APP);
+    if (vorher?.mandant && vorher.mandant !== mandant) await beendeOffene(tx, eq(datevUebertragungen.umgebung, umgebung), ANDERER_MANDANT, now);
     const werte = { clientId, dienst, mandant, person, pruefung, mandantName: pruefung.name, ciphertext: versiegeln({ clientSecret, tokens }) };
     await tx
       .update(datevVerbindungen)
@@ -189,11 +185,11 @@ const GETRENNT = "Die Verbindung zu DATEV wurde getrennt, bevor die Übertragung
  * wieder offen; bei allem anderen kann DATEV den Stapel schon haben, darüber entscheidet danach ein Mensch.
  */
 export async function trenneDatev(actor: string, umgebung: DatevUmgebung, now = new Date()): Promise<{ widerrufen: boolean }> {
-  await erkenneWiederherstellung(now);
+  await fuehrtBuchSeit(now);
   const alt = await withActor(actor, async (tx) => {
     const row = await verbindungGesperrt(umgebung, tx);
     if (!row?.mandant) return null;
-    await beendeOffene(tx, umgebung, GETRENNT, now);
+    await beendeOffene(tx, eq(datevUebertragungen.umgebung, umgebung), GETRENNT, now);
     const geheimnis = geheimnisVon(row);
     const leer = { mandant: null, mandantName: null, person: null, verbundenAm: null, gueltigBis: null, geprueftAm: null, pruefung: null };
     await tx

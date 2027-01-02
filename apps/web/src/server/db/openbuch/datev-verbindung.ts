@@ -1,4 +1,4 @@
-import { boolean, customType, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /* Direkte Verbindung zu DATEV; angelegt in drizzle-openbuch/datev_0001_verbindung.sql, mit Sperren und Audit-Triggern dort */
 
@@ -10,9 +10,11 @@ export type DatevUmgebung = (typeof DATEV_UMGEBUNGEN)[number];
 export const DATEV_DIENSTE = ["buchungen", "belege"] as const;
 export type DatevDienst = (typeof DATEV_DIENSTE)[number];
 export const DATEV_STEUER = ["getrennt", "schluessel"] as const;
-/** `suche`: nur nachsehen, ob DATEV den Stapel hat. `ersetzt`: endgültig, die Buchungen gehören einer neueren Übertragung */
-export const OFFENE_STAENDE = ["belege", "stapel", "uebergabe", "suche", "pruefung"] as const;
-export const UEBERTRAGUNG_STAENDE = [...OFFENE_STAENDE, "uebertragen", "teilweise", "fehler", "ungewiss", "ersetzt"] as const;
+/** Was jeder Stand heißt, steht in der Migration */
+export const UEBERTRAGUNG_STAENDE = [
+  ...(["belege", "stapel", "uebergabe", "pruefung"] as const),
+  ...(["uebertragen", "bestaetigt", "fehler", "ungewiss", "ersetzt", "doppelt"] as const),
+] as const;
 export type Uebertragungsstand = (typeof UEBERTRAGUNG_STAENDE)[number];
 export const BELEG_STAENDE = ["laeuft", "gesendet", "fehler", "geht_nicht", "erledigt"] as const;
 
@@ -45,10 +47,31 @@ export const datevVerbindungen = pgTable("openbuch_datev_verbindungen", {
   geprueftAm: zeit("geprueft_am"),
   pruefung: jsonb("pruefung").$type<Mandantenpruefung>(),
   geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
-  /** Kennung von Server und Datenbank; steht hier eine andere, wurde ein Backup eingespielt */
-  instanz: text("instanz").notNull().default(""),
-  wiederhergestelltAm: zeit("wiederhergestellt_am"),
 });
+
+/** Eine Zeile: seit wann OpenBuch auf diesem Server Buch führt */
+export const datevInstanz = pgTable("openbuch_datev_instanz", {
+  id: boolean("id").primaryKey().default(true),
+  /** Kennung von Server und Datenbank */
+  instanz: text("instanz").notNull(),
+  seit: zeit("seit").notNull(),
+});
+
+/** Jede heruntergeladene Datei für die Kanzlei, auch von Mitarbeitern und der Steuerberatung */
+export const datevAbrufe = pgTable(
+  "openbuch_datev_abrufe",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    am: zeit("am").notNull().defaultNow(),
+    person: text("person"),
+    art: text("art", { enum: ["stapel", "belege"] }).notNull(),
+    /** Erster und letzter Tag, beide einschließlich */
+    von: date("von", { mode: "string" }).notNull(),
+    bis: date("bis", { mode: "string" }).notNull(),
+    buchungen: uuid("buchungen").array().notNull().default([]),
+  },
+  (t) => [index("openbuch_datev_abrufe_zeitraum").on(t.von, t.bis)],
+);
 
 export const datevUebertragungen = pgTable(
   "openbuch_datev_uebertragungen",
@@ -76,7 +99,6 @@ export const datevUebertragungen = pgTable(
     naechsterLauf: zeit("naechster_lauf").notNull().defaultNow(),
     arbeitetBis: zeit("arbeitet_bis"),
     versuche: integer("versuche").notNull().default(0),
-    sendungen: integer("sendungen").notNull().default(0),
     code: text("code"),
     meldung: text("meldung"),
     hilfe: text("hilfe"),
@@ -84,6 +106,10 @@ export const datevUebertragungen = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     uebergebenAm: zeit("uebergeben_am"),
     fertigAm: zeit("fertig_am"),
+    nachsehenBis: zeit("nachsehen_bis"),
+    fremde: text("fremde").array().notNull().default([]),
+    entschiedenVon: text("entschieden_von"),
+    entschiedenAm: zeit("entschieden_am"),
   },
   (t) => [index("openbuch_datev_uebertragungen_monat").on(t.umgebung, t.mandant, t.monat, t.erstelltAm)],
 );
@@ -95,13 +121,15 @@ export const datevStapelbuchungen = pgTable(
     umgebung: text("umgebung", { enum: DATEV_UMGEBUNGEN }).notNull(),
     mandant: text("mandant").notNull(),
     buchungId: uuid("buchung_id").notNull(),
-    /** null = auf anderem Weg übergeben */
+    /** null = auf anderem Weg übergeben; dann steht in `bestaetigtVon`, wer das vermerkt hat */
     uebertragungId: uuid("uebertragung_id").references(() => datevUebertragungen.id),
     /** Ob der Stapel auf ihr Belegbild verweist; null, solange er nicht gebaut ist */
     mitVerweis: boolean("mit_verweis"),
+    bestaetigtVon: text("bestaetigt_von"),
+    bestaetigtAm: zeit("bestaetigt_am"),
   },
   (t) => [
-    unique("openbuch_datev_stapelbuchungen_einmal").on(t.umgebung, t.mandant, t.buchungId),
+    unique("openbuch_datev_stapelbuchungen_einmal").on(t.umgebung, t.mandant, t.buchungId, t.uebertragungId).nullsNotDistinct(),
     index("openbuch_datev_stapelbuchungen_uebertragung").on(t.uebertragungId),
   ],
 );
@@ -124,6 +152,8 @@ export const datevBelege = pgTable(
     versuche: integer("versuche").notNull().default(0),
     uebertragungId: uuid("uebertragung_id").references(() => datevUebertragungen.id),
     gesendetAm: zeit("gesendet_am"),
+    bestaetigtVon: text("bestaetigt_von"),
+    bestaetigtAm: zeit("bestaetigt_am"),
     geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
   },
   (t) => [

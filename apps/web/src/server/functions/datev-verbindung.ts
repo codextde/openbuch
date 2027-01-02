@@ -25,6 +25,7 @@ import {
   vergissDatevClient,
   vermerkeUebergeben,
   vermerkSchema,
+  vorschauSchema,
 } from "../modules/kanzleiversand/index.ts";
 
 /* Direkte Verbindung zu DATEV: Einstellungen › DATEV und Exporte › DATEV */
@@ -81,17 +82,17 @@ export const getDatevUngeklaert = createServerFn({ method: "GET" })
 export const getDatevMonate = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(monatSchema.pick({ umgebung: true, jahr: true }))
-  .handler(({ data }) => datevMonate(data.umgebung, data.jahr));
+  .handler(({ data, context }) => datevMonate(data.umgebung, data.jahr, context.user.id));
 
 export const getDatevMonat = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(monatSchema)
-  .handler(({ data }) => datevMonat(data));
+  .handler(({ data, context }) => datevMonat(data, context.user.id));
 
 /** POST, weil die Prüfung DATEV fragt und ihr Ergebnis merkt */
 export const previewDatev = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(monatSchema)
+  .validator(vorschauSchema)
   .handler(({ data }) => datevVorschau(data));
 
 export const sendDatev = createServerFn({ method: "POST" })
@@ -99,7 +100,7 @@ export const sendDatev = createServerFn({ method: "POST" })
   .validator(uebertragungSchema)
   .handler(async ({ data, context }) => {
     const ergebnis = await starteUebertragung({ id: context.user.id, role: context.user.role, festhalten: true }, data);
-    if (ergebnis.id) gleichSenden();
+    gleichSenden();
     return ergebnis;
   });
 
@@ -111,7 +112,4 @@ export const markDatev = createServerFn({ method: "POST" })
 export const decideDatev = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(entscheidungSchema)
-  .handler(async ({ data, context }) => {
-    await entscheideUebertragung(context.user.id, data);
-    if (data.was === "nachsehen") gleichSenden();
-  });
+  .handler(({ data, context }) => entscheideUebertragung(context.user.id, data));

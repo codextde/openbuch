@@ -71,7 +71,10 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     datev.leeren();
     await leeren(
       sql,
-    )`truncate openbuch_datev_anfragen, openbuch_datev_stapelbuchungen, openbuch_datev_belege, openbuch_datev_uebertragungen, openbuch_datev_verbindungen, datev_exports`;
+    )`truncate openbuch_datev_anfragen, openbuch_datev_abrufe, openbuch_datev_stapelbuchungen, openbuch_datev_belege, openbuch_datev_uebertragungen, openbuch_datev_verbindungen, datev_exports`;
+    // OpenBuch führt hier schon immer Buch
+    await m.runDueDatev();
+    await sql`update openbuch_datev_instanz set seit = '2020-01-01'`;
   });
 
   async function verbinde(werte: Partial<Parameters<typeof m.starteDatev>[1]> = {}) {
@@ -88,23 +91,29 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
   };
   const vergehen = (minuten: number) => sql`update openbuch_datev_uebertragungen set uebergeben_am = uebergeben_am - ${`${minuten} minutes`}::interval`;
   const letzte = async () => (await sql`select * from openbuch_datev_uebertragungen order by erstellt_am desc limit 1`)[0]!;
-  const maerz = async (umgebung: "produktion" | "sandbox" = "produktion") => (await m.datevMonate(umgebung, 2026))!.monate.find((x) => x.zeitraum === "m3")!;
+  const maerz = async (umgebung: "produktion" | "sandbox" = "produktion") =>
+    (await m.datevMonate(umgebung, 2026, ACTOR))!.monate.find((x) => x.zeitraum === "m3")!;
   const stoere = (passt: RegExp, art: Stoerung["art"], antwort?: Stoerung["antwort"], mal = 1) =>
     datev.stoerungen.push({ passt, art, mal, ...(antwort ? { antwort } : {}) });
   const anzahl = (muster: RegExp) => datev.anfragen.filter((a) => muster.test(a)).length;
   const exporte = async () => (await sql`select * from datev_exports`).length;
-  const vergeben = async () => (await sql`select * from openbuch_datev_stapelbuchungen`).length;
+  /** Buchungen, die nicht noch einmal hinausgehen */
+  const vergeben = async () => {
+    const { buchungen, buchungenOffen } = await maerz();
+    return buchungen - buchungenOffen;
+  };
+  const vorschau = (werte: object = {}) => m.datevVorschau({ ...MAERZ, art: "monat", ...werte });
   const zeilen = (bytes: Buffer) => bytes.toString("latin1").trimEnd().split("\r\n");
   /** Übergeben und einmal beim Auftrag nachgefragt */
-  const ganzerMonat = async () => {
-    await sende();
+  const ganzerMonat = async (werte: object = {}) => {
+    await sende(werte);
     await lauf();
     await lauf();
   };
 
   it("sendet erst die Belege, dann den Stapel mit Verweisen darauf, und grün wird der Monat erst mit dem letzten Beleg", async () => {
     await verbinde();
-    expect(await m.datevVorschau(MAERZ)).toMatchObject({ befunde: [], buchungen: 4, belege: 3, datei: null, schonUebertragen: false });
+    expect(await vorschau()).toMatchObject({ befunde: [], buchungen: 4, belege: 3, frueheres: [] });
     expect((await maerz()).stand).toBe("offen");
     datev.warten = 1;
     const { id } = await sende();
@@ -130,13 +139,13 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     expect(await letzte()).toMatchObject({ status: "uebertragen", buchungen: 4, belege: 2, belege_offen: 1, dateiname: "EXTF_Buchungsstapel_2026-03.csv" });
     expect(await maerz()).toMatchObject({ stand: "unvollstaendig", unterwegs: 0, belegeOffen: 1, belegeFehler: 1 });
     expect(await exporte()).toBe(1);
-    const foto = (await m.datevMonat(MAERZ))!.belege.find((b) => b.quelleId === quelle.webp)!;
+    const foto = (await m.datevMonat(MAERZ, ACTOR))!.belege.find((b) => b.quelleId === quelle.webp)!;
     expect(foto).toMatchObject({ status: "geht_nicht", fertig: false });
     expect(foto.fehler).toBeTruthy();
 
     await expect(sende()).rejects.toThrow("fehlt DATEV nichts");
     await m.vermerkeUebergeben(ACTOR, { ...MAERZ, was: "beleg", quelle: quelle.webp });
-    expect((await maerz()).stand).toBe("vollstaendig");
+    expect(await maerz()).toMatchObject({ stand: "bestaetigt", belegeBestaetigt: 1, buchungenBestaetigt: 0, bestaetigt: { name: "Max Mustermann" } });
     expect((await m.gesendeterStapel(id!)).bytes).toEqual(new Uint8Array(auftrag!.bytes));
   });
 
@@ -145,39 +154,34 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     stoere(POST, "verloren");
     await sende();
     await lauf();
-    expect(await letzte()).toMatchObject({ status: "uebergabe", sendungen: 1 });
+    expect((await letzte()).status).toBe("uebergabe");
     await expect(sende()).rejects.toThrow("fehlt DATEV nichts");
     await expect(sende({ art: "erneut" })).rejects.toThrow("läuft schon eine Übertragung");
     await lauf();
-    expect(await letzte()).toMatchObject({ status: "uebertragen", sendungen: 1 });
+    expect((await letzte()).status).toBe("uebertragen");
     expect(datev.auftraege).toHaveLength(1);
     expect(anzahl(POST)).toBe(1);
   });
 
-  it("sendet nach einem Abbruch denselben Stapel ein zweites Mal nur, wenn DATEV ihn nach einer halben Stunde nicht kennt", async () => {
+  it("sendet nach einem Abbruch nie von selbst ein zweites Mal, sondern fragt nach einer halben Stunde einen Menschen", async () => {
     await verbinde();
-    stoere(POST, "stumm", undefined, 2);
+    stoere(POST, "stumm");
     await sende();
     await lauf();
-    const { sha256 } = await letzte();
     await lauf();
-    expect(await letzte()).toMatchObject({ status: "uebergabe", sendungen: 1 });
-    expect(anzahl(POST)).toBe(1);
+    expect((await letzte()).status).toBe("uebergabe");
     await vergehen(31);
     await lauf();
-    expect(await letzte()).toMatchObject({ status: "uebergabe", sendungen: 2, sha256 });
-    await vergehen(31);
-    await lauf();
-    expect(await letzte()).toMatchObject({ status: "ungewiss" });
+    expect((await letzte()).status).toBe("ungewiss");
     expect(await maerz()).toMatchObject({ stand: "ungewiss", buchungenOffen: 0, unterwegs: 4 });
-    expect((await m.datevStoerungen()).map((x) => x.titel)).toEqual(["März 2026 ist vielleicht nicht bei DATEV"]);
-    expect(anzahl(POST)).toBe(2);
+    expect((await m.datevStoerungen()).map((x) => x.titel)).toEqual(["März 2026 ist vielleicht nicht ganz bei DATEV"]);
+    expect(anzahl(POST)).toBe(1);
     expect(datev.auftraege).toHaveLength(0);
     // Nur ein Mensch gibt die Buchungen frei
     await expect(sende()).rejects.toThrow("fehlt DATEV nichts");
     await m.entscheideUebertragung(ACTOR, { id: (await letzte()).id, was: "nicht_angekommen" });
     expect(await maerz()).toMatchObject({ stand: "fehler", buchungenOffen: 4 });
-    await ganzerMonat();
+    await ganzerMonat({ bestaetigt: true });
     expect((await letzte()).status).toBe("uebertragen");
     expect(datev.auftraege).toHaveLength(1);
     expect(await m.datevStoerungen()).toEqual([]);
@@ -223,7 +227,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     expect(await maerz()).toMatchObject({ stand: "fehler", buchungenOffen: 4 });
     expect([await exporte(), await vergeben()]).toEqual([0, 0]);
     datev.mandanten.get("29098-55003")!.jahre = [{ von: "2026-01-01", bis: "2026-12-31", laenge: 6, rahmen: 3 }];
-    expect((await m.datevVorschau(MAERZ)).befunde).toEqual([{ schwere: "sperre", text: expect.stringContaining("in DATEV 6 Stellen, im Stapel 4") }]);
+    expect((await vorschau()).befunde).toEqual([{ schwere: "sperre", text: expect.stringContaining("in DATEV 6 Stellen, im Stapel 4") }]);
     await expect(sende()).rejects.toThrow("6 Stellen");
   });
 
@@ -231,12 +235,12 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await verbinde();
     datev.mandanten.get("29098-55003")!.stapel = "teil";
     await ganzerMonat();
-    expect((await letzte()).status).toBe("teilweise");
-    expect((await letzte()).meldung).toMatch(/nur \d+ von \d+ Buchungssätzen/);
-    expect((await maerz()).stand).toBe("unvollstaendig");
+    expect((await letzte()).status).toBe("ungewiss");
+    expect((await letzte()).meldung).toMatch(/\d+ statt \d+ Buchungssätze/);
+    expect((await maerz()).stand).toBe("ungewiss");
     await expect(sende()).rejects.toThrow("fehlt DATEV nichts");
     await m.entscheideUebertragung(ACTOR, { id: (await letzte()).id, was: "angekommen" });
-    expect((await letzte()).status).toBe("uebertragen");
+    expect(await letzte()).toMatchObject({ status: "bestaetigt", entschieden_von: ACTOR });
   });
 
   it.each([
@@ -284,6 +288,10 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await lauf();
     expect((await letzte()).status).toBe("uebergabe");
     await vergehen(31);
+    await lauf();
+    expect((await letzte()).status).toBe("ungewiss");
+    await m.entscheideUebertragung(ACTOR, { id: (await letzte()).id, was: "nicht_angekommen" });
+    await sende({ bestaetigt: true });
     await lauf();
     expect(datev.auftraege).toHaveLength(1);
     stoere(AUFTRAG, "antwort", [500, ""]);
@@ -333,34 +341,18 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await ganzerMonat();
     const spaet = await legeBelegAn(jpeg(2), "spaet.jpg", "Spät AG", "2026-03-28");
     expect(await maerz()).toMatchObject({ stand: "neu", buchungenOffen: 1, belegeOffen: 2 });
-    expect(await m.datevVorschau(MAERZ)).toMatchObject({ buchungen: 1, belege: 1, datei: null, schonUebertragen: true });
-    await ganzerMonat();
+    expect(await vorschau()).toMatchObject({ buchungen: 1, belege: 1 });
+    await ganzerMonat({ bestaetigt: true });
     const [erster, zweiter] = datev.auftraege;
     expect(zweiter!.bytes.toString("latin1")).toContain(spaet.toUpperCase());
     expect(zweiter!.bytes.toString("latin1")).not.toContain(quelle.jpeg.toUpperCase());
     const vorher = await vergeben();
 
-    await sende({ art: "erneut" });
-    await lauf();
-    await lauf();
+    await ganzerMonat({ art: "erneut", bestaetigt: true });
     const dritter = datev.auftraege[2]!;
     expect(zeilen(dritter.bytes)).toHaveLength(zeilen(erster!.bytes).length + zeilen(zweiter!.bytes).length - 2);
     expect(await vergeben()).toBe(vorher);
     expect(anzahl(PUT)).toBe(3);
-  });
-
-  it("fragt nach, wenn Buchungen schon in einer heruntergeladenen Datei stehen", async () => {
-    const { datevExport } = await import("../../auswertungen/index.ts");
-    await datevExport(2026, new Date(), WER, "m3");
-    await verbinde();
-    const vorschau = await m.datevVorschau(MAERZ);
-    expect(vorschau.datei).toMatchObject({ person: "Max Mustermann", buchungen: vorschau.buchungen });
-    await expect(sende()).rejects.toThrow("schon in einem früheren Stapel");
-    await sende({ datei: "vermerken" });
-    await lauf();
-    expect(anzahl(POST)).toBe(0);
-    expect(datev.belege.size).toBeGreaterThan(1);
-    expect((await maerz()).buchungenOffen).toBe(0);
   });
 
   it("sendet ohne Stapel alle Belege mit Belegtyp und ohne Ablage, auch ungebuchte", async () => {
@@ -376,7 +368,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await verbinde();
     await ganzerMonat();
     await expect(sende({ art: "belege" })).rejects.toThrow("Wähl zuerst");
-    await sende({ art: "belege", quellen: [quelle.webp] });
+    await sende({ art: "belege", quellen: [quelle.webp], bestaetigt: true });
     await lauf();
     expect(await letzte()).toMatchObject({ art: "belege", status: "uebertragen", belege_offen: 1 });
     expect(anzahl(POST)).toBe(1);
@@ -427,16 +419,16 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     expect(await m.trenneDatev(ACTOR, "produktion")).toEqual({ widerrufen: true });
     expect(datev.widerrufen).toEqual(["refresh_token", "access_token"]);
     expect(await letzte()).toMatchObject({ status: "fehler" });
-    expect(await vergeben()).toBe(0);
     await verbinde();
+    expect(await vergeben()).toBe(0);
     datev.warten = 9;
     await sende();
     await lauf();
     await m.trenneDatev(ACTOR, "produktion");
     expect((await letzte()).status).toBe("ungewiss");
-    expect(await vergeben()).toBeGreaterThan(0);
     expect((await sql`select mandant, verbunden_am from openbuch_datev_verbindungen`)[0]).toEqual({ mandant: null, verbunden_am: null });
     await verbinde();
+    expect(await vergeben()).toBeGreaterThan(0);
     datev.warten = 0;
     datev.auftraege[0]!.warten = 0;
     await m.entscheideUebertragung(ACTOR, { id: (await letzte()).id, was: "nachsehen" });

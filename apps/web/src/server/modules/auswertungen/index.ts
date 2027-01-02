@@ -20,6 +20,7 @@ export {
   saveDatevNumbers,
 } from "./datev-export.ts";
 export { DATEV_STAND_HOECHSTENS, datevExportStand, datevNachbuchungen, type DatevStand, exportEintragen } from "./datev-stand.ts";
+export { merkeBelegabruf } from "./datev-abrufe.ts";
 export { type DatevOffenes, datevOffenes } from "./datev-offen.ts";
 export {
   datevAnpassung,

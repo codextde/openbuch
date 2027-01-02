@@ -22,6 +22,7 @@ import {
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import type { Rolle } from "../../../lib/rollen.ts";
+import { merkeStapelabruf } from "./datev-abrufe.ts";
 import { festschreiben, vergibFuerExport } from "./datev-festschreiben.ts";
 import { type DatevWahl, grundlage } from "./datev-grundlage.ts";
 import { exportFesthalten } from "./datev-stand.ts";
@@ -219,6 +220,7 @@ export interface DatevStapel {
 export async function datevExport(...wie: Parameters<typeof datevStapel>): Promise<DatevStapel> {
   const stapel = await datevStapel(...wie);
   await exportFesthalten(wie[2], stapel.zeitraum, stapel.buchungen);
+  await merkeStapelabruf(wie[2]?.id, stapel.zeitraum, stapel.buchungen);
   return stapel;
 }
 
