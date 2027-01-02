@@ -50,6 +50,27 @@ describe.skipIf(!testDatabaseUrl)("Kassendifferenz und Jahresende (Postgres)", {
     expect(await l.kasse.offeneDifferenzen()).toHaveLength(1);
   });
 
+  it("bucht den Fehlbetrag einer neuen Kasse, die den Namen und die Belegnummer einer alten trägt", async () => {
+    await eroeffne(l);
+    await bewege("einlage", 50_00);
+    await abschluss(49_00);
+    const buche = async () => {
+      const [offen] = await l.kasse.offeneDifferenzen();
+      await l.kasse.bucheDifferenz(lea, { vorgangId: offen!.vorgangId, ursache: "Falsch herausgegeben" }, l.jetzt);
+    };
+    await buche();
+    const angaben = { fusszeile: "", kartenanbieter: "Karte", art: "tablet" as const, geraet: "", angeschafftAm: null };
+    await l.kasse.aendereKasse(lea.id, { id: l.kasseId, name: "Tresen alt", ...angaben });
+    await l.kasse.nimmAusserBetrieb(lea.id, { id: l.kasseId, grund: "Neues Gerät" }, l.jetzt);
+    l.kasseId = (await l.kasse.legeKasseAn(lea.id, { tseId: l.tseId, name: "Tresen", art: "tablet" }, l.jetzt)).id;
+    await bewege("einlage", 50_00);
+    await abschluss(45_00);
+    expect(await l.kasse.offeneDifferenzen()).toMatchObject([{ kasse: "Tresen", nummer: 2, differenz: -5_00 }]);
+    await buche();
+    expect(await bestand()).toBe(94_00);
+    expect(await hinweise()).toEqual([]);
+  });
+
   it("warnt, wenn das Wechselgeld nicht im Kassenbuch steht, und nimmt es erst nach „Trotzdem“", async () => {
     await eroeffne(l);
     await expect(bewege("aus_kassenbuch", 50_00)).rejects.toMatchObject({ felder: ["trotzdem"] });

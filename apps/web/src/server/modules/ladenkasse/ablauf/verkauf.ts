@@ -121,6 +121,16 @@ function beginneBeiTse(actor: string, vorgang: VorgangRow, jetzt: Date): void {
   );
 }
 
+/**
+ * Ein Verkauf von gestern, an dem niemand mehr arbeitet, endet hier als Abbruch, auch ohne den Zeitplan: Sonst käme noch Tage
+ * später Ware auf einen alten Kassentag
+ */
+export async function beendeLiegengelassenen(vorgangId: string, jetzt: Date): Promise<void> {
+  const vorgang = await ladeVorgang(vorgangId);
+  // Ist die Karte belastet oder die Zahlung unklar, entscheidet das Kartengerät
+  if (vorgang && !(await geltendeKartenzahlung(vorgangId))) await schliesseVortag(vorgang.kasseId, jetzt);
+}
+
 /** Ein unbezahlter Verkauf geht weiter, wo er begonnen hat, auch nach Mitternacht; ein beendeter sagt, was aus ihm wurde */
 async function laufenderTag(tx: Tx, vorgang: VorgangRow, kasseId: string): Promise<TagRow> {
   if (vorgang.kasseId !== kasseId || vorgang.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es an dieser Kasse nicht.");
@@ -132,7 +142,8 @@ async function laufenderTag(tx: Tx, vorgang: VorgangRow, kasseId: string): Promi
 
 export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = new Date()): Promise<{ vorgangId: string }> {
   const { kasseId, vorgangId, position: p } = erfassenSchema.parse(input);
-  if (!(await ladeVorgang(vorgangId))) {
+  if (await ladeVorgang(vorgangId)) await beendeLiegengelassenen(vorgangId, jetzt);
+  else {
     await setzeFort(bediener, kasseId, jetzt);
     await schliesseVortag(kasseId, jetzt);
   }
@@ -188,6 +199,7 @@ export const mengeSchema = z.object({
 /** Ändert die Menge einer Ware: Die alten Zeilen sind gestrichen, eine neue mit demselben Preis tritt an ihre Stelle */
 export async function aendereMenge(actor: string, input: z.input<typeof mengeSchema>, jetzt = new Date()): Promise<void> {
   const { vorgangId, positionIds: ids, menge, neueId } = mengeSchema.parse(input);
+  await beendeLiegengelassenen(vorgangId, jetzt);
   await withActor(actor, async (tx) => {
     const alte = await offeneZeilen(tx, vorgangId, ids);
     const [erste] = alte;
@@ -252,6 +264,7 @@ export async function bezahle(actor: string, input: z.input<typeof bezahlenSchem
   const { vorgangId, zahlart, summe, gegeben } = zahlung;
   const vorgang = await ladeVorgang(vorgangId);
   if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
+  await beendeLiegengelassenen(vorgangId, jetzt);
   return inReihe(vorgang.kasseId, async () => {
     const schon = await ladeZahlversuch(vorgangId);
     if (schon) pruefeWiederholung(vorgang, schon, zahlung);

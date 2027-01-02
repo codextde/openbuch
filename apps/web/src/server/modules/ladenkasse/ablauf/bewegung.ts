@@ -56,21 +56,39 @@ export async function bewege(bediener: Bediener, input: z.input<typeof bewegungS
   return fuehreAus(bediener, kasseId, id, vorbereite, jetzt);
 }
 
-export const rechnungSchema = z.object({ id: z.uuid(), kasseId: z.uuid(), invoiceId: z.uuid(), betrag });
+export const rechnungSchema = z.object({
+  id: z.uuid(),
+  kasseId: z.uuid(),
+  invoiceId: z.uuid(),
+  betrag,
+  /** Stornorechnung oder Korrektur: Der Betrag geht an den Kunden zurück */
+  auszahlen: z.boolean().default(false),
+});
 
-/** Kassiert eine Rechnung oder einen Teil davon bar und bucht die Zahlung. Verkauft wird dabei nichts, die Rechnung gibt es schon */
+/**
+ * Kassiert eine Rechnung oder einen Teil davon bar und bucht die Zahlung; zu einer Stornorechnung zahlt sie das Geld zurück.
+ * Verkauft wird dabei nichts, die Rechnung gibt es schon
+ */
 export async function kassiereRechnung(bediener: Bediener, input: z.input<typeof rechnungSchema>, jetzt = new Date()): Promise<{ vorgangId: string }> {
-  const { id, kasseId, invoiceId, betrag: cents } = rechnungSchema.parse(input);
+  const { id, kasseId, invoiceId, betrag: cents, auszahlen } = rechnungSchema.parse(input);
   await schliesseVortag(kasseId, jetzt);
   const vorbereite = async (tx: Tx): Promise<Omit<Einzelvorgang, "id">> => {
-    const { nummer, kunde, anteile } = await ladenbuch.rechnungAnDerKasse(tx, invoiceId, cents, today(jetzt));
+    const teileAuf = auszahlen ? ladenbuch.erstattungAnDerKasse : ladenbuch.rechnungAnDerKasse;
+    const { nummer, kunde, anteile } = await teileAuf(tx, invoiceId, cents, today(jetzt));
     const text = `Rechnung ${nummer}`;
     return {
       art: "rechnung",
       rechnungId: invoiceId,
       notiz: [nummer, kunde].filter(Boolean).join(" · "),
-      positionen: anteile.map((a) => ({ text, gvName: "", gvTyp: "Forderungsaufloesung", menge: 1000, einzelpreis: a.betrag, ...a })),
-      zahlung: { art: "Bar", name: "Bar", betrag: cents },
+      positionen: anteile.map((a) => ({
+        text,
+        gvName: "",
+        gvTyp: auszahlen ? "Auszahlung" : "Forderungsaufloesung",
+        menge: 1000,
+        einzelpreis: a.betrag,
+        ...a,
+      })),
+      zahlung: { art: "Bar", name: "Bar", betrag: auszahlen ? -cents : cents },
     };
   };
   const ergebnis = await fuehreAus(bediener, kasseId, id, vorbereite, jetzt);

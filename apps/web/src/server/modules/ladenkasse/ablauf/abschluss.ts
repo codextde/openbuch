@@ -1,9 +1,9 @@
 import { type Cents, formatEuro, inCents } from "@haben/core";
-import { and, asc, eq, isNull, lt, max, min } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, max, min, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { db } from "../../../db/index.ts";
-import { ladenkasseAbschluesse, ladenkassen, ladenkasseTage, ladenkasseVorgaenge } from "../../../db/openbuch/ladenkasse.ts";
+import { ladenkasseAbschluesse, ladenkasseBons, ladenkassen, ladenkasseTage, ladenkasseVorgaenge } from "../../../db/openbuch/ladenkasse.ts";
 import { fehlertext } from "../../../fehlertext.ts";
 import { today } from "../../../today.ts";
 import { LadenkasseError } from "../fehler.ts";
@@ -14,8 +14,9 @@ import { type Bediener, bargeldstand, ladeKasse, offenerTag, sperreKasse, type T
 import { inReihe } from "./reihe.ts";
 
 /*
- * Tagesabschluss (Z-Bon). Von Hand am Ende des Tages mit gezähltem Bargeld; vergisst es jemand, schließt die Kasse den Tag
- * nach Mitternacht oder vor dem ersten Verkauf des nächsten Tages selbst ab. Ein offener Verkauf gehört vorher beendet.
+ * Tagesabschluss (Z-Bon). Von Hand am Ende des Tages mit gezähltem Bargeld, auch erst nach Mitternacht. Vergisst es jemand,
+ * schließt die Kasse den Tag selbst ab: vor dem ersten Vorgang des nächsten Tages oder ein paar Stunden nach dem letzten
+ * Beleg. Ein offener Verkauf gehört vorher beendet.
  */
 
 export const abschliessenSchema = z.object({
@@ -25,6 +26,9 @@ export const abschliessenSchema = z.object({
   /** Bestand, den der Bildschirm beim Zählen zeigt; hat inzwischen jemand verkauft, zählt er noch einmal */
   bestand: inCents(z.number().int()).optional(),
 });
+
+/** So lange nach dem letzten Beleg kann noch jemand zählen, auch nach Mitternacht */
+const ZAEHLZEIT = 4 * 60 * 60_000;
 
 /** Der Unterschied zwischen gezähltem und errechnetem Bargeld ist ein eigener Beleg (DSFinV-K, Anhang C: DifferenzSollIst) */
 async function belegeDifferenz(bediener: Bediener, tag: TagRow, gezaehlt: number, jetzt: Date): Promise<Cents> {
@@ -87,14 +91,14 @@ async function schliesseTag(bediener: Bediener, tag: TagRow, gezaehlt: number | 
   return { tagId: tag.id, zNummer: tag.zNummer, buchungsfehler, differenz };
 }
 
-/** Schließt den laufenden Kassentag ab */
+/** Schließt den offenen Kassentag ab. Wer erst nach Mitternacht zählt, schließt damit den von gestern */
 export async function schliesseAb(bediener: Bediener, input: z.input<typeof abschliessenSchema>, jetzt = new Date()): Promise<Abschlussergebnis> {
   const { kasseId, gezaehlt, bestand } = abschliessenSchema.parse(input);
   await ladeKasse(kasseId);
-  await schliesseVortag(kasseId, jetzt);
   return inReihe(kasseId, async () => {
-    await beendeOffenen(bediener, kasseId, jetzt);
     const tag = await offenerTag(kasseId);
+    const verlassen = tag !== undefined && tag.tag < today(jetzt) && !(await wirdBedient(kasseId, jetzt));
+    await beendeOffenen(verlassen ? KASSE_SELBST : bediener, kasseId, jetzt, { abbrechen: verlassen });
     if (!tag) throw new LadenkasseError("Seit dem letzten Abschluss war nichts an dieser Kasse.");
     if (bestand !== undefined && bestand !== (await bargeldstand(tag)))
       throw new LadenkasseError("Inzwischen hat sich das Bargeld geändert. Zähl noch einmal.");
@@ -125,14 +129,21 @@ export const schliesseVorWechsel = (bediener: Bediener, kasseId: string, jetzt: 
     if (tag) await schliesseTag(bediener, tag, null, jetzt);
   });
 
-/** Für den Zeitplan: alle Kassen, deren Tag vorbei ist */
+/** Für den Zeitplan: alle Kassen, deren Tag vorbei ist und an denen seit Stunden nichts mehr war */
 export async function schliesseVergessene(jetzt = new Date()): Promise<{ kasse: string; fehler: string }[]> {
   const offene = await db
     .select({ id: ladenkassen.id, name: ladenkassen.name })
     .from(ladenkasseTage)
     .innerJoin(ladenkassen, eq(ladenkassen.id, ladenkasseTage.kasseId))
     .leftJoin(ladenkasseAbschluesse, eq(ladenkasseAbschluesse.tagId, ladenkasseTage.id))
-    .where(and(isNull(ladenkasseAbschluesse.tagId), lt(ladenkasseTage.tag, today(jetzt))))
+    .where(
+      and(
+        isNull(ladenkasseAbschluesse.tagId),
+        lt(ladenkasseTage.tag, today(jetzt)),
+        sql`not exists (select 1 from ${ladenkasseVorgaenge} v left join ${ladenkasseBons} b on b.vorgang_id = v.id
+          where v.tag_id = ${ladenkasseTage.id} and coalesce(b.beendet_am, v.begonnen_am) > ${new Date(jetzt.getTime() - ZAEHLZEIT).toISOString()}::timestamptz)`,
+      ),
+    )
     .orderBy(asc(ladenkassen.name));
   const fehler: { kasse: string; fehler: string }[] = [];
   for (const { id, name } of offene) {

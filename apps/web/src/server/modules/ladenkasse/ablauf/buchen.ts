@@ -131,11 +131,9 @@ export async function bucheRechnungsbon(actor: string, vorgangId: string, jetzt 
     if (vorgang.art === "rechnung") {
       const [storno] = await tx.select({ id: v.id }).from(v).where(eq(v.storniertId, vorgangId));
       if (storno) return;
-      const row = await ladenbuch.bucheRechnungszahlung(
-        tx,
-        { invoiceId: vorgang.rechnungId!, betrag: bon.summe, datum, text: `Ladenkasse Beleg ${vorgang.nummer} · Rechnung ${vorgang.notiz}` },
-        today(jetzt),
-      );
+      const buche = bon.summe < 0 ? ladenbuch.bucheRechnungserstattung : ladenbuch.bucheRechnungszahlung;
+      const text = `Ladenkasse Beleg ${vorgang.nummer} · Rechnung ${vorgang.notiz}`;
+      const row = await buche(tx, { invoiceId: vorgang.rechnungId!, betrag: Math.abs(bon.summe), datum, text }, today(jetzt));
       await tx.insert(b).values({ vorgangId, cashEntryId: row.id, createdBy: actor });
       return;
     }

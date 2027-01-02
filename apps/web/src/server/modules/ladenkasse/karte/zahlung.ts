@@ -6,7 +6,7 @@ import { ladenkasseKartenzahlungen } from "../../../db/openbuch/ladenkasse-karte
 import { geltendePositionen, ladeVorgang, ladeZahlversuch, sperreKasse } from "../ablauf/lesen.ts";
 import { verkaufBeendet } from "../ablauf/fortsetzen.ts";
 import { inReihe } from "../ablauf/reihe.ts";
-import { beginneVorDemKassieren, bezahle } from "../ablauf/verkauf.ts";
+import { beendeLiegengelassenen, beginneVorDemKassieren, bezahle } from "../ablauf/verkauf.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { anbieterZu } from "./anbieter.ts";
 import { beendeKartenzahlung, type Kartenergebnis, klaere, ladeMitGeraet } from "./klaeren.ts";
@@ -62,6 +62,7 @@ export async function starteKartenzahlung(actor: string, input: z.input<typeof s
   const geraet = await geraetDerKasse(vorgang.kasseId);
   if (!geraet) throw new LadenkasseError("Zu dieser Kasse gehört kein Kartengerät.");
   const anbieter = anbieterZu(geraet);
+  await beendeLiegengelassenen(vorgang.id, jetzt);
   await inReihe(vorgang.kasseId, () => beginneVorDemKassieren(actor, vorgang, jetzt));
   if (await merkeBeginn(actor, daten, vorgang.kasseId, geraet.id, jetzt)) {
     try {

@@ -23,11 +23,13 @@ export const KASSE_SELBST: Bediener = { id: "system:ladenkasse", name: "Automati
 
 /** So lange nach der letzten Zeile kann noch jemand vor der Kasse stehen */
 const LEBT = 60 * 60_000;
+/** Länger geht kein Verkauf über seinen Kassentag hinaus, auch wenn jemand immer wieder etwas dazutippt */
+const HOECHSTENS = 24 * 60 * 60_000;
 
 /** Ob an einem unbezahlten Verkauf noch jemand arbeitet */
 export async function wirdBedient(kasseId: string, jetzt: Date): Promise<boolean> {
   const offen = await offenerVorgang(kasseId);
-  if (!offen || (await ladeZahlversuch(offen.id))) return false;
+  if (!offen || jetzt.getTime() - offen.begonnenAm.getTime() > HOECHSTENS || (await ladeZahlversuch(offen.id))) return false;
   const zeiten = (await allePositionen(offen.id)).flatMap((p) => [p.erfasstAm, p.gestrichenAm ?? p.erfasstAm]);
   return jetzt.getTime() - Math.max(offen.begonnenAm.getTime(), ...zeiten.map((z) => z.getTime())) < LEBT;
 }
@@ -92,7 +94,8 @@ export function verkaufBeendet(vorgang: VorgangRow, versuch: ZahlversuchRow): La
     const beleg = `Beleg ${vorgang.nummer}`;
     if (versuch.ergebnis === "beleg") return `Dieser Verkauf ist schon bezahlt, mit ${beleg}. Was nicht stimmt, stornierst du dort.`;
     if (versuch.createdBy !== KASSE_SELBST.id) return `Dieser Verkauf ist abgebrochen, mit ${beleg}. Kassiert ist damit nichts. Erfasse ihn neu.`;
-    return `Dieser Verkauf war seit ${uhrzeit(vorgang.begonnenAm)} Uhr offen und lag über eine Stunde. Um ${uhrzeit(versuch.beendetAm)} Uhr hat die Kasse den Tag abgeschlossen und ihn abgebrochen, mit ${beleg}. Kassiert ist damit nichts. Erfasse ihn neu.`;
+    const zuLange = versuch.beendetAm.getTime() - vorgang.begonnenAm.getTime() > HOECHSTENS ? "war über einen Tag offen" : "lag über eine Stunde";
+    return `Dieser Verkauf war seit ${uhrzeit(vorgang.begonnenAm)} Uhr offen und ${zuLange}. Um ${uhrzeit(versuch.beendetAm)} Uhr hat die Kasse den Tag abgeschlossen und ihn abgebrochen, mit ${beleg}. Kassiert ist damit nichts. Erfasse ihn neu.`;
   })();
   return new LadenkasseError(text, { felder: [VERKAUF_BEENDET] });
 }

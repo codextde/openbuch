@@ -20,6 +20,7 @@ import { inReihe } from "./reihe.ts";
 export interface OffeneDifferenz {
   vorgangId: string;
   kasse: string;
+  seriennummer: string;
   nummer: number;
   datum: string;
   /** Negativ: Es fehlt Geld */
@@ -30,7 +31,7 @@ export interface OffeneDifferenz {
 export const offeneDifferenzen = async (): Promise<OffeneDifferenz[]> =>
   (await ladenkasseOffen(db))
     .filter(({ art }) => art === "differenz")
-    .map(({ id, kasse, nummer, tag, betrag }) => ({ vorgangId: id, kasse, nummer, datum: tag, differenz: betrag }));
+    .map(({ id, kasse, seriennummer, nummer, tag, betrag }) => ({ vorgangId: id, kasse, seriennummer, nummer, datum: tag, differenz: betrag }));
 
 export const differenzSchema = z.object({
   vorgangId: z.uuid(),
@@ -62,9 +63,11 @@ export async function bucheDifferenz(bediener: Bediener, input: z.input<typeof d
   await inReihe(`differenz:${vorgangId}`, async () => {
     const offen = (await offeneDifferenzen()).find((d) => d.vorgangId === vorgangId);
     if (!offen) throw new LadenkasseError("Diese Differenz steht schon im Kassenbuch.");
-    const { datum, differenz, kasse, nummer } = offen;
+    const { datum, differenz, kasse, seriennummer, nummer } = offen;
     const text = `Kassendifferenz laut Zählung vom ${datumDeutsch(datum)}`;
-    const beleg = `(Ladenkasse ${kasse}, Beleg ${nummer})`;
+    // Der Name einer Kasse kann wechseln und später einer anderen gehören, ihre Seriennummer nicht
+    const beleg = `(Ladenkasse ${kasse}, Beleg ${nummer}, ${seriennummer})`;
+    const kennzeichen = `, Beleg ${nummer}, ${seriennummer})`;
     const merke = { vorgangId, createdBy: bediener.id };
     if (differenz > 0) {
       if (!steuer) throw new LadenkasseError("Wähle, mit welcher Umsatzsteuer der Überschuss gebucht wird.");
@@ -76,11 +79,11 @@ export async function bucheDifferenz(bediener: Bediener, input: z.input<typeof d
       return;
     }
     // Der Eigenbeleg entsteht in eigenen Transaktionen. Blieb davon einer ohne Verweis liegen, gilt er
-    if (!(await zeileZumEigenbeleg(beleg))) {
+    if (!(await zeileZumEigenbeleg(kennzeichen))) {
       const zeile = { kategorie: "sonstiges" as const, wofuer: text, betrag: -differenz, ...kosten };
       await bucheKassenausgabe(bediener, { date: datum, empfaenger: "Kassendifferenz", grund: `${ursache} ${beleg}`, zeilen: [zeile] }, today(jetzt));
     }
-    const cashEntryId = await zeileZumEigenbeleg(beleg);
+    const cashEntryId = await zeileZumEigenbeleg(kennzeichen);
     await withActor(bediener.id, (tx) => tx.insert(ladenkasseBuchungen).values({ ...merke, cashEntryId: cashEntryId! }));
   });
 }
