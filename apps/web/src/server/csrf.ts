@@ -21,6 +21,8 @@ function lesenGeprueft(pathname: string): boolean {
 
 /** REST-API: meldet sich nur mit Bearer-Token an, nie mit dem Sitzungscookie; eine fremde Seite erbt also keine Rechte */
 const API_PREFIX = "/api/v1/";
+/** OpenBuch-App: ebenso nur mit Bearer-Token */
+const APP_PREFIX = "/api/app/";
 
 /**
  * Schreibende Anfragen und die aus `lesenGeprueft` nur von der eigenen Seite: Sec-Fetch-Site, sonst Origin oder Referer müssen
@@ -33,6 +35,7 @@ export const csrfOptions: CsrfOptions = {
     (!SAFE_METHODS.has(request.method) &&
       !OWN_CHECK.has(pathname) &&
       !pathname.startsWith(API_PREFIX) &&
+      !pathname.startsWith(APP_PREFIX) &&
       !pathname.startsWith("/api/eingang/") &&
       !istPortalApi(pathname)),
   // „none“ heißt eingetippte Adresse oder Lesezeichen: Keine fremde Seite hat dann ein Fenster, um die Antwort zu beobachten

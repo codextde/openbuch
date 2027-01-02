@@ -4,6 +4,8 @@ import { useEffect, useId, useState } from "react";
 import { AppRechte, type AppWahl, wahlFehler, wahlVorgabe } from "../../components/AppRechte.tsx";
 import { AuthKarte } from "../../components/AuthKarte.tsx";
 import { errorMessage } from "../../lib/format.ts";
+import { APP_CLIENT_ID } from "../../openbuch/app/vertrag.ts";
+import { AppZustimmung } from "../../openbuch/app/Zustimmung.tsx";
 import { decideOAuthConsent, getOAuthAvailable, getOAuthConsent } from "../../server/functions/oauth.ts";
 import { getAuthState } from "../../server/functions/setup.ts";
 import type { OAuthExtraScope } from "../../server/modules/mcp/index.ts";
@@ -19,18 +21,25 @@ const PARAMETER = ["response_type", "client_id", "redirect_uri", "state", "scope
  * des Browsers: Der Router würde Werte, die wie JSON aussehen, umwandeln, und state muss unverändert zurück.
  */
 export const Route = createFileRoute("/oauth/autorisieren")({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const state = await getAuthState();
     if (!state.initialized) throw redirect({ to: "/setup" });
+    // Die OpenBuch-App hat ihren eigenen Schalter und fragt jede Person, nicht nur den Inhaber
+    if (new URLSearchParams(location.searchStr).get("client_id") === APP_CLIENT_ID) return { app: true, angemeldet: !!state.user, ohneFirma: state.ohneFirma };
     // Ausgeschaltet gibt es den OAuth-Weg nicht, auch nicht diese Seite
     if (!(await getOAuthAvailable())) throw notFound();
-    return { angemeldet: !!state.user };
+    return { app: false, angemeldet: !!state.user, ohneFirma: false };
   },
-  head: () => ({ meta: [{ title: tabTitel("KI-Assistent verbinden") }] }),
+  head: ({ match }) => ({ meta: [{ title: tabTitel(match.context.app ? "Handy verbinden" : "KI-Assistent verbinden") }] }),
   // In keinem Rahmen (RFC 9700, 4.16), unter jeder Schreibweise der Adresse
   headers: () => NEVER_FRAMED_HEADERS,
-  component: ZustimmungsSeite,
+  component: Seite,
 });
+
+function Seite() {
+  const { app, angemeldet, ohneFirma } = Route.useRouteContext();
+  return app ? <AppZustimmung angemeldet={angemeldet} ohneFirma={ohneFirma} /> : <ZustimmungsSeite />;
+}
 
 /** Anmeldung mit Rückkehr auf diese Seite samt unveränderter Anfrage */
 const zurAnmeldung = () => `/login?weiter=${encodeURIComponent(window.location.pathname + window.location.search)}`;

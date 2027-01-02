@@ -25,8 +25,8 @@ const OHNE_FIRMA =
 /** Nur unter der eigenen Adresse, nie unter der einer Firma */
 const NUR_OHNE_FIRMA = /^\/firmen(\/|$)/;
 /** Tokens in der Adresse oder im Kopf entscheiden selbst; ihre Adressen von vor der zweiten Firma gehören der ersten und bleiben ohne Anfang */
-const SEITE_MIT_TOKEN = /^\/(k|einladung|oauth|hochladen)(\/|$)/;
-const MIT_TOKEN = /^\/api\/(k|v1|mcp|carddav|eingang|oauth|fristen\/kalender|beleg-upload)(\/|$)|^\/\.well-known(\/|$)/;
+const SEITE_MIT_TOKEN = /^\/(k|einladung|oauth|hochladen|app)(\/|$)/;
+const MIT_TOKEN = /^\/api\/(k|v1|app|mcp|carddav|eingang|oauth|fristen\/kalender|beleg-upload)(\/|$)|^\/\.well-known(\/|$)/;
 /** Die App von vor der zweiten Firma teilt ohne Firma; die je Firma installierte nennt sie selbst (server/manifest.ts) */
 const TEILEN = /^\/api\/(hochladen|teilen|belege\/teilen)$/;
 /** Ein Scan vom Gerät trägt die Adresse seiner Firma (openbuch/scanner); ohne Anfang ist er älter als die zweite */

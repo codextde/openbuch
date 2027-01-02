@@ -71,6 +71,7 @@ export const SCHICHTEN = [
   "firmen",
   "mcp",
   "api",
+  "app",
   "carddav",
   "erweiterungen",
 ] as const;

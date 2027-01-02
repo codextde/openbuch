@@ -170,6 +170,8 @@
   "openbuch_aufgaben_verworfen": "inhaber",
   "openbuch_amazon_einkauf": "inhaber",
   "openbuch_app_sperren": "inhaber",
+  "openbuch_app_geraete": "inhaber",
+  "openbuch_app_einstellung": "inhaber",
   "openbuch_postfach": "inhaber",
   "openbuch_auftrag_entwuerfe": "exporte",
   "openbuch_austausch_dateien": "austausch",

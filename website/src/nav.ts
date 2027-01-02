@@ -118,6 +118,7 @@ export const nav: Nav = [
       ["steuerberatung", "Zugang für die Steuerberatung"],
       ["zugang", "Dein Zugang"],
       ["handy", "Am Handy"],
+      ["app", "OpenBuch-App verbinden"],
       ["rechte", "Rechte je Person"],
       ["mehrere-firmen", "Mehrere Firmen"],
       ["erweiterungen", "Erweiterungen"],

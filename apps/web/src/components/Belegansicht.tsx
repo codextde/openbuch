@@ -9,6 +9,7 @@ import { SEITENANSICHT_GRUPPE } from "../lib/tastenkuerzel.ts";
 import { uebernahmeQuelle } from "../lib/uebernahme-quelle.ts";
 import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
 import { useWidthStep } from "../lib/use-width-step.ts";
+import { laeuftInApp } from "../openbuch/app/in-der-app.ts";
 import { RahmenEbene } from "../openbuch/belege/RahmenEbene.tsx";
 import { getBelegSeiten, getBelegSeitentext, sucheImBeleg } from "../server/functions/belegseiten.ts";
 import { FundBoxen, FundListe, FundSchalter, type FundZeigen, useSpaltenAnsicht } from "./Fundstellen.tsx";
@@ -141,6 +142,9 @@ function leistenTeile(art: Anordnung, { auge, oeffnen }: Plaetze): ToolbarItem[]
   return ["pages", "spacer", auge, "zoom", "search", "rotate", "print", oeffnen];
 }
 
+/** In der OpenBuch-App druckt deren Vorschau, hinter „Öffnen“ */
+const ohneDrucken = (teile: ToolbarItem[]): ToolbarItem[] => (laeuftInApp() ? teile.filter((teil) => teil !== "print") : teile);
+
 /** Welche Teile die Leiste hat: neben dem Formular immer dieselben, sonst nach der Breite der Ansicht */
 type Anordnung = "spalte" | "breit" | "schmal";
 
@@ -164,7 +168,7 @@ function useLeiste(viewer: PdfViewer | null, stufe: Stufe | undefined) {
     const art: Anordnung = imSpalte(ort) ? "spalte" : stufe === "breit" ? "breit" : "schmal";
     if (gebaut.current?.art === art) return;
     gebaut.current?.leiste.destroy();
-    const neu = viewer.createToolbar(leistenTeile(art, plaetze));
+    const neu = viewer.createToolbar(ohneDrucken(leistenTeile(art, plaetze)));
     ort.append(neu.element);
     gebaut.current = { art, leiste: neu };
   }, [viewer, plaetze, stufe]);

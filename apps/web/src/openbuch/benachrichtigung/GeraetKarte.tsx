@@ -53,7 +53,7 @@ export function GeraetKarte({ push: { schluessel, geraete } }: { push: Push }) {
     });
 
   return (
-    <section className="card stack" id="geraete" aria-labelledby="geraete-heading">
+    <section className="card stack nicht-in-der-app" id="geraete" aria-labelledby="geraete-heading">
       <h2 id="geraete-heading">Mitteilungen auf deinen Geräten</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Sie erscheinen auch, wenn OpenBuch zu ist, solange du hier angemeldet bist. Was du so erfährst, wählst du unter „Gerät“.

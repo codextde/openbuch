@@ -277,8 +277,10 @@ async function handleAuthRequest(request: Request): Promise<Response> {
   if (ssoOnly() && !(await authContextReady())) return new Response("Die SSO-Anmeldung ist vorübergehend nicht verfügbar.", { status: 503 });
   const current = auth();
   const path = new URL(request.url).pathname;
-  if (await gesperrteAnfrage(ohneEndSchraegstriche(path), () => current.api.getSession({ headers: request.headers, query: { disableRefresh: true } })))
-    return new Response("Die App ist gesperrt. Bitte neu anmelden.", { status: 401 });
+  const sitzung = () => current.api.getSession({ headers: request.headers, query: { disableRefresh: true } });
+  const gesperrt = await gesperrteAnfrage(ohneEndSchraegstriche(path), sitzung);
+  if (gesperrt === "gesperrt") return new Response("Die App ist gesperrt. Bitte neu anmelden.", { status: 401 });
+  if (gesperrt === "app") return new Response("Deinen Zugang änderst du im Browser.", { status: 403 });
   if (ssoOnly() && path === "/api/auth/callback/oidc") {
     return atomicAuthCallback(() => current.handler(request), { errorUrl: loginUrl, afterRejection: revokeRejectedIdentity });
   }

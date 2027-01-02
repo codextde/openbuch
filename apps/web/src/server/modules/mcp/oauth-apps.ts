@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { WIRKT_SOFORT } from "../../../lib/token-gueltigkeit.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { appErneuerungen } from "../../db/openbuch/app.ts";
 import { UserError } from "../../errors.ts";
 import { requireTokenOwner, tokenEvent } from "../../token-responsibility.ts";
 import { externalDocumentSources } from "../rechnungen/index.ts";
@@ -201,10 +202,13 @@ export async function trenneApp(client: { id: string }, token: string, now: Date
   const hash = hashSecret(token);
   const actor = "system:oauth";
   await withActor(actor, async (tx) => {
+    // Ging die letzte Antwort verloren, hat die OpenBuch-App nur das vorige Refresh-Token
+    const vorher = tx.select({ id: appErneuerungen.tokenId }).from(appErneuerungen).where(eq(appErneuerungen.vorherHash, hash));
+    const vorgelegt = or(eq(t.tokenHash, hash), eq(t.refreshHash, hash), inArray(t.id, vorher));
     const [weg] = await tx
       .update(t)
       .set({ revokedAt: now })
-      .where(and(eq(t.oauthClientId, client.id), isNotNull(t.refreshHash), isNull(t.revokedAt), sql`${hash} in (${t.tokenHash}, ${t.refreshHash})`))
+      .where(and(eq(t.oauthClientId, client.id), isNotNull(t.refreshHash), isNull(t.revokedAt), vorgelegt))
       .returning({ id: t.id, responsibleId: t.responsibleId });
     if (weg) await tokenEvent(tx, actor, "api", weg.id, "widerrufen (von der App getrennt)", weg.responsibleId);
   });

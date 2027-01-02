@@ -34,7 +34,7 @@ export function KurzbefehlKarte() {
   const [ziel, setZiel] = useState<Ziel>("beleg");
   const kontakt = ziel === "kontakt";
   return (
-    <section className="card" aria-labelledby="kurzbefehl-heading">
+    <section className="card nicht-in-der-app" aria-labelledby="kurzbefehl-heading">
       <h2 id="kurzbefehl-heading">Vom iPhone teilen</h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Auf Android steht OpenBuch nach dem Installieren von selbst im Teilen-Menü. Auf iPhone und iPad übernimmt das ein Kurzbefehl, den du einmal anlegst:

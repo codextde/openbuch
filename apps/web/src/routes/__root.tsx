@@ -8,6 +8,7 @@ import { firmenPfad, mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 import { syncThemeColor, THEME_SCRIPT } from "../lib/theme.ts";
 import { NAV_SCRIPT } from "../lib/nav-rail.ts";
 import { PRIVAT_SCRIPT } from "../lib/privatmodus.ts";
+import { IN_APP_SCRIPT, laeuftInApp, verbindeMitApp } from "../openbuch/app/in-der-app.ts";
 import { workerAdresse } from "../openbuch/scanner/einstellung.ts";
 import pdfViewerStyles from "@speicherstadt/pdf/viewer.css?url";
 import firmaStile from "../styles/firma-wechseln.css?url";
@@ -70,13 +71,16 @@ function Document({ children }: { children: ReactNode }) {
       void navigator.serviceWorker.register(workerAdresse()).catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);
+  useEffect(() => {
+    if (laeuftInApp()) verbindeMitApp();
+  }, []);
   return (
     // data-theme und data-mode setzt das Skript vor dem Hydrieren; der Server kennt die Wahl nicht
     <html lang="de" data-basis={produkt.theme} data-vorgabe={produkt.modus} data-marke={JSON.stringify(produkt)} suppressHydrationWarning>
       <head>
         {/* Theme und Seitenleisten-Breite vor dem ersten Zeichnen setzen, sonst blitzt oder springt die Oberfläche */}
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: feste Skripte aus dem Quelltext, keine Eingaben */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + NAV_SCRIPT + PRIVAT_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + NAV_SCRIPT + PRIVAT_SCRIPT + IN_APP_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
