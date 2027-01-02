@@ -51,7 +51,7 @@ Mit der Art **Beleg bar bezahlt** zahlst du einen schon gebuchten Beleg später 
 
 ## Geld an Kunden zurück
 
-Die Art **Erstattung an einen Kunden** bucht die Auszahlung zu einer Stornorechnung oder einer Korrektur, wie über die Bank: Bei Ist-Versteuerung geht die Umsatzsteuer mit der Erstattung zurück. Ohne eine solche Rechnung zahlt OpenBuch nichts aus.
+Die Art **Erstattung an einen Kunden** bucht die Auszahlung zu einer Stornorechnung oder einer Korrektur, wie über die Bank: Bei Ist-Versteuerung geht die Umsatzsteuer mit der Erstattung zurück. Ohne eine solche Rechnung zahlt OpenBuch nichts aus. Mit einer echten [Ladenkasse](ladenkasse-verkaufen.md#rechnung-bar-bezahlt-und-geld-bewegen) in Betrieb zahlst du dort aus.
 
 ## Differenz buchen
 

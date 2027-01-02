@@ -155,6 +155,17 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     await verkaufe(l, [{ artikelId: l.brot }]);
   });
 
+  it.each([
+    ["TSE1_ERROR_CERTIFICATE_EXPIRED", "Das Zertifikat der TSE ist abgelaufen. Richte eine neue TSE ein"],
+    ["TSE1_ERROR_TSE_DECOMMISSIONED", "Diese TSE ist stillgelegt. Richte eine neue TSE ein"],
+  ])("hält den Verkauf an, wenn die TSE am Ende ist, statt daraus einen Ausfall zu machen: %s", async (code, grund) => {
+    await richteEin();
+    e.epson.stoere((f) => (f.endsWith("Transaction") ? code : undefined));
+    const id = await erfasse(l, [{ artikelId: l.brot }]);
+    await expect(l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt)).rejects.toThrow(grund);
+    expect(await l.kasse.listeAusfaelle()).toEqual([]);
+  });
+
   it("prüft sich außerhalb eines Verkaufs selbst; fällt der Test doch hinein, geht der Verkauf als Ausfall weiter", async () => {
     await richteEin();
     await verkaufe(l, [{ artikelId: l.brot }]);
