@@ -290,7 +290,7 @@ export function testFiskaly({
       anfragen.push(info);
       const stoerung = zustand.stoerung?.(info);
       if (stoerung?.art === "stumm") return stumm(init.signal);
-      if (stoerung?.art === "langsam") await new Promise((weiter) => setTimeout(weiter, stoerung.ms));
+      if (stoerung?.art === "langsam") await Promise.race([new Promise((weiter) => setTimeout(weiter, stoerung.ms)), stumm(init.signal)]);
       if (stoerung?.art === "status") {
         const kopf: Record<string, string> = stoerung.warten === undefined ? {} : { "retry-after": String(stoerung.warten) };
         return json(stoerung.status, { code: stoerung.code ?? "", message: "" }, kopf);
