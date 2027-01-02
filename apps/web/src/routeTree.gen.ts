@@ -64,6 +64,7 @@ import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiPersonalakteZipRouteImport } from './routes/api/personalakte-zip'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
+import { Route as AppVerbindenRouteImport } from './routes/app/verbinden'
 import { Route as BelegeScannenRouteImport } from './routes/belege.scannen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as FirmenNeuRouteImport } from './routes/firmen_.neu'
@@ -181,6 +182,12 @@ import { Route as ApiAngebotIdRouteImport } from './routes/api/angebot/$id'
 import { Route as ApiAngebotsanhangIdRouteImport } from './routes/api/angebotsanhang/$id'
 import { Route as ApiAngebotsannahmeIdRouteImport } from './routes/api/angebotsannahme/$id'
 import { Route as ApiAnlagenDateiRouteImport } from './routes/api/anlagen/$datei'
+import { Route as ApiAppInfoRouteImport } from './routes/api/app/info'
+import { Route as ApiAppKennzahlenRouteImport } from './routes/api/app/kennzahlen'
+import { Route as ApiAppMitteilungenRouteImport } from './routes/api/app/mitteilungen'
+import { Route as ApiAppOeffnenRouteImport } from './routes/api/app/oeffnen'
+import { Route as ApiAppSitzungRouteImport } from './routes/api/app/sitzung'
+import { Route as ApiAppVerbindungRouteImport } from './routes/api/app/verbindung'
 import { Route as ApiArchivIdRouteImport } from './routes/api/archiv/$id'
 import { Route as ApiArtikelCsvRouteImport } from './routes/api/artikel/csv'
 import { Route as ApiArtikelbildSha256RouteImport } from './routes/api/artikelbild/$sha256'
@@ -627,6 +634,11 @@ const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
 const ApiTeilenRoute = ApiTeilenRouteImport.update({
   id: '/api/teilen',
   path: '/api/teilen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppVerbindenRoute = AppVerbindenRouteImport.update({
+  id: '/app/verbinden',
+  path: '/app/verbinden',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BelegeScannenRoute = BelegeScannenRouteImport.update({
@@ -1238,6 +1250,36 @@ const ApiAngebotsannahmeIdRoute = ApiAngebotsannahmeIdRouteImport.update({
 const ApiAnlagenDateiRoute = ApiAnlagenDateiRouteImport.update({
   id: '/api/anlagen/$datei',
   path: '/api/anlagen/$datei',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppInfoRoute = ApiAppInfoRouteImport.update({
+  id: '/api/app/info',
+  path: '/api/app/info',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppKennzahlenRoute = ApiAppKennzahlenRouteImport.update({
+  id: '/api/app/kennzahlen',
+  path: '/api/app/kennzahlen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppMitteilungenRoute = ApiAppMitteilungenRouteImport.update({
+  id: '/api/app/mitteilungen',
+  path: '/api/app/mitteilungen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppOeffnenRoute = ApiAppOeffnenRouteImport.update({
+  id: '/api/app/oeffnen',
+  path: '/api/app/oeffnen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppSitzungRoute = ApiAppSitzungRouteImport.update({
+  id: '/api/app/sitzung',
+  path: '/api/app/sitzung',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppVerbindungRoute = ApiAppVerbindungRouteImport.update({
+  id: '/api/app/verbindung',
+  path: '/api/app/verbindung',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiArchivIdRoute = ApiArchivIdRouteImport.update({
@@ -2208,6 +2250,7 @@ export interface FileRoutesByFullPath {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/app/verbinden': typeof AppVerbindenRoute
   '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
@@ -2306,6 +2349,12 @@ export interface FileRoutesByFullPath {
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
   '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
+  '/api/app/info': typeof ApiAppInfoRoute
+  '/api/app/kennzahlen': typeof ApiAppKennzahlenRoute
+  '/api/app/mitteilungen': typeof ApiAppMitteilungenRoute
+  '/api/app/oeffnen': typeof ApiAppOeffnenRoute
+  '/api/app/sitzung': typeof ApiAppSitzungRoute
+  '/api/app/verbindung': typeof ApiAppVerbindungRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
   '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
@@ -2551,6 +2600,7 @@ export interface FileRoutesByTo {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/app/verbinden': typeof AppVerbindenRoute
   '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
@@ -2650,6 +2700,12 @@ export interface FileRoutesByTo {
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
   '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
+  '/api/app/info': typeof ApiAppInfoRoute
+  '/api/app/kennzahlen': typeof ApiAppKennzahlenRoute
+  '/api/app/mitteilungen': typeof ApiAppMitteilungenRoute
+  '/api/app/oeffnen': typeof ApiAppOeffnenRoute
+  '/api/app/sitzung': typeof ApiAppSitzungRoute
+  '/api/app/verbindung': typeof ApiAppVerbindungRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
   '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
@@ -2897,6 +2953,7 @@ export interface FileRoutesById {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/app/verbinden': typeof AppVerbindenRoute
   '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen_/neu': typeof FirmenNeuRoute
@@ -2996,6 +3053,12 @@ export interface FileRoutesById {
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
   '/api/angebotsannahme/$id': typeof ApiAngebotsannahmeIdRoute
   '/api/anlagen/$datei': typeof ApiAnlagenDateiRoute
+  '/api/app/info': typeof ApiAppInfoRoute
+  '/api/app/kennzahlen': typeof ApiAppKennzahlenRoute
+  '/api/app/mitteilungen': typeof ApiAppMitteilungenRoute
+  '/api/app/oeffnen': typeof ApiAppOeffnenRoute
+  '/api/app/sitzung': typeof ApiAppSitzungRoute
+  '/api/app/verbindung': typeof ApiAppVerbindungRoute
   '/api/archiv/$id': typeof ApiArchivIdRoute
   '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
@@ -3244,6 +3307,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/app/verbinden'
     | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen/neu'
@@ -3342,6 +3406,12 @@ export interface FileRouteTypes {
     | '/api/angebotsanhang/$id'
     | '/api/angebotsannahme/$id'
     | '/api/anlagen/$datei'
+    | '/api/app/info'
+    | '/api/app/kennzahlen'
+    | '/api/app/mitteilungen'
+    | '/api/app/oeffnen'
+    | '/api/app/sitzung'
+    | '/api/app/verbindung'
     | '/api/archiv/$id'
     | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
@@ -3587,6 +3657,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/app/verbinden'
     | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen/neu'
@@ -3686,6 +3757,12 @@ export interface FileRouteTypes {
     | '/api/angebotsanhang/$id'
     | '/api/angebotsannahme/$id'
     | '/api/anlagen/$datei'
+    | '/api/app/info'
+    | '/api/app/kennzahlen'
+    | '/api/app/mitteilungen'
+    | '/api/app/oeffnen'
+    | '/api/app/sitzung'
+    | '/api/app/verbindung'
     | '/api/archiv/$id'
     | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
@@ -3932,6 +4009,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/app/verbinden'
     | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen_/neu'
@@ -4031,6 +4109,12 @@ export interface FileRouteTypes {
     | '/api/angebotsanhang/$id'
     | '/api/angebotsannahme/$id'
     | '/api/anlagen/$datei'
+    | '/api/app/info'
+    | '/api/app/kennzahlen'
+    | '/api/app/mitteilungen'
+    | '/api/app/oeffnen'
+    | '/api/app/sitzung'
+    | '/api/app/verbindung'
     | '/api/archiv/$id'
     | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
@@ -4250,6 +4334,7 @@ export interface RootRouteChildren {
   ApiPersonalakteZipRoute: typeof ApiPersonalakteZipRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   ApiTeilenRoute: typeof ApiTeilenRoute
+  AppVerbindenRoute: typeof AppVerbindenRoute
   BelegeScannenRoute: typeof BelegeScannenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   FirmenNeuRoute: typeof FirmenNeuRoute
@@ -4266,6 +4351,12 @@ export interface RootRouteChildren {
   ApiAngebotsanhangIdRoute: typeof ApiAngebotsanhangIdRoute
   ApiAngebotsannahmeIdRoute: typeof ApiAngebotsannahmeIdRoute
   ApiAnlagenDateiRoute: typeof ApiAnlagenDateiRoute
+  ApiAppInfoRoute: typeof ApiAppInfoRoute
+  ApiAppKennzahlenRoute: typeof ApiAppKennzahlenRoute
+  ApiAppMitteilungenRoute: typeof ApiAppMitteilungenRoute
+  ApiAppOeffnenRoute: typeof ApiAppOeffnenRoute
+  ApiAppSitzungRoute: typeof ApiAppSitzungRoute
+  ApiAppVerbindungRoute: typeof ApiAppVerbindungRoute
   ApiArchivIdRoute: typeof ApiArchivIdRoute
   ApiArtikelCsvRoute: typeof ApiArtikelCsvRoute
   ApiArtikelbildSha256Route: typeof ApiArtikelbildSha256Route
@@ -4786,6 +4877,13 @@ declare module '@tanstack/react-router' {
       path: '/api/teilen'
       fullPath: '/api/teilen'
       preLoaderRoute: typeof ApiTeilenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/verbinden': {
+      id: '/app/verbinden'
+      path: '/app/verbinden'
+      fullPath: '/app/verbinden'
+      preLoaderRoute: typeof AppVerbindenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/belege/scannen': {
@@ -5605,6 +5703,48 @@ declare module '@tanstack/react-router' {
       path: '/api/anlagen/$datei'
       fullPath: '/api/anlagen/$datei'
       preLoaderRoute: typeof ApiAnlagenDateiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/info': {
+      id: '/api/app/info'
+      path: '/api/app/info'
+      fullPath: '/api/app/info'
+      preLoaderRoute: typeof ApiAppInfoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/kennzahlen': {
+      id: '/api/app/kennzahlen'
+      path: '/api/app/kennzahlen'
+      fullPath: '/api/app/kennzahlen'
+      preLoaderRoute: typeof ApiAppKennzahlenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/mitteilungen': {
+      id: '/api/app/mitteilungen'
+      path: '/api/app/mitteilungen'
+      fullPath: '/api/app/mitteilungen'
+      preLoaderRoute: typeof ApiAppMitteilungenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/oeffnen': {
+      id: '/api/app/oeffnen'
+      path: '/api/app/oeffnen'
+      fullPath: '/api/app/oeffnen'
+      preLoaderRoute: typeof ApiAppOeffnenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/sitzung': {
+      id: '/api/app/sitzung'
+      path: '/api/app/sitzung'
+      fullPath: '/api/app/sitzung'
+      preLoaderRoute: typeof ApiAppSitzungRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/verbindung': {
+      id: '/api/app/verbindung'
+      path: '/api/app/verbindung'
+      fullPath: '/api/app/verbindung'
+      preLoaderRoute: typeof ApiAppVerbindungRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/archiv/$id': {
@@ -7195,6 +7335,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPersonalakteZipRoute: ApiPersonalakteZipRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   ApiTeilenRoute: ApiTeilenRoute,
+  AppVerbindenRoute: AppVerbindenRoute,
   BelegeScannenRoute: BelegeScannenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   FirmenNeuRoute: FirmenNeuRoute,
@@ -7211,6 +7352,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAngebotsanhangIdRoute: ApiAngebotsanhangIdRoute,
   ApiAngebotsannahmeIdRoute: ApiAngebotsannahmeIdRoute,
   ApiAnlagenDateiRoute: ApiAnlagenDateiRoute,
+  ApiAppInfoRoute: ApiAppInfoRoute,
+  ApiAppKennzahlenRoute: ApiAppKennzahlenRoute,
+  ApiAppMitteilungenRoute: ApiAppMitteilungenRoute,
+  ApiAppOeffnenRoute: ApiAppOeffnenRoute,
+  ApiAppSitzungRoute: ApiAppSitzungRoute,
+  ApiAppVerbindungRoute: ApiAppVerbindungRoute,
   ApiArchivIdRoute: ApiArchivIdRoute,
   ApiArtikelCsvRoute: ApiArtikelCsvRoute,
   ApiArtikelbildSha256Route: ApiArtikelbildSha256Route,

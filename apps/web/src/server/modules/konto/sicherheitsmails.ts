@@ -31,7 +31,7 @@ interface Hinweis {
   satz: string;
 }
 
-const KONTO = ["user", "user_logins", "password_changes", "passkey", "openbuch_zweitadressen", "openbuch_vertraute_browser"];
+const KONTO = ["user", "user_logins", "password_changes", "passkey", "openbuch_zweitadressen", "openbuch_vertraute_browser", "openbuch_app_geraete"];
 const FIRMA = ["bankverbindungen", "company", "token_events", "openbuch_sicherheitsmeldungen", "openbuch_mail_accounts", "mail_settings"];
 /** Mit mehreren Firmen stehen die Zugänge in der Zentrale; in den Firmen sind sie nur eingetragen */
 const tabellen = () => (mehrereFirmen() ? (istZentrale() ? KONTO : FIRMA) : [...KONTO, ...FIRMA]);
@@ -121,6 +121,10 @@ async function hinweise(tx: Tx, eintrag: Eintrag): Promise<Hinweis[]> {
               satz: `In diesem Browser entfällt der Code: ${text(werte.geraet) || "unbekanntes Gerät"}.`,
             },
           ]
+        : [];
+    case "openbuch_app_geraete":
+      return aktion === "INSERT"
+        ? [{ an: { konto }, betreff: "Handy verbunden", satz: `Mit der OpenBuch-App ist jetzt verbunden: ${text(werte.geraet)}.` }]
         : [];
     case "openbuch_zweitadressen":
       return [

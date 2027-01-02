@@ -1,4 +1,5 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { APP_CLIENT_ZEILE } from "../openbuch/app/vertrag.ts";
 import { schema, type Tx } from "./db/index.ts";
 import { env } from "./env.ts";
 import { UserError } from "./errors.ts";
@@ -82,13 +83,21 @@ export async function tokenEvent(
 /**
  * Innerhalb derselben Transaktion wie der Entzug der Rechte: im SSO-Modus die geprüfte negative Rollenentscheidung (Akteur
  * system:oidc), im Standardmodus Sperren oder Entfernen durch einen anderen Inhaber. Geheimnisse bleiben erhalten.
+ * `ohneApp`: Die Person ist nur kein Inhaber. Ihre Geräte mit der OpenBuch-App bleiben, mit den Rechten ihrer Rolle (app-geraete.ts).
  */
-export async function disableResponsibleTokens(tx: Tx, userId: string, actor: string) {
+export async function disableResponsibleTokens(tx: Tx, userId: string, actor: string, { ohneApp = false } = {}) {
   await lockTokenResponsibility(tx, userId);
   const tokens = await tx
     .update(schema.mcpTokens)
     .set({ disabledAt: new Date(), disabledReason: "inhaberrolle-entzogen" })
-    .where(and(eq(schema.mcpTokens.responsibleId, userId), isNull(schema.mcpTokens.disabledAt), isNull(schema.mcpTokens.revokedAt)))
+    .where(
+      and(
+        eq(schema.mcpTokens.responsibleId, userId),
+        isNull(schema.mcpTokens.disabledAt),
+        isNull(schema.mcpTokens.revokedAt),
+        ohneApp ? sql`${schema.mcpTokens.oauthClientId} is distinct from ${APP_CLIENT_ZEILE}::uuid` : undefined,
+      ),
+    )
     .returning({ id: schema.mcpTokens.id });
   const calendars = await tx
     .update(schema.company)

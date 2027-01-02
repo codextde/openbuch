@@ -12,6 +12,7 @@ import { HAUPT_NR } from "./kontext.ts";
 const UMZUG = [
   "user",
   "account",
+  "openbuch_app_geraete",
   "session",
   "passkey",
   "two_factor",

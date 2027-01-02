@@ -197,6 +197,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["passwort-neu", "/passwort-neu/ungueltig"],
     ["passwort-vergessen", "/passwort-vergessen"],
     ["konto-link", "/konto-link/ungueltig"],
+    ["app-verbinden", "/app/verbinden"],
     ["sso-erneuern", "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000"],
     ["eigene-seite", details.eigeneSeite],
   ];

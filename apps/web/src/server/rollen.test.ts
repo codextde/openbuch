@@ -145,6 +145,8 @@ const OEFFENTLICH = [
   "konto-oeffentlich.ts:requestPasswordFn",
   "kundenportal.ts:getPortalSeite",
   "oauth.ts:getOAuthAvailable",
+  // Seite hinter dem QR-Code der OpenBuch-App: nur die Adresse und ob die App erlaubt ist
+  "openbuch-app.ts:getAppSeite",
   "setup.ts:getAuthState",
   "zugang.ts:checkInvitation",
   "zugang.ts:checkPasswordLink",
@@ -205,6 +207,13 @@ const MARKENDATEIEN = ["betreiber.$datei.ts", MANIFEST];
 /** Ohne Sitzung: eigene Anmeldung, API-/OAuth-Token (auch als Passwort im Adressbuch), geheimer Link, Healthcheck, signierter eBay-Empfang oder öffentliche Marke. */
 const OHNE_SITZUNG = [
   ...MARKENDATEIEN,
+  // OpenBuch-App: Zugang nur mit ihrem Token (modules/app/antwort.ts), `oeffnen` nur mit dem Einmalcode, `info` ohne Angaben zur Firma
+  "app/info.ts",
+  "app/kennzahlen.ts",
+  "app/mitteilungen.ts",
+  "app/oeffnen.ts",
+  "app/sitzung.ts",
+  "app/verbindung.ts",
   "auth/$.ts",
   // Hochladen über einen Link des KI-Assistenten: Zugang nur mit dessen Token (api/openbuch/upload-links.ts)
   "beleg-upload.ts",

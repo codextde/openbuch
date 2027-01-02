@@ -68,6 +68,7 @@ Die Dienste liegen in `apps/web/src/server/modules/`, ein Ordner je Fachbereich.
 | `zahlungsdienstleister` | Abruf der übrigen Zahlungsdienstleister über ihre API, gemeinsam für alle Anbieter (#1729) |
 | `mcp` | Endpunkt für KI-Assistenten und API-Tokens mit Rechten |
 | `api` | REST-API unter `/api/v1` |
+| `app` | Endpunkte der [OpenBuch-App](api-apps.md#die-openbuch-app) unter `/api/app`: Kennzahlen, Mitteilungen, Einmaladresse für die Web-Ansicht, verbundene Geräte |
 | `carddav` | Adressbuch per CardDAV unter `/api/carddav`, nur zum Lesen ([Adressbuch am Handy](adressbuch.md#adressbuch-am-handy)) |
 | `webhooks` | Ausgehende Webhooks: Outbox in der Transaktion der Aktion (`melden`), signierte Zustellung mit Wiederholungen, Protokoll; unterste Schicht, jedes Fachmodul darf melden |
 

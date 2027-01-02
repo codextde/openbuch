@@ -10,6 +10,7 @@ import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { externalDocumentSources } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { endeAus, laufzeitFelder } from "./laufzeit.ts";
+import { type AppZugang, appZugang, ohneAppTokens } from "./openbuch-app-zugang.ts";
 import { brauchtQuelle, TOKEN_SCOPES, type TokenScope } from "./rechte.ts";
 
 export { hasScope, QUELLEN_RECHTE, TOKEN_SCOPE_LABELS, TOKEN_SCOPES, type TokenScope } from "./rechte.ts";
@@ -166,6 +167,7 @@ export async function listMcpTokens(now = new Date(), actor?: string) {
     })
     .from(schema.mcpTokens)
     .leftJoin(schema.user, eq(schema.user.id, schema.mcpTokens.responsibleId))
+    .where(ohneAppTokens())
     .orderBy(desc(schema.mcpTokens.createdAt));
   return rows
     .map((row) => ({
@@ -200,6 +202,12 @@ export async function authenticateMcp(request: Request, now = new Date()): Promi
   return token ? accessForToken(token, now) : null;
 }
 
+/** Dasselbe für die Schnittstelle der OpenBuch-App (modules/app) */
+export async function authenticateApp(request: Request, now = new Date()): Promise<AppZugang | null> {
+  const token = bearerToken(request.headers, [OAUTH_ACCESS_PREFIX]);
+  return token ? appZugang(hashApiToken(token), now) : null;
+}
+
 /**
  * Prüft die Anmeldung einer Adressbuch-App (HTTP Basic, RFC 7617): Das Passwort ist ein API-Token (hb_), der Benutzername
  * zählt nicht. Access-Tokens einer OAuth-Verbindung gelten hier nicht, sie laufen nach einer Stunde ab. Nur für
@@ -216,6 +224,10 @@ export async function authenticateBasicToken(request: Request, now = new Date())
 }
 
 async function accessForToken(token: string, now: Date): Promise<McpAccess | null> {
+  const app = token.startsWith(OAUTH_ACCESS_PREFIX) ? await appZugang(hashApiToken(token), now) : null;
+  // An der REST-API darf die OpenBuch-App nur Belege hochladen; ausgeschaltet hat sie kein Recht und bekommt so 403 statt 401
+  if (app)
+    return { tokenId: app.id, clientName: app.geraet, scopes: app.rechte.filter((r) => r === "belege:anlegen"), finalizeSource: null, finalizeUnpaid: false };
   if (!(await mcpEnabled())) return null;
   // Gesucht wird über den Hash; ein Vergleich in konstanter Zeit ist damit nicht nötig. Ein OAuth-Access-Token gilt
   // zusätzlich nur bis access_expires_at, ein selbst angelegtes Token hat dort nichts stehen.
@@ -232,6 +244,7 @@ async function accessForToken(token: string, now: Date): Promise<McpAccess | nul
     .where(
       and(
         eq(schema.mcpTokens.tokenHash, hashApiToken(token)),
+        ohneAppTokens(),
         isNull(schema.mcpTokens.revokedAt),
         isNull(schema.mcpTokens.disabledAt),
         gt(schema.mcpTokens.expiresAt, now),
@@ -253,7 +266,11 @@ async function accessForToken(token: string, now: Date): Promise<McpAccess | nul
 export async function reactivateMcpToken(actor: string, id: string): Promise<void> {
   await withActor(actor, async (tx) => {
     await requireTokenOwner(tx, actor);
-    const [token] = await tx.select().from(schema.mcpTokens).where(eq(schema.mcpTokens.id, id)).for("update");
+    const [token] = await tx
+      .select()
+      .from(schema.mcpTokens)
+      .where(and(eq(schema.mcpTokens.id, id), ohneAppTokens()))
+      .for("update");
     if (!token || token.revokedAt || token.expiresAt <= new Date()) throw new McpError("Nur ein deaktivierter, noch gültiger Token lässt sich übernehmen.");
     const problem = takeoverProblem(await currentTokenOwners(tx), actor, token.responsibleId, !!token.disabledAt);
     if (problem) throw new McpError(problem);

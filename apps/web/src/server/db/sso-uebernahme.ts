@@ -67,6 +67,7 @@ export async function ssoTakeover(sql: postgres.Sql, request: TakeoverRequest, c
       if (previous) {
         await tx`delete from account where id = ${previous.id}`;
         await tx`delete from session where user_id = ${userId}`;
+        await tx`delete from openbuch_app_geraete where user_id = ${userId}`;
         await tx`delete from sso_roles where user_id = ${userId} and issuer = ${issuer}`;
       }
       await tx`insert into account (id, account_id, provider_id, user_id, created_at, updated_at)

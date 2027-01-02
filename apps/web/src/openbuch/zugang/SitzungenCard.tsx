@@ -104,7 +104,10 @@ export function SitzungenCard({ data }: { data: Data }) {
         }
         onClose={() => setFragt(false)}
       >
-        <p>Alle Sitzungen enden, auch diese{data.vertraut.length > 0 && ", und kein Browser gilt mehr als vertraut"}. Danach meldest du dich neu an.</p>
+        <p>
+          Alle Sitzungen enden, auch diese{data.vertraut.length > 0 && ", und kein Browser gilt mehr als vertraut"}. Danach meldest du dich neu an.
+          {data.appGeraete.length > 0 && " Geräte mit der OpenBuch-App sind dann getrennt und müssen sich neu verbinden."}
+        </p>
       </ConfirmDialog>
       <LetzteAnmeldungen anmeldungen={data.anmeldungen} />
     </section>

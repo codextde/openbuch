@@ -2,6 +2,8 @@ import { schreibsperre } from "./nur-lesen.ts";
 import { isAPIError } from "better-auth/api";
 import { darf, type Rolle, type Zugriff } from "../lib/rollen.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
+import { APP_ANMELDUNG } from "../openbuch/app/vertrag.ts";
+import { verbindungDerSitzung } from "./app-sitzung.ts";
 import { sperrstand } from "./app-sperre.ts";
 import { auth, authContextReady } from "./auth.ts";
 import { inZentrale } from "./firmen/kontext.ts";
@@ -28,6 +30,10 @@ export interface SessionUser extends KontoRechte {
   nurPasskey: boolean;
   /** Die Sitzung wurde per Passkey eröffnet; Voraussetzung für „Nur mit Passkey anmelden“ */
   mitPasskey: boolean;
+  /** Mit Passkey, zweitem Faktor oder über SSO angemeldet */
+  stark?: boolean;
+  /** Web-Ansicht der OpenBuch-App (app-sitzung.ts): nie eine frische Anmeldung, nur die Firma ihrer Verbindung */
+  inApp?: boolean;
   /** App-Sperre in diesem Browser eingeschaltet (app-sperre.ts); eine gesperrte Sitzung kommt gar nicht erst hierher */
   appSperre?: boolean;
   /** Feste SSO-Berechtigungsfrist in Millisekunden seit Epoch; im Standardmodus null */
@@ -48,6 +54,8 @@ async function sitzung(headers: Headers) {
   }
 }
 
+const ausDerApp = (session: unknown): boolean => (session as { loginMethod?: unknown }).loginMethod === APP_ANMELDUNG;
+
 /** App-Sperre dieses Browsers; sie steht neben den Sitzungen */
 const sperreDer = ({ session }: { session: { id: string } }) => inZentrale(() => sperrstand(session.id));
 
@@ -55,7 +63,7 @@ const sperreDer = ({ session }: { session: { id: string } }) => inZentrale(() =>
 export async function angemeldetePerson(headers: Headers): Promise<{ id: string; name: string; email: string } | null> {
   const session = await sitzung(headers);
   const { id, name, email } = session?.user ?? {};
-  if (!session || !id || name === undefined || !email) return null;
+  if (!session || !id || name === undefined || !email || ausDerApp(session.session)) return null;
   return (await sperreDer(session)) === "gesperrt" ? null : { id, name, email };
 }
 
@@ -73,12 +81,16 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
   if (!role) return null;
   const sperre = await sperreDer(session);
   if (sperre === "gesperrt") return null;
+  const inApp = ausDerApp(session.session);
+  const verbindung = inApp ? await verbindungDerSitzung(session.session.id) : null;
+  if (inApp && !verbindung) return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;
   const mitPasskey = sitzungMitPasskey(session.session);
   const zweiterFaktor = (session.user as { twoFactorEnabled?: unknown }).twoFactorEnabled === true;
+  const stark = ssoOnly() || mitPasskey || zweiterFaktor || verbindung?.stark === true;
   return {
-    ...(await rechteDerSitzung(id, role, ssoOnly() || mitPasskey || zweiterFaktor)),
+    ...(await rechteDerSitzung(id, role, stark)),
     id,
     name,
     email,
@@ -86,6 +98,8 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
     signedInAt: new Date(session.session.createdAt),
     nurPasskey,
     mitPasskey,
+    stark,
+    inApp,
     appSperre: sperre === "offen",
     ssoExpiresAt: ssoOnly() && proof.ssoExpiresAt ? new Date(proof.ssoExpiresAt).getTime() : null,
     ssoCompanies: (ssoOnly() && proof.ssoCompanies) || [],

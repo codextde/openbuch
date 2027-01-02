@@ -59,7 +59,7 @@ export async function revokeReused({ id }: { id: string }, now: Date, was: "Code
 }
 
 /** Die noch nicht widerrufene Verbindung dieses Clients, die das Refresh-Token schon getauscht hat */
-async function findReused(client: OAuthClient, presented: string) {
+export async function findReused(client: OAuthClient, presented: string) {
   const t = schema.mcpTokens;
   const used = schema.mcpUsedRefreshTokens;
   const [reused] = await db

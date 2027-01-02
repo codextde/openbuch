@@ -12,6 +12,7 @@ import { AppsCard } from "./AppsCard.tsx";
 import { type Token, TokenZeile } from "./McpTokenZeile.tsx";
 import { type NeuesTokenAnzeige, TokenErneuern } from "./TokenErneuern.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
+import { AppEinstellungCard } from "../openbuch/app/AppEinstellungCard.tsx";
 import { firmenPfad } from "../openbuch/firmen/pfad.ts";
 
 type Data = Awaited<ReturnType<typeof getMcpSettings>>;
@@ -152,6 +153,7 @@ export function McpCard({ data }: { data: Data }) {
 
       {data.enabled && <AppsCard data={data.apps} />}
       {data.enabled && <LetzteAufrufe tools={data.tools} calls={data.calls} />}
+      <AppEinstellungCard data={data.handyApp} />
     </>
   );
 }
