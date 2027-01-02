@@ -172,7 +172,7 @@ export function stichtagText(stichtage: { bankAccountId: string; cutoverDate: st
 type Bezug = { id: string; bookingDate: string; amount: number };
 
 /** Hinweis in der Detailansicht: am bisherigen Umsatz die nach einem Konflikt übernommenen, am übernommenen der bisherige */
-export function KlaerungHinweis({ klaerung }: { klaerung: { provider: string; added: Bezug[]; previous: Bezug | null } | null }) {
+export function KlaerungHinweis({ klaerung }: { klaerung: { provider: string; added: Bezug[]; previous: Bezug | null; gedreht?: true } | null }) {
   if (!klaerung) return null;
   const { wer } = quelleTexte(quelleZuAnbieter(klaerung.provider));
   const verweis = (u: Bezug) => (
@@ -180,6 +180,13 @@ export function KlaerungHinweis({ klaerung }: { klaerung: { provider: string; ad
       {formatDate(u.bookingDate)}, {betrag(u.amount)}
     </Link>
   );
+  const umgedreht = klaerung.gedreht && (klaerung.previous ?? klaerung.added.at(-1));
+  if (umgedreht)
+    return (
+      <div className="banner banner-info" role="note">
+        Nach deiner geänderten Antwort zur Richtung {klaerung.previous ? "statt" : "ersetzt durch"}: {verweis(umgedreht)}.
+      </div>
+    );
   return (
     <div className="banner banner-info" role="note">
       {klaerung.added.length > 0 && (

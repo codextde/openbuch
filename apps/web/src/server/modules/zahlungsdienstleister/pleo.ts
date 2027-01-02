@@ -1,7 +1,7 @@
 import { type Cents, formatEuro } from "@haben/core";
 import { kartenFrage, pleoBewegung, pleoClient, type PleoClient, pleoEntscheide, type PleoKarte, pleoKarten, PspApiError } from "@haben/import";
 import { z } from "zod";
-import { ausgehend } from "../../ausgehend.ts";
+import { dateiVomAnbieter } from "../../ausgehend.ts";
 import { env } from "../../env.ts";
 import { today } from "../../today.ts";
 import type { Lieferung, PspAdapter } from "./adapter.ts";
@@ -30,7 +30,7 @@ const AM_SCHLUESSEL = { felder: ["schluessel"] };
 export const pleoZugriff = {
   client: ({ schluessel }: Zugang): PleoClient => {
     const baseUrl = env().PLEO_API_URL;
-    return pleoClient({ zugang: schluessel, baseUrl, ...(baseUrl ? {} : { dateiFetch: (adresse, init) => ausgehend(adresse, init, false) }) });
+    return pleoClient({ zugang: schluessel, baseUrl, ...(baseUrl ? {} : { dateiFetch: dateiVomAnbieter }) });
   },
 };
 

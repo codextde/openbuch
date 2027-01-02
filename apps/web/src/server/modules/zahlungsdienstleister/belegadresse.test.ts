@@ -26,7 +26,7 @@ describe.each(["Pleo", "Qonto"] as const)("Belegdatei von %s", (name) => {
   });
 
   it.each(INTERN)("lädt nichts von %s", async (adresse) => {
-    await expect(clients[name]().datei(adresse, 100)).rejects.toThrow(/eigenen? Netz|gesperrt|erreichbar/);
+    await expect(clients[name]().datei(adresse, 100)).rejects.toThrow("nicht öffentlich");
     expect(fetch).not.toHaveBeenCalled();
   });
 });

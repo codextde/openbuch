@@ -111,6 +111,8 @@ describe.skipIf(!testDatabaseUrl)("Antworten zur Richtung bei Pleo (Postgres)", 
     // Der nächste Abruf kennt die umgedrehten Umsätze
     expect(await abrufen()).toMatchObject({ error: null, added: 0, complete: true });
     expect((await verbindung()).konflikte).toEqual([]);
+    const [alt, neu] = await sql`select id from bank_transactions where bank_reference = 'b1' order by created_at`;
+    expect(await bank.klaerungView(neu!.id)).toMatchObject({ gedreht: true, previous: { id: alt!.id, amount: 1_000 } });
   }, 120_000);
 
   it("dreht so oft um, wie die Antwort wechselt, und hebt die Verrechnung mit der Gegenzeile nicht auf", async () => {
