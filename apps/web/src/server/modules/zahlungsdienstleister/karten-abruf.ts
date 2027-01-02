@@ -4,7 +4,9 @@ import { and, eq } from "drizzle-orm";
 import { formatDate } from "../../../lib/format.ts";
 import { db, schema } from "../../db/index.ts";
 import { ereignis } from "../../db/openbuch/karten.ts";
+import { fehlertext } from "../../fehlertext.ts";
 import { abrufAb, berlinTimestamp, nimmAbrufZurueck } from "../bank/index.ts";
+import { belegeNachNeuemLesen } from "../belege/index.ts";
 import type { Fenster, Lieferung } from "./adapter.ts";
 import { pflegeAnfangsbestand } from "./karten-anfang.ts";
 import { kartenMeldungen } from "./karten-ansicht.ts";
@@ -20,6 +22,7 @@ import {
   offenAb,
   type Quelle,
   vergissVerschwundene,
+  zweifleAn,
 } from "./karten-stand.ts";
 
 /*
@@ -113,8 +116,15 @@ export async function kartenAbruf<B extends KartenBuchung>(
         ...(lauf.guthaben === null ? {} : { saldo: lauf.guthaben, saldoAm: now }),
         ...(stand?.erstesAm || lauf.guthaben === null ? {} : { erstesGuthaben: lauf.guthaben, erstesAm: now }),
       });
+      if (stand && lauf.lesarten.length === 1 && !stand.lesarten.includes(lauf.lesarten[0]!)) await zweifleAn(tx, quelle);
       return pflegeAnfangsbestand(tx, actor, quelle, kontoId, name);
     },
-    gespeichert: async (actor, kontoId) => [...(await kartenMeldungen(quelle, name, kontoId)), ...(await danach(actor, start, belegeBis))],
+    gespeichert: async (actor, kontoId) => {
+      const belege = await belegeNachNeuemLesen(actor, provider).then(
+        () => [],
+        (error: unknown) => [`Belege hängen noch am zurückgenommenen Umsatz, der nächste Abruf versucht es wieder: ${fehlertext(error)}`],
+      );
+      return [...(await kartenMeldungen(quelle, name, kontoId)), ...belege, ...(await danach(actor, start, belegeBis))];
+    },
   };
 }

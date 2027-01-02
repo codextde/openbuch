@@ -160,16 +160,17 @@ export function entscheideKarten({ erste, offene, neue, unterschied }: KartenAbs
 }
 
 /**
- * Vorschlag für wartende Buchungen nach der Lesart, unter der die meisten Arten so gehen, wie der Anbieter sie beschreibt. Fehlt allein
- * ein Betrag, ergibt ihn der Unterschied im Guthaben
+ * Vorschlag für wartende Buchungen nach der Lesart, unter der die meisten Arten so gehen, wie der Anbieter sie beschreibt. Sind es
+ * mehrere, gibt es nur einen, wo sie dasselbe sagen. Fehlt allein ein Betrag, ergibt ihn der Unterschied im Guthaben
  */
 export function schlageVor(buchungen: readonly Nennung[], lesarten: readonly Lesart[], unterschied: Cents | null): Map<string, Cents> {
   const treffer = (l: Lesart) => buchungen.filter((b) => b.richtung !== 0 && Math.sign(wirkung(b, l) ?? 0) === b.richtung).length;
-  const [lesart] = lesarten.toSorted((a, b) => treffer(b) - treffer(a));
+  const meiste = Math.max(...lesarten.map(treffer));
+  const beste = lesarten.filter((l) => treffer(l) === meiste);
   const vorschlag = new Map<string, Cents>();
   for (const b of buchungen) {
-    const betrag = b.richtung === 0 && lesarten.length > 1 ? null : wirkung(b, lesart!);
-    if (betrag !== null) vorschlag.set(b.id, betrag);
+    const [betrag = null, ...andere] = new Set(beste.map((l) => wirkung(b, l)));
+    if (betrag !== null && andere.length === 0 && (b.richtung !== 0 || lesarten.length === 1)) vorschlag.set(b.id, betrag);
   }
   const offen = buchungen.filter((b) => !vorschlag.has(b.id));
   if (unterschied !== null && offen.length === 1 && offen[0]!.genannt === null)

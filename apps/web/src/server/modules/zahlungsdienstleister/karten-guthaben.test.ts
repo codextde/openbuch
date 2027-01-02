@@ -36,7 +36,10 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
       async (vorzeichen) => {
         const w = welt({ vorzeichen, buchungen: [kauf("b1", -1_000, 4), aufladung("load", 5_000, 3), kauf("erst", 300, 2)] });
         expect(await w.verbindeUndRufeAb(6)).toMatchObject({ error: null, added: 0, complete: false });
-        expect(await w.wartend()).toEqual([["erste", null, { b1: -1_000, load: 5_000, erst: 300 }]]);
+        // Mit Minus sprechen zwei Lesarten gleich stark: Dann gibt es nur einen Vorschlag, wo sie dasselbe sagen
+        expect(await w.wartend()).toEqual([
+          ["erste", null, vorzeichen === "minus" ? { b1: null, load: 5_000, erst: null } : { b1: -1_000, load: 5_000, erst: 300 }],
+        ]);
         w.dazu(kauf("b2", -500, 0, w.eben()));
         // Ein Kauf ohne Minus geht hinaus, weil es alle Abgänge tun oder weil es ein Kauf ist: Das entscheidet erst die Aufladung
         expect(await w.abrufen()).toMatchObject(vorzeichen === "minus" ? { added: 4, complete: true } : { added: 1, complete: false });

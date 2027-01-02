@@ -142,6 +142,11 @@ it("schlägt die Lesart vor, unter der die meisten Arten wie beschrieben gehen, 
   expect(Object.fromEntries(schlageVor([kauf("a", -500), kauf("x", null)], ["minus"], -510))).toEqual({ a: -500, x: -10 });
 });
 
+it("schlägt bei Gleichstand der Lesarten nur vor, wo sie dasselbe sagen", () => {
+  expect(schlageVor([kauf("a", 500), kauf("erstattung", -500)], LESARTEN, 0).size).toBe(0);
+  expect(Object.fromEntries(schlageVor([kauf("a", 500), kauf("b", 300)], LESARTEN, null))).toEqual({ a: -500, b: -300 });
+});
+
 it("kürzt Texte, ohne ein Emoji zu halbieren, und nennt fremde Beträge", () => {
   expect(gekuerzt(`${"a".repeat(299)}😀 Rest`, 300)).toBe(`${"a".repeat(299)}😀`);
   expect([gekuerzt("kurz", 300), fremdbetrag("EUR", 100), fremdbetrag("USD", 1_234).replace("\u00a0", " ")]).toEqual(["kurz", "", "12,34 USD"]);

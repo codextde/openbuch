@@ -65,8 +65,8 @@ export async function kartenAnsicht(stand: KartenKonto, bankAccountId: string | 
   const gibt = (art: KartenGruppe["art"]) => wartet.some((g) => g.art === art);
   const anfang = konto?.anfangsbestand ?? null;
   const anfangVonHand = anfang !== null && (anfang.betrag !== stand.anfangBetrag || anfang.stichtag !== stand.anfangTag);
-  /** Ohne Anfangsbestand ist die Summe der Umsätze kein Stand, der sich vergleichen lässt; was im ersten Guthaben steckt, verschiebt ihn noch */
-  const inOpenBuch = anfang && (anfangVonHand || !gibt("erste")) ? konto!.saldo : null;
+  /** Was im ersten Guthaben steckt, verschiebt den Anfangsbestand noch. Fehlt er danach, standen schon andere Umsätze im Konto */
+  const inOpenBuch = konto && (anfangVonHand || !gibt("erste")) ? konto.saldo : null;
   const erklaerbar = wartend.reduce((s, z) => s + (z.bewegt ?? z.betrag ?? 0), 0) + (gibt("abschnitt") ? offen : 0);
   const seitDemErsten = gibt("abschnitt") ? 0 : offen;
   return {
@@ -76,6 +76,8 @@ export async function kartenAnsicht(stand: KartenKonto, bankAccountId: string | 
     differenz: stand.saldo === null ? null : inOpenBuch === null ? seitDemErsten : stand.saldo - inOpenBuch - erklaerbar,
     /** Der Anfangsbestand am Konto stammt von einem Menschen */
     anfangVonHand,
+    /** Den Anfangsbestand kann nur ein Mensch eintragen */
+    anfangFehlt: inOpenBuch !== null && anfang === null,
     ersterTag: stand.ersterTag,
     wartend: wartet,
     /** Entschieden, aber der Tag passt noch nicht ins Konto */

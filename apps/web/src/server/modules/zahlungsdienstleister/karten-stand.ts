@@ -1,6 +1,6 @@
 import type { Cents } from "@haben/core";
 import type { KartenBuchung, Nennung } from "@haben/import";
-import { and, eq, gt, gte, inArray, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
 import { db, type Tx } from "../../db/index.ts";
 import { kartenBuchungen, kartenKonten } from "../../db/openbuch/karten.ts";
@@ -124,6 +124,14 @@ export async function bestaetige(tx: Tx, quelle: Quelle, ids: readonly string[])
       .where(and(dieBuchungen(quelle), inArray(k.buchungId, block)));
     return [];
   });
+}
+
+/** Was nur eine Lesart ins Konto brachte, die das Guthaben inzwischen widerlegt, gilt als vorläufig: Der nächste Abruf liest es neu */
+export async function zweifleAn(tx: Tx, quelle: Quelle): Promise<void> {
+  await tx
+    .update(k)
+    .set({ vorlaeufig: true })
+    .where(and(dieBuchungen(quelle), eq(k.stand, "gebucht"), isNull(k.antwort), isNull(k.bewegt)));
 }
 
 /** Vergisst wartende Buchungen ab diesem Tag, die der Anbieter nicht mehr nennt */

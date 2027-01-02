@@ -195,7 +195,10 @@ export async function rechneKarten<B extends KartenBuchung>(
     const passt = beantwortet.get(b.id);
     return {
       ...{ ...eintrag, betrag, grund: betrag ? platz(b.tag) : betrag === 0 ? "" : b.hinweis, lesung: z?.lesung ?? 0 },
-      ...{ antwort: passt === undefined && !istVonHand(b.id) ? null : betrag, vorlaeufig: passt === false && lesarten.length > 1 && nurEntschieden(b, betrag) },
+      ...{
+        antwort: passt === undefined && !istVonHand(b.id) ? null : betrag,
+        vorlaeufig: passt !== undefined && lesarten.length > 1 && nurEntschieden(b, betrag),
+      },
     };
   });
 
