@@ -1,3 +1,4 @@
+import { schliesseFenster } from "../openbuch/fenster-schliessen.ts";
 import { isRolle, type Rolle } from "./rollen.ts";
 import { SSO_ERNEUERN_PATH, SsoErneuerungAusnahme, istSsoVorab } from "./sso-vorab.ts";
 
@@ -180,7 +181,7 @@ function beende(versuch: Versuch, result: SsoErneuerungResult): void {
     // Kein dauerhafter Zustand nötig.
   }
   try {
-    versuch.popup?.close();
+    if (versuch.popup) schliesseFenster(versuch.popup);
   } catch {
     // COOP kann die Referenz trennen; die Abschlussseite schließt sich selbst.
   }
