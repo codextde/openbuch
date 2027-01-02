@@ -89,7 +89,7 @@ export function Monatsprotokoll({
         <div>
           <h3>{anzahl(ohneVerweis.length, "Beleg ist", "Belege sind")} nicht verknüpft</h3>
           <p className="small muted">
-            Sie kamen nach dem Stapel an. Bei DATEV steht die Buchung ohne Bild und das Bild ohne Buchung, bis die Kanzlei beides von Hand verknüpft.
+            Kommt ein Beleg erst nach dem Stapel an, steht bei DATEV die Buchung ohne Bild und das Bild ohne Buchung, bis die Kanzlei beides von Hand verknüpft.
           </p>
           <Belege
             titel="Nicht verknüpfte Belege"
@@ -365,13 +365,12 @@ function Nebenwege({
 
 /** Was vermerkt wird und was offen bleibt: Nachgebuchtes hat die Kanzlei mit einer früheren Datei nicht bekommen */
 function Vermerkfolgen({ am, buchungen, spaeter }: NonNullable<DatevMonat["vermerk"]>) {
-  const fehlen = "Hat die Kanzlei sie doch nicht, fehlen sie in ihrer Buchführung, und OpenBuch sendet sie nicht mehr.";
+  const fehlen = "Fehlt der Kanzlei davon doch etwas, sendet OpenBuch es nicht mehr.";
   if (buchungen === 0) return <p>Die offenen Belege dieses Monats gelten dann als übergeben, und OpenBuch sendet sie nicht mehr.</p>;
   if (!am)
     return (
       <p>
-        {anzahl(buchungen, "Buchung gilt", "Buchungen gelten")} dann als übergeben, samt Belegen. Aus OpenBuch ging dafür noch keine Datei an die Kanzlei.{" "}
-        {fehlen}
+        {anzahl(buchungen, "Buchung gilt", "Buchungen gelten")} dann als übergeben, samt Belegen. Ein Stapel aus OpenBuch ist dafür nicht vermerkt. {fehlen}
       </p>
     );
   return (
