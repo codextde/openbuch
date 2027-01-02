@@ -166,7 +166,7 @@ describe("Struktur der Module", () => {
         .split("\n")
         .filter((line) => line.trim() && !line.trim().startsWith("//") && !line.trim().startsWith("*") && !line.trim().startsWith("/*"));
       const text = lines.join("\n");
-      for (const [, from] of text.matchAll(/from "([^"]+)"/g)) expect(from, `${name}: ${from}`).toMatch(/^\.\/(openbuch\/)?[^/]+\.ts$/);
+      for (const [, from] of text.matchAll(/from "([^"]+)"/g)) expect(from, `${name}: ${from}`).toMatch(/^\.\/((openbuch|datev)\/)?[^/]+\.ts$/);
       // Nur export { … } from "./…", auch über mehrere Zeilen
       expect(text.replace(/export \{[^}]*\} from "\.\/[^"]+";/g, "").trim(), name).toBe("");
     }

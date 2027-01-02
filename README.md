@@ -74,7 +74,7 @@ Die vollständige Liste mit allem, was du dafür selbst anmeldest, steht unter [
 | Ladenkasse | Gibt es noch nicht, OpenBuch führt nur ein Kassenbuch. Erlaubt ist sie mit deiner eigenen zertifizierten Sicherheitseinrichtung (TSE, § 146a AO) | Ein Kassensystem; seine [Tagesabschlüsse](docs/kasse-registrierkasse.md) liest OpenBuch ein |
 | Geschäftskonto, Karten, Zahlungen annehmen | Dafür braucht es eine Erlaubnis der BaFin | Deine Bank; OpenBuch liest ihre Umsätze |
 | Kontoabruf über FinTS, bis OpenBuch seine Nummer hat | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln, die [Nummer ist beantragt](docs/installation-fints.md#registrierungsnummer) | Enable Banking, Vivid oder Kontoauszüge als Datei |
-| Direkt mit DATEV verbinden (DATEV Unternehmen online, Rechnungsdatenservice) | Das geht nur als Partner von DATEV mit Vertrag | [Belege von selbst per E-Mail](docs/kanzlei-belegversand.md), Buchungsstapel im DATEV-Format, Zugang für die Steuerberatung |
+| Direkt mit DATEV verbinden, bis OpenBuch eine Freigabe hat | DATEV lässt für echte Daten nur geprüfte Apps zu | Mit der Client-ID einer eigenen App [direkt übertragen](docs/datev-direkt.md); sonst [Belege von selbst per E-Mail](docs/kanzlei-belegversand.md), Buchungsstapel im DATEV-Format, Zugang für die Steuerberatung |
 | ELSTER ohne eigene Anmeldung | Direkt senden darf nur, wer eine [Hersteller-ID](docs/einrichtung-elster.md) der Finanzverwaltung hat; die Bibliothek ERiC dürfen wir nicht mitliefern | Antrag stellen (dauert Tage bis Wochen) oder über Mein ELSTER abgeben |
 
 Jede dieser Funktionen mit dem besten Weg stattdessen: [Was OpenBuch nicht selbst kann](docs/was-openbuch-nicht-kann.md).
@@ -85,6 +85,7 @@ Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nach
 
 - Webshops, Belegordner in der Cloud und Amazon Business
 - Überweisungen über FinTS an die Bank
+- Buchungen und Belege direkt an DATEV
 - Mollie, SumUp, GoCardless, Qonto, Pleo und Pliant
 - Online-Zahlung im Kundenportal
 - Umzug aus Lexware Office über die API

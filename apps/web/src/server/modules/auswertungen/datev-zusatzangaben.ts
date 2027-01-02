@@ -97,14 +97,14 @@ export async function quellenMitDatei(quellen: readonly BelegbildQuelle[]): Prom
 export interface ZusatzWahl {
   leistungsdatum: boolean;
   ustId: boolean;
-  /** Nur zusammen mit dem Belegpaket: Ein Verweis ohne Bild in DATEV ließe sich dort nicht öffnen */
-  belege: boolean;
+  /** Nur zusammen mit dem Belegpaket: Ein Verweis ohne Bild in DATEV ließe sich dort nicht öffnen. Eine Menge nennt die Quellen mit Bild */
+  belege: boolean | ReadonlySet<string>;
 }
 
 /** Zusatzangaben je Quelle; Zahlungen bekommen keine */
 export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzWahl): Promise<Map<string, DatevZusatz>> {
   const quellen = belegbildQuellen(buchungen);
-  const mitBild = wahl.belege ? await quellenMitDatei(quellen) : new Set<string>();
+  const mitBild = wahl.belege === true ? await quellenMitDatei(quellen) : wahl.belege || new Set<string>();
   const { invoices, documents } = schema;
   const rechnungen = ids(quellen, "rechnung");
   const belege = ids(quellen, "beleg");

@@ -16,7 +16,10 @@ Mit **Mit Belegbildern** lädst du zum Buchungsstapel ein ZIP mit den Originalda
 
 **Nur Belege für DATEV** ist der Weg, wenn die Kanzlei selbst bucht. Das ZIP enthält dann alle Rechnungen und Belege mit Datum im Zeitraum, auch noch nicht gebuchte, je Beleg mit Datum, Nummer, Geschäftspartner, Bruttobetrag je Steuersatz und einem Vorschlag für das Konto. Berater- und Mandantennummer braucht es nicht. Nutz für einen Zeitraum nur einen der beiden Wege, sonst liegen der Kanzlei Buchung und Vorschlag doppelt vor.
 
-Belege lassen sich auch laufend [von selbst per E-Mail weitergeben](kanzlei-belegversand.md), ohne Paket.
+> [!WARNING]
+> Arbeitet die Kanzlei schon mit der neuen Version von DATEV Belege online, kann sie **Nur Belege für DATEV** nicht einlesen. DATEV plant das erst ab dem vierten Quartal 2027. Nimm dann die Belege per E-Mail oder die direkte Übertragung ([Übersicht der Wege](kanzlei-belegversand.md#neue-version-von-datev-belege-online)).
+
+Belege lassen sich auch laufend [von selbst per E-Mail weitergeben](kanzlei-belegversand.md), ohne Paket. Mit einer von DATEV freigegebenen App gehen Buchungen und Belege [direkt hinaus](datev-direkt.md).
 
 ## Offene Punkte und Nachbuchungen
 

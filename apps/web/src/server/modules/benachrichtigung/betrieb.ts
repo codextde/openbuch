@@ -7,7 +7,7 @@ import { geseheneBelege } from "../../db/openbuch/handy.ts";
 import { listAccounts } from "../bank/index.ts";
 import { countDocuments } from "../belege/index.ts";
 import { listInvoices } from "../rechnungen/index.ts";
-import { gescheiterteAbrufe, neueBelege, steuertermine, type Termin } from "./betrieb-quellen.ts";
+import { datevMeldungen, gescheiterteAbrufe, neueBelege, steuertermine, type Termin } from "./betrieb-quellen.ts";
 import { benachrichtige, type Meldung } from "./melden.ts";
 import { empfaenger, type Person, personen } from "./personen.ts";
 import { meldeUnterlagen } from "./unterlagen.ts";
@@ -130,6 +130,16 @@ async function meldeUeberblick(tx: Tx, art: "morgens" | "montags", heute: string
 async function mitWunsch(alle: readonly Person[], art: BenachrichtigungArt): Promise<Person[]> {
   const gewuenscht = await Promise.all(alle.map(async ({ id }) => Object.values(wegeVon((await ladeWahl(id)).wege, art)).some(Boolean)));
   return alle.filter((_, i) => gewuenscht[i]);
+}
+
+/** Gleich nach jedem Lauf der Übertragungen statt erst zur vollen Stunde: Was doppelt ist, soll die Kanzlei klären, bevor sie bucht */
+export async function meldeDatev(): Promise<void> {
+  const meldungen = await datevMeldungen();
+  if (meldungen.length === 0) return;
+  const ids = (await personen()).map(({ id }) => id);
+  await db.transaction(async (tx) => {
+    for (const meldung of meldungen) await benachrichtige(tx, ids, meldung);
+  });
 }
 
 export async function meldeBetrieb(jetzt = new Date()): Promise<void> {

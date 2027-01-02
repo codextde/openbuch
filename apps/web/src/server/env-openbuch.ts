@@ -12,6 +12,7 @@ const testEinstellungen = <A, S>(adresse: A, schalter: S) => ({
   QONTO_API_URL: adresse,
   MAILPOSTFACH_URL: adresse,
   BELEGORDNER_CLOUD_URL: adresse,
+  DATEV_API_URL: adresse,
   SHOP_API_URL: adresse,
   AMAZON_BUSINESS_API_URL: adresse,
   FINTS_LOKALE_TESTBANK: schalter,

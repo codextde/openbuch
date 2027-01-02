@@ -55,6 +55,7 @@ describe("Umgebung je Firma", () => {
         "BELEGORDNER_CLOUD_URL",
         "BETTER_AUTH_SECRET",
         "BRIEFPAPIER_PDF_WORKER_PATH",
+        "DATEV_API_URL",
         "EBAY_API_URL",
         "EBAY_AUTH_URL",
         "EBAY_TOKEN_URL",
