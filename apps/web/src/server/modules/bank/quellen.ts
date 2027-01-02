@@ -26,6 +26,8 @@ const ABRUF_NAMEN: Record<string, string> = {
   sumup: "der SumUp-Abruf",
   gocardless: "der GoCardless-Abruf",
   klarna: "der Klarna-Abruf",
+  pleo: "der Pleo-Abruf",
+  pliant: "der Pliant-Abruf",
   qonto: "der Qonto-Abruf",
   shopify: "der Shopify-Abruf",
   woocommerce: "der WooCommerce-Abruf",
@@ -62,7 +64,8 @@ export async function quellenHinweis(
     .where(
       and(
         eq(schema.bankTransactions.bankAccountId, bankAccountId),
-        notInArray(schema.bankImports.format, gleicheQuelle),
+        // Gegenzeilen einer Rücknahme sind keine eigene Quelle
+        notInArray(schema.bankImports.format, [...gleicheQuelle, "ruecknahme"]),
         importGilt,
         gte(schema.bankTransactions.bookingDate, von),
         lte(schema.bankTransactions.bookingDate, bis),

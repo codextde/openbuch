@@ -330,6 +330,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_anbieter_belege",
+        "name": "openbuch_anbieter_belege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anbieter_belege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_anbieter_belege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_anbieter_belege",
+        "name": "openbuch_anbieter_belege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anbieter_belege_no_truncate BEFORE TRUNCATE ON public.openbuch_anbieter_belege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_anlagen_afa_storno",
         "name": "openbuch_anlagen_afa_storno_append_only",
         "enabled": "O",
@@ -1503,6 +1517,34 @@
         "name": "openbuch_kapest_vermerke_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kapest_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_kapest_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_karten_buchungen",
+        "name": "openbuch_karten_buchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_karten_buchungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_karten_buchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_karten_buchungen",
+        "name": "openbuch_karten_buchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_karten_buchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_karten_buchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_karten_konten",
+        "name": "openbuch_karten_konten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_karten_konten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_karten_konten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_karten_konten",
+        "name": "openbuch_karten_konten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_karten_konten_no_truncate BEFORE TRUNCATE ON public.openbuch_karten_konten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -4352,6 +4394,7 @@
   "functions": {
     "ohne": [
       "public.haben_audited_append_only_tables()",
+      "public.haben_bank_duplicate_import_blocked(left_id uuid, right_id uuid, manual boolean)",
       "public.haben_check_advance_rechtsform()",
       "public.haben_check_company_kontenrahmen_kapg()",
       "public.haben_check_company_rechtsform()",
@@ -4372,6 +4415,14 @@
         "securityDefiner": false,
         "sourceHash": "fa5ae42000cf57aed446712a56bd4d9ff52e2538f00761bbf1c2301dac142a83",
         "definitionHash": "fc8514d626dddeec598b819ab63fd0da2ee21fd80601a8f1a4071675c4c84258"
+      },
+      {
+        "name": "public.haben_bank_duplicate_import_blocked(left_id uuid, right_id uuid, manual boolean)",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "616b904447a2905d774d1a97faf2e5f3278e88a8aad6da0c6117aba10134dc4b",
+        "definitionHash": "984ea0e82101350cbcc1591add3f97b03805d633b42ab2c84ebf8f516fe96ade"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",
@@ -4810,8 +4861,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "ae403a2da0e9f0fc906853c282e38eee206f0b0d725c7e5f4d733f8defd099d9",
-        "definitionHash": "0b4ec37f03996433b267750e6dbdbfafaf9d0c1c5c4c295a62d1474fc0adac20"
+        "sourceHash": "053a691216c317f178b0102b5e2313064139fb61ba3dc358d667ad57ee655c21",
+        "definitionHash": "cb6fd251e69493138c1d6057cb3bcae9f1b14613803de789b66ae05f6eb682bc"
       },
       {
         "name": "public.haben_openbuch_unterlagen_geraete()",

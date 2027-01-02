@@ -62,6 +62,8 @@ export function zeilenMenue(
   const psp = z?.art === "psp" ? abruf.finde(z).psp : undefined;
   if (psp?.nachholbar)
     items.push({ key: "nachholen", label: "Bankgutschriften nachholen …", disabled: abruf.psp.gesperrt, onSelect: () => abruf.psp.nachholenFragen(psp) });
+  if (psp?.karte && psp.karte.entschieden.length > 0)
+    items.push({ key: "entscheidungen", label: "Entscheidungen …", disabled: abruf.psp.gesperrt, onSelect: () => abruf.psp.entscheidungenZeigen(psp) });
   if (id && kannQuelle) items.push({ key: "quelle", label: "Externe Quelle hinzufügen …", onSelect: () => quelleFreigeben(id) });
   const zumWechsel = id && wechseln?.(id);
   if (zumWechsel) items.push({ key: "wechseln", label: "Bank wechseln …", onSelect: zumWechsel });

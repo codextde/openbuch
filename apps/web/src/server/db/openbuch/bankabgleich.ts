@@ -85,6 +85,9 @@ export const importZurueckgenommen = pgTable("openbuch_import_zurueckgenommen", 
 /** Ein Import, der noch etwas belegt: weder zurückgenommen noch selbst die Rücknahme. Für Abfragen auf `bank_imports` */
 export const importGilt = sql`not exists (select 1 from openbuch_import_zurueckgenommen z where ${bankImports.id} in (z.import_id, z.gegen_import_id))`;
 
+/** Am selben Tag gilt der Auszug vor dem Bericht über den laufenden Tag, gleich welcher zuletzt importiert ist. Für `orderBy` auf `bank_imports` */
+export const auszugVorBericht = sql`(${bankImports.format} = 'camt052')`;
+
 /**
  * Ältere FinTS-Importe beginnen beim angefragten Tag, auch wenn die Bank erst später geliefert hat (#4348).
  * Im Anfangssaldo stecken die nachgeholten älteren Umsätze schon. Für die Wahl des ersten Auszugs zählt

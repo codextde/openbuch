@@ -3,7 +3,7 @@ import { and, between, desc, eq, gt, isNotNull, ne, or, sql } from "drizzle-orm"
 import type { LetzterBankstand } from "../../../lib/letzter-bankstand.ts";
 import { bankDuplicateProposalEligibleSql, echterImport, separateDuplicateFetchesSql } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
-import { importGilt, importKenntAb } from "../../db/openbuch/bankabgleich.ts";
+import { auszugVorBericht, importGilt, importKenntAb } from "../../db/openbuch/bankabgleich.ts";
 import { abgedecktBis, lieferungen, reichtBis, saldoBis, ungefiltert, vollstaendigBis } from "./import-abdeckung.ts";
 import { FORMAT_VON_HAND } from "./von-hand.ts";
 
@@ -21,7 +21,7 @@ async function letzterEndsaldo(bankAccountId: string) {
     .select({ id: i.id, von: importKenntAb, bis: saldoBis, anfang: i.openingBalance, ende: i.closingBalance })
     .from(i)
     .where(and(eq(i.bankAccountId, bankAccountId), isNotNull(i.closingBalance), isNotNull(i.periodTo), importGilt))
-    .orderBy(desc(saldoBis), desc(i.createdAt))
+    .orderBy(desc(saldoBis), auszugVorBericht, desc(i.createdAt))
     .limit(1);
   return zeile && { ...zeile, ende: zeile.ende! };
 }

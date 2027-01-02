@@ -19,6 +19,7 @@ import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { bankOpenAmountSql as openAmountSql, echterImport } from "../../db/bank-open.ts";
 import { today } from "../../today.ts";
 import { anfangsbestandEintragen, anfangsbestandMoeglich, anfangsbestandSchema, saldoAngaben } from "./dienstleister-saldo.ts";
+import { auszugVorBericht } from "../../db/openbuch/bankabgleich.ts";
 import { KONTEN_OHNE_BANK } from "../../db/openbuch/konten-ohne-geld.ts";
 import { fruehereIbans, kontenAusserSumme, kontoZurFrueherenIban } from "./konto-ibans.ts";
 import { letzterBankstand } from "./letzter-bankstand.ts";
@@ -82,7 +83,7 @@ export async function listAccounts() {
         })
         .from(schema.bankImports)
         .where(and(eq(schema.bankImports.bankAccountId, account.id), echterImport))
-        .orderBy(desc(schema.bankImports.periodTo), desc(schema.bankImports.createdAt))
+        .orderBy(desc(schema.bankImports.periodTo), auszugVorBericht, desc(schema.bankImports.createdAt))
         .limit(1);
       const offeneUmsaetze = and(eq(schema.bankTransactions.bankAccountId, account.id), sql`${openAmountSql} <> 0`, nichtPrivat());
       // Beim Dienstleister stehen Zahlung und Gebühr derselben Bewegung in der Liste in einer Zeile und zählen einmal

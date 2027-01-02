@@ -231,6 +231,8 @@ export const DURCHLAEUFE = {
   bau: 172,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
   "konto-apps": 161,
+  // Firmenkarten verbinden: ihre Umsätze und Belege verschöben die Zahlen von „mit-daten“; 186 gehört KARTEN_PORT
+  "karten-anbieter": 185,
   // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
   "anlagen-storno": 162,
   // Mahnlauf: Mahnplan der Firma und des Kunden, freigeben, zurücknehmen; der Plan gälte für alle Rechnungen der übrigen Durchläufe
@@ -496,6 +498,8 @@ export const STRIPE_PORT = PORT + 41;
 
 /** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
 export const KONTO_APPS_PORT = PORT + 160;
+/** Nachgebaute Schnittstelle der Kartenanbieter in karten-anbieter.spec.ts (PLEO_API_URL, PLIANT_API_URL, PLIANT_TOKEN_URL); sonst fragt sie niemand */
+export const KARTEN_PORT = PORT + 186;
 /** Nachgebaute Anmeldung und Gmail API in mailversand.spec.ts (MAILPOSTFACH_URL) */
 export const POSTFACH_PORT = PORT + 183;
 

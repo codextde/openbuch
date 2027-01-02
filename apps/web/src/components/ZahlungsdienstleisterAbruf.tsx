@@ -2,8 +2,12 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { formatDate, formatDateTime } from "../lib/format.ts";
+import { abrufText } from "../lib/psp-einrichtung.ts";
 import { useAction } from "../lib/use-action.ts";
 import { zugangGueltigBisText } from "../lib/zahlungsdienstleister-text.ts";
+import { KartenBereich, KartenEntscheidungenDialog } from "../openbuch/karten/KartenBereich.tsx";
+import { guthabenText } from "../openbuch/karten/texte.ts";
+import type { AbrufErgebnis } from "../server/modules/zahlungsdienstleister/index.ts";
 import { removePspConnectionFn, syncPspNow } from "../server/functions/zahlungsdienstleister.ts";
 import { BankgutschriftenDialog } from "./BankgutschriftenNachholen.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -28,6 +32,7 @@ export function verbindungStand(daten: PspDaten, v: PspVerbindung): string {
     v.kontoName ? ` Konto in Haben: ${v.kontoName}.` : " Noch kein Konto in Haben.",
     v.lastSyncAt ? ` Letzter Abruf: ${formatDateTime(v.lastSyncAt)}. Der nächste Abruf holt ab dem ${formatDate(v.naechsterAbrufAb)}.` : " Noch kein Abruf.",
     v.zugangGueltigBis ? zugangGueltigBisText(v.zugangGueltigBis) : "",
+    guthabenText(name, v.karte),
   ].join("");
 }
 
@@ -65,6 +70,7 @@ export function usePspAbruf(daten: PspDaten) {
   const [bearbeiten, setBearbeiten] = useState<PspVerbindung | null>(null);
   const [entfernen, setEntfernen] = useState<PspVerbindung | null>(null);
   const [nachholen, setNachholen] = useState<PspVerbindung | null>(null);
+  const [entscheidungen, setEntscheidungen] = useState<string | null>(null);
   const { busy, notice, setNotice, run } = useAction();
 
   const abrufen = async (v: PspVerbindung) => {
@@ -76,6 +82,17 @@ export function usePspAbruf(daten: PspDaten) {
     }, `${v.name}: Abruf durchgelaufen.`);
     setLaeuft(null);
   };
+
+  /** Firmenkarten: wartende Buchungen und Entscheidungen je Verbindung */
+  const zurKarte = (v: PspVerbindung) => ({
+    verbindung: v,
+    anbieter: daten.anbieter.find((a) => a.provider === v.provider)?.name ?? v.provider,
+    onAbgerufen: async (r: AbrufErgebnis) => {
+      await router.invalidate({ sync: true });
+      setNotice(r.error ? { tone: "danger", text: `${v.name}: ${r.error}` } : { tone: "ok", text: [abrufText(r), ...r.messages].join(" ") });
+    },
+  });
+  const mitEntscheidungen = daten.verbindungen.find((v) => v.id === entscheidungen && v.karte);
 
   const bereich = (
     <>
@@ -128,6 +145,10 @@ export function usePspAbruf(daten: PspDaten) {
         />
       )}
       <NoticeBanner notice={notice} />
+      {mitEntscheidungen && <KartenEntscheidungenDialog {...zurKarte(mitEntscheidungen)} onClose={() => setEntscheidungen(null)} />}
+      {daten.verbindungen.map((v) => (
+        <KartenBereich key={v.id} {...zurKarte(v)} onEntscheidungen={() => setEntscheidungen(v.id)} />
+      ))}
     </>
   );
 
@@ -140,6 +161,10 @@ export function usePspAbruf(daten: PspDaten) {
     nachholenFragen: (v: PspVerbindung) => {
       setNotice(null);
       setNachholen(v);
+    },
+    entscheidungenZeigen: (v: PspVerbindung) => {
+      setNotice(null);
+      setEntscheidungen(v.id);
     },
     sichtbar: notice !== null,
     bereich,

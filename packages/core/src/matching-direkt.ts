@@ -31,6 +31,8 @@ export const PAYMENT_PROVIDERS = {
   mollie: { label: "Mollie", pattern: /mollie/i },
   gocardless: { label: "GoCardless", pattern: /go ?cardless/i },
   klarna: { label: "Klarna", pattern: /\bklarna\b/i },
+  pleo: { label: "Pleo", pattern: /\bpleo\b/i },
+  pliant: { label: "Pliant", pattern: /\bpliant\b/i },
   // Auszahlender laut Auszahlungsbeleg: Google Payment Ireland Ltd bzw. Apple Distribution International Ltd. Für Apple an
   // echten Kontoauszügen bestätigt („APPLE DISTRIBUTION INTL LTD“, #1628); den Absender „Apple Inc“ erkennt
   // providerMatcher am Verwendungszweck. Google noch zu bestätigen.
@@ -83,6 +85,8 @@ export interface OwnAccount {
 
 /** Auszahlung vom Guthaben des Dienstleisters auf ein Bankkonto, wie sie im Export steht */
 const PAYOUT_PURPOSE = /auszahlung|abbuchung|payout|withdrawal|transfer to bank|überweisung auf (dein|ihr) bank/i;
+/** Bei Firmenkarten beginnt der Zweck mit der Art; dahinter steht die Notiz eines Mitarbeiters, und der Name ist der Händler */
+const FIRMENKARTEN: readonly (string | null | undefined)[] = ["pleo", "pliant"];
 
 /**
  * Verwendungszweck, den Apple jeder Auszahlung des App Store mitgibt („…,PURP:DEVELOPER PROCEEDS,APPLE“). Der Absender
@@ -112,7 +116,8 @@ export function providerMatcher(account: Pick<OwnAccount, "provider">): Provider
 export function suggestDirectBooking(tx: MatchTransaction, account: OwnAccount, ownAccounts: OwnAccount[]): DirectSuggestion | null {
   // Zahlungsdienstleister: Auszahlung auf die Bank ist Geldtransit; das Bankkonto findet die Gegenbuchung
   if (account.purpose === "zahlungsdienstleister") {
-    if (tx.amount < 0 && PAYOUT_PURPOSE.test(`${tx.purpose} ${tx.counterpartyName}`)) {
+    const text = FIRMENKARTEN.includes(account.provider) ? tx.purpose.split(" · ")[0]! : `${tx.purpose} ${tx.counterpartyName}`;
+    if (tx.amount < 0 && PAYOUT_PURPOSE.test(text)) {
       return { kind: "geldtransit", reasons: [`Auszahlung von ${account.name} auf ein eigenes Bankkonto`] };
     }
     // Amazon gleicht den Saldo eines Marktplatzes mit dem eines anderen aus (#2565): Geldtransit zwischen den beiden Amazon-Konten

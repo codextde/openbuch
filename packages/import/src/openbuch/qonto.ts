@@ -1,11 +1,10 @@
 import { addDays, germanDay } from "@haben/core";
 import { z } from "zod";
-import { ladeBegrenzt } from "../begrenzt-laden.ts";
-import { noAnswerText } from "../fetch-timeout.ts";
 import { IMPORT_CONTRACT_VERSION, type ImportBatch, type ImportMovement } from "../importvertrag/index.ts";
 import { apiBetragInCent, normalizeIban, normalizeText } from "../text.ts";
 import type { ParsedStatement, ParsedTransaction } from "../types.ts";
-import { PspApiError, type PspOptionen, pspAbfrage } from "./psp-abfrage.ts";
+import { ladeBelegdatei } from "./belegdatei.ts";
+import { type PspOptionen, pspAbfrage } from "./psp-abfrage.ts";
 
 /*
  * Umsätze und Belegdateien aus Qonto mit dem eigenen API-Schlüssel (https://docs.qonto.com/api-reference/business-api): Login und
@@ -47,9 +46,6 @@ const umsatz = z.object({
 export type QontoUmsatz = z.infer<typeof umsatz>;
 const seite = z.object({ transactions: z.array(umsatz), meta: z.object({ next_page: z.number().int().nullish() }) });
 
-/** Die Datei wird auch beim nächsten Abruf zu groß sein */
-export class QontoDateiZuGross extends Error {}
-
 const MIT_DATEI = { with_attachments: "true", "includes[]": "attachments" };
 
 /** Qonto gibt je Suche höchstens 10.000 Zeilen heraus; ein Vierteljahr bleibt für ein kleines Unternehmen weit darunter */
@@ -89,20 +85,7 @@ export function qontoClient(optionen: PspOptionen & { login: string }) {
     /** Umsätze mit Dateien, die sich seit `seit` geändert haben: So kommt auch ein Beleg, der erst Wochen später fotografiert wird */
     geaenderteMitDatei: (kontoId: string, seit: string) => alle({ bank_account_id: kontoId, sort_by: "updated_at:asc", ...MIT_DATEI, updated_at_from: seit }),
     /** Lädt eine Datei von ihrer Adresse, die Qonto für 30 Minuten freigibt; der Schlüssel geht dorthin nicht mit */
-    async datei(adresse: string, maxBytes: number): Promise<Uint8Array> {
-      if (!optionen.baseUrl && !adresse.startsWith("https://")) throw new PspApiError("Qonto nennt für die Datei keine sichere Adresse.", 0);
-      const holen = optionen.fetch ?? globalThis.fetch;
-      const nichtDa = (cause: unknown) => new PspApiError(noAnswerText("Qonto", cause), 0);
-      const antwort = await holen(adresse, { redirect: "error", signal: AbortSignal.timeout(60_000) }).catch((cause: unknown) => {
-        throw nichtDa(cause);
-      });
-      if (!antwort.ok) throw new PspApiError(`Qonto gibt die Datei nicht heraus (HTTP ${antwort.status}).`, antwort.status);
-      const bytes = await ladeBegrenzt(antwort, maxBytes).catch((cause: unknown) => {
-        throw nichtDa(cause);
-      });
-      if (!bytes) throw new QontoDateiZuGross();
-      return bytes;
-    },
+    datei: (adresse: string, maxBytes: number) => ladeBelegdatei("Qonto", optionen, adresse, maxBytes),
   };
 }
 export type QontoClient = ReturnType<typeof qontoClient>;

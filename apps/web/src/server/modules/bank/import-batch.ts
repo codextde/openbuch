@@ -28,6 +28,7 @@ import { ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
 import { planRows } from "./import-batch-plan.ts";
 import { recordBatch } from "./import-batch-stand.ts";
 import { lockImportObservations, recordImportObservations } from "./import-observations.ts";
+import { vorgezogenerStichtag } from "./openbuch/stichtag-vorziehen.ts";
 
 /*
  * Schritt 3 aus #306: Eine Lieferung des Importvertrags speichern. Bewegungen erkennt Haben an ihrer Quellenidentität
@@ -63,6 +64,8 @@ export interface StoreBatchInput {
   source: { filename: string; sha256: string };
   /** Bis hierhin ist die Quelle auch durch Abrufe ohne Lieferung vollständig abgerufen (#4137): Tage bis dahin sind keine Lücke */
   coveredTo?: string;
+  /** Erster gewählter Tag, wenn er nach dem ersten Abruf weiter zurückgehen darf (openbuch/stichtag-vorziehen.ts) */
+  abWann?: string;
   /** „Umsätze abrufen ab“ des Kontos; vor diesem Tag beginnt der Stichtag einer neuen Bindung nie */
   fetchFrom?: string;
   /**
@@ -247,7 +250,7 @@ export async function storeBatch(tx: Tx, input: StoreBatchInput, accountId: stri
     () => cutoverFor(tx, account.id, windowFrom, input.fetchFrom, abrufFormat(statement.format)),
     () => vorErsterBindung(tx, account.id, input),
   );
-  const validation = gepruefteLieferung(input, source.cutoverDate);
+  const validation = gepruefteLieferung(input, input.abWann ? await vorgezogenerStichtag(tx, account.id, source, input.abWann) : source.cutoverDate);
   const { batch } = validation;
 
   const [previous] = await tx

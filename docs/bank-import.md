@@ -40,7 +40,8 @@ Hier liest du die Umsätze eines Kontos aus der Exportdatei deiner Bank ein.
 | Volks- und Raiffeisenbank (CSV) | – | ja | aus der Spalte „Saldo nach Buchung“, wenn sie lückenlos aufgeht |
 | easybank-Kreditkarte (Excel, `Umsätze.xlsx`) | nur in eine [Kreditkarte](bank-kreditkarte.md#easybank-kreditkarte-excel) | ja | Endsaldo aus Verfügungsrahmen und Kreditrahmen |
 | Deutsche Bank, Norisbank und Postbank (CSV) | Norisbank: **Finanzübersicht**, Konto, Drei-Punkte-Menü, **Als CSV exportieren**; Export bis Anfang 2024: Konto vorher anlegen; noch ältere über die [Spaltenzuordnung](bank-spaltenzuordnung.md) | ja (bis Anfang 2024 nein) | Anfangs- und Endstand, wenn die Summe aufgeht |
-| CAMT.053 (XML) | nur der Tagesauszug; CAMT.052 und CAMT.054 lehnt Haben ab | ja | Anfangs- und Endsaldo des Auszugs |
+| CAMT.053 (XML) | der Tagesauszug; Umsatzanzeigen (CAMT.054) lehnt Haben ab | ja | Anfangs- und Endsaldo des Auszugs |
+| CAMT.052 (XML) | der [Bericht über den laufenden Tag](#camt052-bericht-über-den-laufenden-tag), etwa von Holvi | ja | nur der Schlusssaldo des Tages |
 | PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon | Export des Anbieters in das Konto des [Zahlungsdienstleisters](bank-zahlungsdienstleister.md) | nein | Anfangsbestand plus Umsätze |
 | ING Business (CSV) | **Umsatzübersicht**, Export für DATEV; Zuordnung vorbelegt, Konto wählen ([ING Business](bank-spaltenzuordnung.md#ing-business)) | nein (der Export nennt sie, Haben liest sie nicht) | nein |
 | Andere Bank (CSV) | Spalten einmal selbst zuordnen ([Andere Banken](bank-spaltenzuordnung.md)) | nein | nein |
@@ -59,3 +60,11 @@ Bank und Format erkennt Haben am Inhalt, nicht am Dateinamen.
 - Ohne Gegen-IBAN (Commerzbank-Eingänge, ING, Umbuchungen zwischen C24-Pockets) zählen für die [Vorschläge](bank-vorschlaege.md) Betrag, Rechnungsnummer und Name; einen [Geldtransit](bank-vorschlaege-ohne-rechnung.md) wählst du dort selbst, außer Haben erkennt die [Sammelabbuchung einer Kreditkarte](bank-kreditkarte.md#abbuchung-vom-girokonto) am Text.
 - Bei CAMT.053 von Vivid Business liest Haben Name und IBAN der Gegenpartei aus dem Freitext des Umsatzes.
 - Fremdwährungen in der Datei werden gemeldet; Bankkonten führt Haben nur in Euro. Rechnungen und Belege in Fremdwährung gleichst du mit dem Euro-Betrag aus ([Kursdifferenz](bank-skonto.md#kursdifferenz-bei-fremdwährung)).
+
+### CAMT.052: Bericht über den laufenden Tag
+
+Manche Banken geben statt des Auszugs vom Abend nur den Bericht über den Tag heraus. Er zählt wie ein Auszug, mit drei Unterschieden:
+
+- **Kontostand:** Nur ein gebuchter Schlusssaldo wird zum Kontostand, und ein Auszug desselben Tages geht ihm vor. Einen Zwischenstand oder den verfügbaren Betrag übernimmt OpenBuch nicht; es rechnet vom letzten Auszug aus weiter.
+- **Zwischenstand:** Was die Bank am selben Tag später bucht, fehlt noch. Importiere am nächsten Tag die neuere Datei. Enthält eine Datei mehrere Berichte, zählt der jüngste, gleich an welcher Stelle er steht.
+- **Nichts doppelt:** Steht ein Umsatz in zwei Berichten oder danach im Auszug CAMT.053, kommt er einmal. Zwei gleiche Zahlungen an einem Tag (Betrag, Gegen-IBAN und Verwendungszweck) erkennt OpenBuch nur, wenn sie in derselben Datei stehen; nimm dann die Datei über den ganzen Tag. Nennen zwei Berichte einer Datei dieselbe Zahlung ohne Referenz, entscheiden die Salden, ob es eine ist oder zwei. Ohne Salden zählt OpenBuch sie einmal und sagt es dir.

@@ -140,6 +140,9 @@
   "upstream-4_0001_vorlage_auftragsbestaetigung",
   "app-server_0001_geraete",
   "datev_0001_verbindung",
+  "karten-anbieter_0001_pleo",
+  "karten-anbieter_0002_pliant",
+  "karten-anbieter_0003_buchungen",
   "kasse_0001_ladenkasse",
   "kasse_0002_kartengeraete"
 ]
